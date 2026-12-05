@@ -661,8 +661,10 @@ class CattleiticsDB {
         }
         if (this.mode === 'server') {
             const list = await this.getAllTasks();
-            if (taskData.id) { const i = list.findIndex(t => t.id === taskData.id); if (i > -1) list[i] = taskData; }
-            else { taskData.id = Date.now(); list.push(taskData); }
+            if (taskData.id) {
+                const i = list.findIndex(t => t.id === taskData.id);
+                if (i > -1) list[i] = taskData; else list.push(taskData);
+            } else { taskData.id = Date.now(); list.push(taskData); }
             const r = await fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
             if (!r.ok) throw new Error("Failed to save task");
             return taskData;

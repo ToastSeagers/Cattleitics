@@ -882,6 +882,9 @@ async function loadAppState() {
     
     // Populate form pasture and parent selectors
     populateFormSelectors();
+
+    // Role or farm may have changed: show or hide the Emergency card
+    applyEmergencyCard();
 }
 
 /**
@@ -2546,43 +2549,109 @@ function bindDataOperations() {
     });
 
     // 5. Database Wipe
-    document.getElementById('btn-clear-db').addEventListener('click', async () => {
-        if (confirm("WARNING: Are you absolutely sure you want to delete all Cattle profiles and history? This cannot be undone! Make sure you have downloaded a CSV backup first.")) {
+    document.getElementById('btn-clear-db').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (db.mode === 'supabase' && (!db.isFarmAdmin() || db.supportMode)) {
+            alert('Only a farm owner or admin can wipe the herd.');
+            return;
+        }
+        const farmName = (document.querySelector('.logo-text span').textContent || '').trim();
+        const count = currentCattleList.length;
+        if (count === 0) {
+            alert('There are no animals to delete.');
+            return;
+        }
+        if (confirm('Download a backup of your herd before wiping it?\n\nPress OK to download a backup now (recommended). You can still cancel the wipe afterwards.')) {
+            await exportHerdToJSON();
+        }
+        const typed = prompt(
+            `This permanently deletes all ${count} animals and their history in "${farmName}". Tasks, paddocks and settings are kept. It cannot be undone.\n\nType the farm name exactly to continue:`
+        );
+        if (typed === null) return;
+        if (typed.trim() !== farmName) {
+            alert('The name did not match. Nothing was deleted.');
+            return;
+        }
+        const done = await runSave(btn, async () => {
             await db.clearAllCattle();
             await loadAppState();
             renderDashboard();
             renderCattleHerd();
             renderPasturesView();
-            alert("Database cleared completely.");
-        }
+        }, 'Could not wipe the herd');
+        if (done) alert('All animals and their history were deleted.');
     });
 
-    // 6. Reload Mock data
-    document.getElementById('btn-reload-mocks').addEventListener('click', async () => {
-        if (confirm("WARNING: This DELETES all your current cattle, history and tasks, and replaces them with demo data. This cannot be undone. Export a backup first. Proceed?")) {
-            await db.clearAllCattle();
-            // Clear tasks to re-initialize them
-            const tasks = await db.getAllTasks();
-            for (const t of tasks) {
-                await db.deleteTask(t.id);
+    // 6. Reload Mock data (demo and offline use only, never in cloud mode)
+    document.getElementById('btn-reload-mocks').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (db.mode === 'supabase') {
+            alert('Demo data is not available for cloud farms.');
+            return;
+        }
+        if (!confirm("WARNING: This DELETES all your current cattle, history, tasks and paddocks, and replaces them with demo data. This cannot be undone. Export a backup first. Proceed?")) return;
+
+        await runSave(btn, async () => {
+            // Keep a copy so a failure part-way can be put back.
+            const snapshot = {
+                cattle: await db.getAllCattle(),
+                tasks: await db.getAllTasks(),
+                paddocks: await db.getAllPaddocks()
+            };
+            try {
+                await db.clearAllCattle();
+                for (const t of snapshot.tasks) await db.deleteTask(t.id);
+                await db.bulkSaveCattle(MOCK_CATTLE);
+                for (const task of MOCK_TASKS) await db.saveTask({ ...task });
+                await db.savePaddocks(MOCK_PADDOCKS);
+            } catch (err) {
+                try {
+                    await db.clearAllCattle();
+                    for (const t of await db.getAllTasks()) await db.deleteTask(t.id);
+                    await db.bulkSaveCattle(snapshot.cattle);
+                    for (const t of snapshot.tasks) await db.saveTask({ ...t });
+                    await db.savePaddocks(snapshot.paddocks);
+                } catch (restoreErr) {
+                    console.error('Could not put the herd back after a failed demo load:', restoreErr);
+                    throw new Error(`${err.message}. Your previous data could not be fully put back, so restore from your backup.`);
+                }
+                throw new Error(`${err.message}. Your previous data was put back.`);
             }
 
-            // Load mock data regardless of mode
-            console.log("Loading demo data...");
-            await db.bulkSaveCattle(MOCK_CATTLE);
-            for (const task of MOCK_TASKS) {
-                await db.saveTask(task);
-            }
-            await db.savePaddocks(MOCK_PADDOCKS);
-            
             await loadAppState();
             renderDashboard();
             renderCattleHerd();
             renderPasturesView();
             renderTasks();
             alert("Demo data loaded successfully (" + MOCK_CATTLE.length + " cattle records).");
-        }
+        }, 'Could not load demo data');
     });
+
+    applyEmergencyCard();
+}
+
+/**
+ * Shows the Emergency card only to people who may use it, and removes the
+ * demo-data button in cloud mode. The card's own text is set here because it
+ * differs by mode.
+ */
+function applyEmergencyCard() {
+    const wipeBtn = document.getElementById('btn-clear-db');
+    const mockBtn = document.getElementById('btn-reload-mocks');
+    if (!wipeBtn) return;
+    const card = wipeBtn.closest('.settings-card');
+    const cloud = db.mode === 'supabase';
+    const allowed = !cloud || (db.isFarmAdmin() && !db.supportMode);
+    if (card) {
+        card.style.display = allowed ? '' : 'none';
+        const text = card.querySelector('p');
+        if (text) {
+            text.textContent = cloud
+                ? 'Delete every animal and its history from this farm. Tasks, paddocks and settings are kept. You will be asked to type the farm name. Download a backup first.'
+                : 'Delete every animal and its history stored on this computer, or replace everything with demo data. Export a backup first.';
+        }
+    }
+    if (mockBtn) mockBtn.style.display = cloud ? 'none' : '';
 }
 
 /**
