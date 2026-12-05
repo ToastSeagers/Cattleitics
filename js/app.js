@@ -716,27 +716,41 @@ function bindOnboardingHandlers() {
 
         try {
             const text = await file.text();
-            let cattleList = [];
+            const lowerName = file.name.toLowerCase();
 
-            if (file.name.endsWith('.json')) {
-                cattleList = JSON.parse(text);
+            if (lowerName.endsWith('.json')) {
+                let cattleList = JSON.parse(text);
+                if (!Array.isArray(cattleList)) cattleList = (cattleList && cattleList.cattle) || [];
+                if (cattleList.length === 0) {
+                    statusEl.style.color = 'var(--danger-text)';
+                    statusEl.textContent = 'No valid cattle records found in file.';
+                    return;
+                }
+                await importCattle(cattleList);
+                statusEl.style.color = 'var(--success)';
+                statusEl.textContent = `Successfully imported ${cattleList.length} cattle records!`;
+            } else if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
+                const { parsed, result } = await importCsvText(text);
+                const problems = describeCsvProblems(parsed);
+                if (!result) {
+                    statusEl.style.color = 'var(--danger-text)';
+                    statusEl.textContent = 'No animals were imported.\n' + problems;
+                    statusEl.style.whiteSpace = 'pre-line';
+                    return;
+                }
+                statusEl.style.color = problems ? 'var(--text-muted)' : 'var(--success)';
+                statusEl.style.whiteSpace = 'pre-line';
+                statusEl.textContent = `Imported ${result.added + result.updated} animals.` + (problems ? '\n' + problems : '');
             } else {
-                cattleList = parseCSVImport(text);
-            }
-
-            if (cattleList.length === 0) {
                 statusEl.style.color = 'var(--danger-text)';
-                statusEl.textContent = 'No valid cattle records found in file.';
-                return;
+                statusEl.textContent = 'Please choose a .csv or .json file.';
             }
-
-            if (!Array.isArray(cattleList)) cattleList = cattleList.cattle || [];
-            await importCattle(cattleList);
-            statusEl.style.color = 'var(--success)';
-            statusEl.innerHTML = `<i class="fa-solid fa-check-circle"></i> Successfully imported ${cattleList.length} cattle records!`;
         } catch (err) {
+            console.error('Import error:', err);
             statusEl.style.color = 'var(--danger-text)';
-            statusEl.textContent = 'Error: ' + (err.message || 'Could not process file.');
+            statusEl.textContent = 'Could not import this file: ' + (err.message || 'unknown problem.');
+        } finally {
+            e.target.value = ''; // so choosing the same file again works
         }
     });
 
@@ -757,62 +771,191 @@ function bindOnboardingHandlers() {
 }
 
 /**
- * Parses a CSV file into cattle objects for import.
+ * ==================== CSV IMPORT (one reader for onboarding and Settings) ====================
  */
-function parseCSVImport(csvText) {
-    const lines = csvText.split(/\r?\n/);
-    if (lines.length < 2) return [];
 
-    const results = [];
-    for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        const cols = parseCSVRow(line);
-        if (cols.length < 4) continue;
-
-        const tagId = (cols[0] || '').trim();
-        if (!tagId) continue;
-
-        results.push({
-            tagId: tagId,
-            name: cols[1] || '',
-            breed: cols[2] || 'Nguni',
-            gender: cols[3] || 'Cow',
-            dob: cols[4] || '',
-            status: cols[5] || 'Active',
-            pasture: cols[6] || '',
-            pregnant: cols[7] ? cols[7].toUpperCase() === 'TRUE' : false,
-            expectedCalvingDate: cols[8] || null,
-            inseminationMethod: cols[9] || null,
-            dam: cols[10] || '',
-            sire: cols[11] || '',
-            purchaseDate: cols[12] || '',
-            purchasePrice: Number(cols[13]) || 0,
-            supplier: cols[14] || '',
-            saleDate: cols[15] || null,
-            salePrice: cols[16] ? Number(cols[16]) : null,
-            buyer: cols[17] || null,
-            image: '',
-            history: []
-        });
+/**
+ * Reads CSV text (RFC 4180): quoted cells, "" for a quote inside a cell, line
+ * breaks inside quotes, \r\n, a leading BOM, and "," ";" or tab as the
+ * separator (South African Excel often uses ";"). Returns an array of rows;
+ * each row is an array of strings with a `line` property (1-based). Rows with
+ * no content are dropped.
+ */
+function parseCSV(text) {
+    text = String(text || '').replace(/^\uFEFF/, '');
+    const counts = { ',': 0, ';': 0, '\t': 0 };
+    let inQuotes = false;
+    for (const ch of text) {
+        if (ch === '"') inQuotes = !inQuotes;
+        else if (!inQuotes) {
+            if (ch === '\n') break;
+            if (ch in counts) counts[ch]++;
+        }
     }
-    return results;
+    const delim = [',', ';', '\t'].reduce((best, d) => (counts[d] > counts[best] ? d : best), ',');
+
+    const rows = [];
+    let row = [], cell = '', q = false, line = 1, rowLine = 1;
+    const endRow = () => {
+        row.push(cell);
+        cell = '';
+        if (row.some(c => c.trim() !== '')) { row.line = rowLine; rows.push(row); }
+        row = [];
+    };
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (q) {
+            if (ch === '"') {
+                if (text[i + 1] === '"') { cell += '"'; i++; } else q = false;
+            } else {
+                if (ch === '\n') line++;
+                cell += ch;
+            }
+        } else if (ch === '"' && cell === '') {
+            q = true;
+        } else if (ch === delim) {
+            row.push(cell); cell = '';
+        } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            line++;
+            endRow();
+            rowLine = line;
+        } else {
+            cell += ch;
+        }
+    }
+    if (cell !== '' || row.length > 0) endRow();
+    return rows;
+}
+
+/** Column headers (letters and digits only, lower case) mapped to animal fields. */
+const CSV_HEADER_ALIASES = {
+    tagid: 'tagId', tag: 'tagId', eartag: 'tagId', tagnumber: 'tagId',
+    name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
+    dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
+    status: 'status', currentpasture: 'pasture', currentpaddock: 'pasture', pasture: 'pasture', paddock: 'pasture',
+    ispregnant: 'pregnant', ispregnanttruefalse: 'pregnant', pregnant: 'pregnant',
+    expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
+    damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
+    purchasedate: 'purchaseDate', purchasepricezar: 'purchasePrice', purchaseprice: 'purchasePrice',
+    supplier: 'supplier', saledate: 'saleDate', salepricezar: 'salePrice', saleprice: 'salePrice', buyer: 'buyer'
+};
+
+/** A date as YYYY-MM-DD from YYYY-MM-DD, YYYY/MM/DD or DD/MM/YYYY (also - or .). null if it is not a real date. */
+function normaliseCsvDate(value) {
+    const v = String(value).trim();
+    let y, m, d, match;
+    if ((match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T].*)?$/.exec(v))) { y = +match[1]; m = +match[2]; d = +match[3]; }
+    else if ((match = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(v))) { d = +match[1]; m = +match[2]; y = +match[3]; }
+    else return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** A money amount from "12000", "R12 000", "12,000" or "12000,50". NaN if it is not a number. */
+function normaliseCsvNumber(value) {
+    let v = String(value).replace(/[Rr\s\u00A0]/g, '');
+    if (v.includes(',') && v.includes('.')) v = v.replace(/,/g, '');
+    else if (/^\d{1,3}(,\d{3})+$/.test(v)) v = v.replace(/,/g, '');
+    else v = v.replace(',', '.');
+    return /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN;
 }
 
 /**
- * Simple CSV row parser handling quoted fields.
+ * Turns CSV text into animals. Columns are found by their header names, so an
+ * extra or reordered column is harmless. Only cells that are filled in are
+ * returned. A bad row is left out and listed in `errors` ({ line, message });
+ * `notes` lists things that were left blank but did not stop the row.
  */
-function parseCSVRow(text) {
-    let p = '', r = [], q = false;
-    for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (c === '"') { q = !q; }
-        else if (c === ',' && !q) { r.push(p); p = ''; }
-        else { p += c; }
+function parseCattleCsv(text, paddocks = []) {
+    const table = parseCSV(text);
+    const errors = [], notes = [], rows = [];
+    if (table.length === 0) return { rows, errors: [{ line: 1, message: 'The file is empty.' }], notes };
+
+    const fields = table[0].map(h => CSV_HEADER_ALIASES[String(h).toLowerCase().replace(/[^a-z0-9]/g, '')] || null);
+    if (!fields.includes('tagId')) {
+        return { rows, errors: [{ line: 1, message: 'The first row must name the columns, and one must be "Tag ID".' }], notes };
     }
-    r.push(p);
-    return r;
+    const genders = { cow: 'Cow', bull: 'Bull', heifer: 'Heifer', steer: 'Steer', calf: 'Calf', female: 'Cow', male: 'Bull' };
+    const statuses = { active: 'Active', sold: 'Sold', deceased: 'Deceased', dead: 'Deceased' };
+    const plain = v => String(v).trim().replace(/^'(?=[=+\-@])/, ''); // undo the export's formula guard
+    const findPaddock = v => {
+        const k = v.toLowerCase();
+        const hit = paddocks.find(p => String(p.id).toLowerCase() === k) || paddocks.find(p => String(p.name || '').trim().toLowerCase() === k);
+        return hit ? hit.id : null;
+    };
+
+    for (let r = 1; r < table.length; r++) {
+        const cols = table[r];
+        const cow = {};
+        const problems = [];
+        fields.forEach((field, c) => {
+            if (!field) return;
+            const cell = cols[c] === undefined ? '' : plain(cols[c]);
+            if (cell === '') return;
+            if (field === 'tagId' || field === 'dam' || field === 'sire') cow[field] = normaliseTag(cell);
+            else if (field === 'gender') {
+                if (genders[cell.toLowerCase()]) cow.gender = genders[cell.toLowerCase()];
+                else problems.push(`Gender "${cell}" is not one of Cow, Bull, Heifer, Steer, Calf`);
+            } else if (field === 'status') {
+                if (statuses[cell.toLowerCase()]) cow.status = statuses[cell.toLowerCase()];
+                else problems.push(`Status "${cell}" is not one of Active, Sold, Deceased`);
+            } else if (field === 'pregnant') {
+                const u = cell.toUpperCase();
+                if (['TRUE', 'YES', 'Y', '1'].includes(u)) cow.pregnant = true;
+                else if (['FALSE', 'NO', 'N', '0'].includes(u)) cow.pregnant = false;
+                else problems.push(`"${cell}" is not TRUE or FALSE`);
+            } else if (['dob', 'expectedCalvingDate', 'purchaseDate', 'saleDate'].includes(field)) {
+                const d = normaliseCsvDate(cell);
+                if (d) cow[field] = d;
+                else problems.push(`Date "${cell}" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)`);
+            } else if (field === 'purchasePrice' || field === 'salePrice') {
+                const n = normaliseCsvNumber(cell);
+                if (Number.isNaN(n)) problems.push(`"${cell}" is not an amount`);
+                else cow[field] = n;
+            } else if (field === 'pasture') {
+                const id = findPaddock(cell);
+                if (id) cow.pasture = id;
+                else notes.push({ line: cols.line, message: `Paddock "${cell}" is not on this farm, so it was left blank` });
+            } else cow[field] = cell;
+        });
+        if (!cow.tagId) {
+            if (problems.length === 0) problems.push('No ear tag');
+        }
+        if (problems.length > 0) {
+            problems.forEach(message => errors.push({ line: cols.line, message: `${cow.tagId ? cow.tagId + ': ' : ''}${message}` }));
+            continue;
+        }
+        cow.history = [newHistoryEntry(todayLocal(), 'Financial', CSV_IMPORT_NOTE, currentPerformer())];
+        rows.push(cow);
+    }
+    return { rows, errors, notes };
+}
+
+/** Plain-words summary of what went wrong in a CSV file (first few only). */
+function describeCsvProblems(parsed, limit = 8) {
+    const lines = [];
+    const add = (list, label) => list.slice(0, limit - lines.length).forEach(e => lines.push(`Line ${e.line}: ${e.message}${label}`));
+    if (parsed.errors.length) {
+        lines.push(`${parsed.errors.length} problem(s), those rows were not imported:`);
+        add(parsed.errors, '');
+    }
+    if (parsed.notes.length && lines.length < limit) add(parsed.notes, '');
+    const shown = lines.length;
+    const total = parsed.errors.length + parsed.notes.length;
+    if (total > shown && shown > 0) lines.push('...and more.');
+    return lines.join('\n');
+}
+
+/**
+ * Reads CSV text and saves the animals. The one import used by both the
+ * setup screen and Settings, so a file gives the same animals in both.
+ */
+async function importCsvText(text) {
+    const parsed = parseCattleCsv(text, currentPaddockList || []);
+    const result = parsed.rows.length > 0 ? await importCattle(parsed.rows) : null;
+    return { parsed, result };
 }
 
 /**
@@ -1518,7 +1661,7 @@ async function toggleTaskComplete(taskId) {
                     const cow = cloneRecord(found);
                     cow.history = cow.history || [];
                     cow.history.push(newHistoryEntry(
-                        new Date().toISOString().split('T')[0], 'Health',
+                        todayLocal(), 'Health',
                         `Completed task: ${task.title}. ${task.description || ''}`, currentPerformer()
                     ));
                     await db.saveCow(cow);
@@ -2066,7 +2209,7 @@ function bindFormHandlers() {
             // Version this edit started from; the cloud refuses to overwrite a newer one (BUG-04).
             updatedAt: originalTag ? ((currentCattleList.find(c => c.tagId === originalTag) || {}).updatedAt || null) : null,
             history: originalTag ? [...(currentCattleList.find(c => c.tagId === originalTag).history || [])] : [
-                newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', 'Cattle profile initial registration.', '')
+                newHistoryEntry(todayLocal(), 'Financial', 'Cattle profile initial registration.', '')
             ]
         };
 
@@ -2187,7 +2330,7 @@ function bindFormHandlers() {
 
             // Automatically log movement in historical timeline
             cow.history.push(newHistoryEntry(
-                new Date().toISOString().split('T')[0], 'Move',
+                todayLocal(), 'Move',
                 `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,
                 currentPerformer()
             ));
@@ -2948,7 +3091,7 @@ function openCattleFormModal(tagId = null) {
 function openEventLoggerModal(tagId) {
     document.getElementById('timeline-event-form').reset();
     document.getElementById('event-cow-tag').value = tagId;
-    document.getElementById('event-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('event-date').value = todayLocal();
     document.getElementById('event-performer').value = currentPerformer();
 
     document.getElementById('event-form-modal').classList.add('active');
@@ -2979,7 +3122,7 @@ function openTaskFormModal(taskId = null) {
         }
     } else {
         title.innerHTML = `<i class="fa-solid fa-list-check"></i> Add Schedule Task`;
-        document.getElementById('task-date-field').value = new Date().toISOString().split('T')[0];
+        document.getElementById('task-date-field').value = todayLocal();
         document.getElementById('task-status-field').value = 'Pending';
         document.getElementById('task-category-field').value = 'Vaccination';
     }
@@ -3032,6 +3175,7 @@ function bindDataOperations() {
         if (file) {
             importDataFile(file);
         }
+        e.target.value = ''; // so choosing the same file again works
     });
 
     // 4. Save Setup settings
@@ -3204,9 +3348,9 @@ function exportHerdToCSV() {
     });
 
     // Initiate file download
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = todayLocal();
     link.href = URL.createObjectURL(blob);
     link.setAttribute('download', `cattleitics_backup_${dateStr}.csv`);
     document.body.appendChild(link);
@@ -3240,7 +3384,7 @@ async function exportHerdToJSON() {
 
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
     const link = document.createElement('a');
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = todayLocal();
     link.href = URL.createObjectURL(blob);
     link.setAttribute('download', `cattleitics_backup_${dateStr}.json`);
     document.body.appendChild(link);
@@ -3284,8 +3428,9 @@ function validateBackupFile(data) {
  */
 function importDataFile(file) {
     const reader = new FileReader();
+    const lowerName = file.name.toLowerCase();
 
-    if (file.name.endsWith('.json')) {
+    if (lowerName.endsWith('.json')) {
         reader.onload = async (event) => {
             let parsed;
             try {
@@ -3358,37 +3503,32 @@ function importDataFile(file) {
         };
         reader.readAsText(file);
 
-    } else if (file.name.endsWith('.csv')) {
+    } else if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
         reader.onload = async (event) => {
+            let outcome;
             try {
-                const text = String(event.target.result || '').replace(/^﻿/, '');
-                if (text.split(/\r?\n/).length < 2) {
-                    alert("Empty CSV file.");
-                    return;
-                }
-
-                // Only the columns that are in the file, and only the cells
-                // that are filled in, are returned (see parseSettingsCsv).
-                const parsedCattle = parseSettingsCsv(text);
-
-                if (parsedCattle.length > 0) {
-                    const result = await importCattle(parsedCattle);
-                    await loadAppState();
-                    
-                    renderDashboard();
-                    renderCattleHerd();
-                    renderPasturesView();
-                    
-                    alert(`Imported from CSV: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.`);
-                } else {
-                    alert("No valid cattle rows found in CSV.");
-                }
+                outcome = await importCsvText(String(event.target.result || ''));
             } catch (err) {
                 console.error("CSV Import Error:", err);
-                alert("Failed to parse CSV spreadsheet. Ensure standard headers are present.");
+                alert(`The spreadsheet could not be saved: ${(err && err.message) || err}`);
+                try { await loadAppState(); } catch (e2) { /* keep what we have */ }
+                return;
+            }
+            const { parsed, result } = outcome;
+            const problems = describeCsvProblems(parsed);
+            if (result) {
+                await loadAppState();
+                renderDashboard();
+                renderCattleHerd();
+                renderPasturesView();
+                alert(`Imported from CSV: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` + (problems ? '\n\n' + problems : ''));
+            } else {
+                alert('No animals were imported.\n\n' + problems);
             }
         };
         reader.readAsText(file);
+    } else {
+        alert('Please choose a .csv or .json file.');
     }
 }
 
@@ -3423,6 +3563,12 @@ function getPaddockIcon(category) {
         case 'Grassland': return 'fa-wheat-awn';
         default: return 'fa-compass';
     }
+}
+
+/** Today's date as YYYY-MM-DD in the device's own time zone (not UTC, which is a day behind in the early morning in South Africa). */
+function todayLocal() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Parses a YYYY-MM-DD date. Returns null when it is empty or not a real date. */
@@ -3578,84 +3724,16 @@ async function importCattle(incoming) {
     return { added: merged.filter(c => c.isNew).length, updated: merged.filter(c => !c.isNew).length };
 }
 
-/**
- * Settings-page CSV reader. Columns are found by their header names (the
- * export headers and a few common alternatives). If the first row has no
- * tag column the export column order is assumed. Only cells that are filled
- * in are returned, so a file with just "Tag ID,Status" changes only status.
- */
-function parseSettingsCsv(text) {
-    const exportOrder = ['tagId', 'name', 'breed', 'gender', 'dob', 'status', 'pasture', 'pregnant',
-        'expectedCalvingDate', 'inseminationMethod', 'dam', 'sire', 'purchaseDate', 'purchasePrice',
-        'supplier', 'saleDate', 'salePrice', 'buyer'];
-    const aliases = {
-        tagid: 'tagId', tag: 'tagId', eartag: 'tagId', tagnumber: 'tagId',
-        name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
-        dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
-        status: 'status', currentpasture: 'pasture', currentpaddock: 'pasture', pasture: 'pasture', paddock: 'pasture',
-        ispregnant: 'pregnant', ispregnanttruefalse: 'pregnant', pregnant: 'pregnant',
-        expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
-        damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
-        purchasedate: 'purchaseDate', purchasepricezar: 'purchasePrice', purchaseprice: 'purchasePrice',
-        supplier: 'supplier', saledate: 'saleDate', salepricezar: 'salePrice', saleprice: 'salePrice', buyer: 'buyer'
-    };
-    const numberFields = ['purchasePrice', 'salePrice'];
-    const lines = text.replace(/^﻿/, '').split(/\r?\n/);
-    if (lines.length < 2) return [];
-
-    let headerFields = parseCSVRow(lines[0]).map(h => aliases[h.toLowerCase().replace(/[^a-z0-9]/g, '')] || null);
-    if (!headerFields.includes('tagId')) headerFields = exportOrder;
-
-    const rows = [];
-    for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const cols = parseCSVRow(line);
-        const cow = {};
-        headerFields.forEach((field, c) => {
-            if (!field) return;
-            const cell = (cols[c] === undefined ? '' : String(cols[c])).trim();
-            if (cell === '') return;
-            if (field === 'tagId') cow.tagId = normaliseTag(cell);
-            else if (field === 'pregnant') cow.pregnant = ['TRUE', 'YES', '1'].includes(cell.toUpperCase());
-            else if (numberFields.includes(field)) {
-                const n = Number(cell.replace(/[R\s]/gi, ''));
-                if (!Number.isNaN(n)) cow[field] = n;
-            } else cow[field] = cell;
-        });
-        if (!cow.tagId) continue;
-        cow.history = [newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', CSV_IMPORT_NOTE, currentPerformer())];
-        rows.push(cow);
-    }
-    return rows;
-}
-
 function escapeCSV(val) {
     if (val === null || val === undefined) return '';
     let stringVal = String(val);
+    // A cell starting with = + - or @ would run as a formula in Excel: prefix an apostrophe.
+    if (/^[=+\-@\t\r]/.test(stringVal) && !/^-?\d+(\.\d+)?$/.test(stringVal)) stringVal = "'" + stringVal;
     if (stringVal.includes(',') || stringVal.includes('"') || stringVal.includes('\n')) {
         stringVal = stringVal.replace(/"/g, '""');
         return `"${stringVal}"`;
     }
     return stringVal;
-}
-
-function parseCSVRow(text) {
-    let p = '', c = '', r = [];
-    let q = false;
-    for (let i = 0; i < text.length; i++) {
-        c = text[i];
-        if (c === '"') {
-            q = !q;
-        } else if (c === ',' && !q) {
-            r.push(p);
-            p = '';
-        } else {
-            p += c;
-        }
-    }
-    r.push(p);
-    return r;
 }
 
 /**

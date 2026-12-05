@@ -1109,19 +1109,6 @@ class CattleiticsDB {
         };
     }
 
-    // ==================== EXPORT ====================
-
-    async exportCSV() {
-        const cattle = await this.getAllCattle();
-        const headers = ['Tag ID','Name','Breed','Gender','Date of Birth','Status','Current Pasture','Is Pregnant','Expected Calving Date','Insemination Method','Dam Tag','Sire Tag','Purchase Date','Purchase Price (ZAR)','Supplier','Sale Date','Sale Price (ZAR)','Buyer'];
-        let csv = headers.join(',') + '\n';
-        cattle.forEach(c => {
-            const row = [c.tagId, c.name, c.breed, c.gender, c.dob, c.status, c.pasture, c.pregnant ? 'TRUE' : 'FALSE', c.expectedCalvingDate || '', c.inseminationMethod || '', c.dam, c.sire, c.purchaseDate || '', c.purchasePrice || '', c.supplier || '', c.saleDate || '', c.salePrice || '', c.buyer || ''].map(v => { const s = String(v || ''); return s.includes(',') ? `"${s}"` : s; });
-            csv += row.join(',') + '\n';
-        });
-        return csv;
-    }
-
     // ==================== ADMIN METHODS (Superadmin only) ====================
 
     /**
