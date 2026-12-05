@@ -435,6 +435,107 @@ class CattleiticsDB {
         });
     }
 
+    /**
+     * Renames an animal's tag as one operation. In the cloud the same row is
+     * updated (so its history stays attached); offline the new record is
+     * written and the old one removed inside a single transaction.
+     * Throws, and changes nothing, if the new tag is already in use.
+     */
+    async renameCow(oldTag, newTag) {
+        if (!oldTag || !newTag) throw new Error("Both the old and new tag are needed");
+        if (oldTag === newTag) return true;
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { data: clash, error: clashErr } = await this.supabase.from('cattle').select('id')
+                .eq('farm_id', this.farmId).eq('tag_id', newTag).limit(1);
+            if (clashErr) throw clashErr;
+            if (clash.length > 0) throw new Error(`Tag "${newTag}" is already used by another animal`);
+            const { data, error } = await this.supabase.from('cattle').update({ tag_id: newTag })
+                .eq('farm_id', this.farmId).eq('tag_id', oldTag).select('id');
+            if (error) throw error;
+            if (!data || data.length === 0) throw new Error(`Animal "${oldTag}" was not found`);
+            return true;
+        }
+        if (this.mode === 'server') {
+            const list = await this.getAllCattle();
+            if (list.some(c => c.tagId === newTag)) throw new Error(`Tag "${newTag}" is already used by another animal`);
+            const idx = list.findIndex(c => c.tagId === oldTag);
+            if (idx === -1) throw new Error(`Animal "${oldTag}" was not found`);
+            list[idx] = { ...list[idx], tagId: newTag };
+            const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
+            if (!r.ok) throw new Error("Failed to rename cow on server");
+            return true;
+        }
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(['cattle'], 'readwrite');
+            const store = tx.objectStore('cattle');
+            let failure = null;
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(failure || tx.error);
+            tx.onabort = () => reject(failure || tx.error || new Error("Rename was cancelled"));
+            const getNew = store.get(newTag);
+            getNew.onsuccess = () => {
+                if (getNew.result) { failure = new Error(`Tag "${newTag}" is already used by another animal`); tx.abort(); return; }
+                const getOld = store.get(oldTag);
+                getOld.onsuccess = () => {
+                    if (!getOld.result) { failure = new Error(`Animal "${oldTag}" was not found`); tx.abort(); return; }
+                    store.put({ ...getOld.result, tagId: newTag });
+                    store.delete(oldTag);
+                };
+            };
+        });
+    }
+
+    /**
+     * Points every other animal's dam/sire, and every task's target, that is
+     * oldTag at a new value. Used after a rename (newTag) or a delete ('' for
+     * pedigree, a task target such as 'All Active' for tasks).
+     * Returns how many records changed.
+     */
+    async replaceTagReferences(oldTag, newCattleValue, newTaskValue) {
+        if (!oldTag) return { cattle: 0, tasks: 0 };
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            let cattleChanged = 0;
+            for (const col of ['dam', 'sire']) {
+                const { data, error } = await this.supabase.from('cattle').update({ [col]: newCattleValue })
+                    .eq('farm_id', this.farmId).eq(col, oldTag).select('id');
+                if (error) throw error;
+                cattleChanged += data.length;
+            }
+            const { data: tData, error: tErr } = await this.supabase.from('tasks').update({ cattle_tag: newTaskValue })
+                .eq('farm_id', this.farmId).eq('cattle_tag', oldTag).select('id');
+            if (tErr) throw tErr;
+            return { cattle: cattleChanged, tasks: tData.length };
+        }
+        const list = await this.getAllCattle();
+        const touched = [];
+        list.forEach(c => {
+            let changed = false;
+            if (c.dam === oldTag) { c.dam = newCattleValue; changed = true; }
+            if (c.sire === oldTag) { c.sire = newCattleValue; changed = true; }
+            if (changed) touched.push(c);
+        });
+        if (touched.length > 0) {
+            if (this.mode === 'server') {
+                const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
+                if (!r.ok) throw new Error("Failed to update pedigree links on server");
+            } else {
+                await new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(['cattle'], 'readwrite');
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                    touched.forEach(c => tx.objectStore('cattle').put(c));
+                });
+            }
+        }
+        const tasks = (await this.getAllTasks()).filter(t => t.targetCattle === oldTag);
+        for (const t of tasks) {
+            await this.saveTask({ ...t, targetCattle: newTaskValue });
+        }
+        return { cattle: touched.length, tasks: tasks.length };
+    }
+
     async bulkSaveCattle(cattleList) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");

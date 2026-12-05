@@ -1597,11 +1597,16 @@ function bindFormHandlers() {
     cowForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const tagId = document.getElementById('form-tag-id').value.toUpperCase().trim();
+        const tagId = normaliseTag(document.getElementById('form-tag-id').value);
         const originalTag = cowForm.dataset.editingTag;
-        
-        // Validation: Unique tag ID checking
-        if (!originalTag && currentCattleList.some(c => c.tagId === tagId)) {
+
+        if (!tagId) {
+            alert('Please enter an ear tag.');
+            return;
+        }
+
+        // Validation: Unique tag ID checking (new animals, and renamed ones)
+        if ((!originalTag || tagId !== originalTag) && currentCattleList.some(c => c.tagId === tagId)) {
             alert(`Cattle record with Tag ID "${tagId}" already exists! Please use a unique ear tag.`);
             return;
         }
@@ -1638,26 +1643,31 @@ function bindFormHandlers() {
             dam: document.getElementById('form-dam').value || '',
             sire: document.getElementById('form-sire').value || '',
             image: base64Image,
-            history: originalTag ? (currentCattleList.find(c => c.tagId === originalTag).history || []) : [
-                { id: Date.now(), date: new Date().toISOString().split('T')[0], type: 'Financial', description: 'Cattle profile initial registration.', performer: '' }
+            history: originalTag ? [...(currentCattleList.find(c => c.tagId === originalTag).history || [])] : [
+                newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', 'Cattle profile initial registration.', '')
             ]
         };
 
-        // If editing a tag ID itself, delete the old record first
-        if (originalTag && originalTag !== tagId) {
-            await db.deleteCow(originalTag);
-        }
+        const saved = await runSave(cowForm, async () => {
+            // A tag change is one rename (the row, its history and photo stay
+            // together), never delete-then-save.
+            if (originalTag && originalTag !== tagId) {
+                await db.renameCow(originalTag, tagId);
+                await db.replaceTagReferences(originalTag, tagId, tagId);
+            }
+            await db.saveCow(newCow);
+            await loadAppState();
+        }, 'Could not save this animal');
+        if (!saved) return;
 
-        await db.saveCow(newCow);
-        await loadAppState();
-        
         // Hide Modal
         document.getElementById('cow-form-modal').classList.remove('active');
-        
+
         // Refresh views
         renderCattleHerd();
         renderDashboard();
         renderPasturesView();
+        renderTasks();
 
         alert(`Cattle "${tagId}" saved successfully.`);
     });
@@ -2828,6 +2838,52 @@ function esc(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+/** One rule for ear tags everywhere: trimmed and upper case. */
+function normaliseTag(value) {
+    return String(value === null || value === undefined ? '' : value).trim().toUpperCase();
+}
+
+/** A new unique id (used for history entries so they never collide). */
+function newId() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    // Fallback for very old browsers: RFC 4122 version 4 shape.
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+        const r = Math.random() * 16 | 0;
+        return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+}
+
+/** Builds a history entry with its own unique id. */
+function newHistoryEntry(date, type, description, performer) {
+    return { id: newId(), date, type, description, performer: performer || '' };
+}
+
+/**
+ * Runs a save action with a visible error, a disabled submit button while it
+ * runs, and protection against a double click. `el` is the form or button.
+ * Returns true when the action finished without an error.
+ */
+async function runSave(el, action, errorLabel = 'Could not save') {
+    if (el && el.dataset && el.dataset.saving === '1') return false;
+    const buttons = !el ? [] : (el.matches('button, input') ? [el]
+        : [...el.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')]);
+    if (el && el.dataset) el.dataset.saving = '1';
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+        await action();
+        return true;
+    } catch (err) {
+        console.error(errorLabel, err);
+        alert(`${errorLabel}: ${(err && err.message) ? err.message : err}`);
+        // Show what is really stored, in case part of the action did go through.
+        try { await loadAppState(); } catch (e) { /* offline: keep what we have */ }
+        return false;
+    } finally {
+        if (el && el.dataset) delete el.dataset.saving;
+        buttons.forEach(b => { b.disabled = false; });
+    }
 }
 
 /** Name recorded against history entries made by the signed-in person. */
