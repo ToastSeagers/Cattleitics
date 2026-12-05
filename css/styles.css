@@ -225,6 +225,27 @@ h1, h2, h3, h4, h5, h6 {
     cursor: pointer;
     border: none;
     transition: var(--transition);
+    min-height: 44px;
+    touch-action: manipulation;
+}
+
+/* Small buttons: still at least 40px tall so a thumb can hit them */
+.btn-sm {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.85rem;
+    justify-content: center;
+}
+
+button, [role="button"], .upload-box, .nav-item, .tab-btn {
+    touch-action: manipulation;
+}
+
+.btn:disabled, .btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .btn-primary {
@@ -520,8 +541,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .task-checkbox {
-    width: 20px;
-    height: 20px;
+    position: relative;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
     border-radius: 4px;
     border: 2px solid var(--border-color);
     cursor: pointer;
@@ -529,6 +552,16 @@ h1, h2, h3, h4, h5, h6 {
     align-items: center;
     justify-content: center;
     transition: var(--transition);
+}
+
+/* Invisible 44x44 hit area around the 24px box */
+.task-checkbox::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    bottom: -10px;
+    left: -10px;
 }
 
 .task-checkbox:hover, .task-checkbox.checked {
@@ -573,6 +606,8 @@ h1, h2, h3, h4, h5, h6 {
 .search-input {
     width: 100%;
     padding: 0.75rem 1rem 0.75rem 2.5rem;
+    min-height: 44px;
+    font-size: 0.95rem;
     background-color: var(--input-bg);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-sm);
@@ -588,6 +623,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .select-filter {
+    min-height: 44px;
+    font-size: 0.95rem;
     padding: 0.75rem 1.5rem;
     background-color: var(--input-bg);
     border: 1px solid var(--border-color);
@@ -813,8 +850,8 @@ h1, h2, h3, h4, h5, h6 {
     background: rgba(255,255,255,0.05);
     border: none;
     color: var(--text-muted);
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -938,6 +975,7 @@ h1, h2, h3, h4, h5, h6 {
     font-family: 'Inter', sans-serif;
     transition: var(--transition);
     position: relative;
+    min-height: 44px;
 }
 
 .tab-btn.active, .tab-btn:hover {
@@ -1068,10 +1106,15 @@ h1, h2, h3, h4, h5, h6 {
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-sm);
     padding: 0.75rem 1rem;
+    min-height: 44px;
     color: var(--text-main);
     font-family: 'Inter', sans-serif;
     font-size: 0.95rem;
     transition: var(--transition);
+}
+
+textarea.form-control {
+    min-height: 0;
 }
 
 .form-control:focus {
@@ -1422,6 +1465,21 @@ h1, h2, h3, h4, h5, h6 {
     border: 1px solid var(--border-color);
     box-shadow: 0 2px 5px rgba(0,0,0,0.3);
     transition: var(--transition);
+}
+
+/* Button wrapper for a tappable mini thumb (44px hit area, 24px picture) */
+.mini-thumb-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: manipulation;
 }
 
 .paddock-mini-thumb:hover {
@@ -1936,4 +1994,14 @@ h1, h2, h3, h4, h5, h6 {
 .farm-switcher select:focus {
     border-color: var(--gold);
     outline: none;
+}
+
+/* ==================== TOUCH: stop mobile browsers zooming into fields ==================== */
+@media (max-width: 600px) {
+    input, select, textarea,
+    .form-control, .search-input, .select-filter,
+    .auth-form-box .form-control,
+    .farm-switcher select {
+        font-size: 16px;
+    }
 }
