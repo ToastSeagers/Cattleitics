@@ -1,8 +1,8 @@
 @echo off
 setlocal EnableDelayedExpansion
-title Glenthorpe Cattleitics Launcher
+title Cattleitics Launcher
 echo =======================================================================
-echo          GLENTHORPE CATTLEITICS - CATTLE ^& HERD MANAGEMENT
+echo          CATTLEITICS - CATTLE ^& HERD MANAGEMENT
 echo =======================================================================
 echo.
 
@@ -40,7 +40,7 @@ if %errorlevel% equ 0 (
 :: Node not found anywhere
 echo  [!] NOTIFICATION: Node.js was not found on this computer.
 echo.
-echo  Glenthorpe Cattleitics runs in a hybrid mode. You have two easy choices:
+echo  Cattleitics runs in a hybrid mode. You have two easy choices:
 echo.
 echo  -----------------------------------------------------------------
 echo  CHOICE A: RUN OFFLINE NOW (Zero Softwares Needed!)
@@ -91,6 +91,6 @@ start "" "http://localhost:3000"
 "!NODE_EXE!" server.js
 
 echo.
-echo  Server process terminated. Thank you for using Glenthorpe Cattleitics!
+echo  Server process terminated. Thank you for using Cattleitics!
 echo.
 pause

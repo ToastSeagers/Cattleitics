@@ -53,7 +53,7 @@ If you prefer to run Cattleitics on your own computer without an internet connec
 - [Node.js](https://nodejs.org) installed on your computer
 
 ### Quick Start
-1. Double-click **`Glenthorpe_Cattleitics.bat`** (Windows)
+1. Double-click **`Cattleitics.bat`** (Windows)
 2. The app opens automatically at `http://localhost:3000`
 3. Your data is saved as physical files in the `./data/` folder
 
