@@ -35,6 +35,7 @@ let passwordRecoveryPending = /[#&?]type=recovery/.test(window.location.hash + w
 document.addEventListener('DOMContentLoaded', async () => {
     bindConfirmDialog();
     bindModalKeys();
+    bindActivationKeys();
     window.addEventListener('online', updateOfflineBanner);
     window.addEventListener('offline', updateOfflineBanner);
     try {
@@ -1617,6 +1618,7 @@ function renderDashboard() {
         const cell = document.createElement('div');
         cell.className = `paddock-cell category-${(paddock.category || 'Grassland').toLowerCase()}`;
         cell.dataset.id = paddock.id;
+        makeActivatable(cell);
         
         // Build mini scrollable thumbnails of cows currently in this paddock
         let thumbsHTML = '';
@@ -1676,9 +1678,9 @@ function renderDashboard() {
             item.innerHTML = `
                 <div class="task-content">
                     <div class="task-title">${esc(task.title)}</div>
-                    <div class="task-meta"><i class="fa-regular fa-calendar-days"></i> Due: ${esc(task.dueDate)} • Target: ${esc(task.targetCattle)}</div>
+                    <div class="task-meta"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i> Due: ${esc(task.dueDate)} • Target: ${esc(task.targetCattle)}</div>
                 </div>
-                <div class="task-checkbox" data-id="${esc(task.id)}"></div>
+                <div class="task-checkbox" role="checkbox" tabindex="0" aria-checked="false" aria-label="Mark done: ${esc(task.title)}" data-id="${esc(task.id)}"></div>
             `;
 
             // Complete Task Checkmark Handler
@@ -1711,6 +1713,7 @@ function renderMiniPaddockDrawer(paddock) {
         paddockCattle.forEach(cow => {
             const pill = document.createElement('div');
             pill.className = 'pasture-cow-pill';
+            makeActivatable(pill, cowLabel(cow));
             pill.innerHTML = `
                 <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="pasture-cow-thumb" alt="">
                 <div class="pasture-cow-info">
@@ -1829,9 +1832,10 @@ function renderCattleHerd() {
     filtered.forEach(cow => {
         const card = document.createElement('div');
         card.className = 'cow-card';
+        makeActivatable(card, cowLabel(cow));
         card.innerHTML = `
             <div class="cow-image-wrapper">
-                <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="cow-image" alt="${esc(cow.name)}">
+                <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="cow-image" alt="">
                 <div class="cow-tag-badge">${esc(cow.tagId)}</div>
                 <div class="cow-status-badge cow-status-${esc(cow.status.toLowerCase())}">${esc(cow.status)}</div>
             </div>
@@ -2009,6 +2013,7 @@ async function renderPasturesView() {
             const cell = document.createElement('div');
             cell.className = `paddock-cell category-${(paddock.category || 'Grassland').toLowerCase()}`;
             cell.dataset.id = paddock.id;
+            makeActivatable(cell);
 
             if (selectedPaddockId === paddock.id) {
                 cell.classList.add('selected');
@@ -2098,6 +2103,7 @@ function renderPaddockDetailsPanel(paddock, paddockCattle) {
         paddockCattle.forEach(cow => {
             const pill = document.createElement('div');
             pill.className = 'pasture-cow-pill';
+            makeActivatable(pill, cowLabel(cow));
             pill.innerHTML = `
                 <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="pasture-cow-thumb" alt="">
                 <div class="pasture-cow-info">
@@ -2141,7 +2147,7 @@ function renderTasks() {
         item.className = `task-item ${task.status.toLowerCase()}`;
         item.innerHTML = `
             <div style="display: flex; gap: 1rem; align-items: center; width: 100%;">
-                <div class="task-checkbox ${esc(task.status === 'Completed' ? 'checked' : '')}" data-id="${esc(task.id)}"></div>
+                <div class="task-checkbox ${esc(task.status === 'Completed' ? 'checked' : '')}" role="checkbox" tabindex="0" aria-checked="${task.status === 'Completed' ? 'true' : 'false'}" aria-label="${esc(task.status === 'Completed' ? 'Completed' : 'Mark done')}: ${esc(task.title)}" data-id="${esc(task.id)}"></div>
                 <div class="task-content" style="flex-grow: 1;">
                     <div class="task-title" style="font-size: 1.1rem;">${esc(task.title)}</div>
                     <div class="task-meta" style="margin-top: 0.15rem;">
@@ -2152,8 +2158,8 @@ function renderTasks() {
                     <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.3;">${esc(task.description || '')}</p>
                 </div>
                 <div style="display: flex; gap: 0.5rem;">
-                    <button class="btn btn-secondary btn-sm edit-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem;"><i class="fa-solid fa-pen"></i></button>
-                    <button class="btn btn-secondary btn-sm delete-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem; color: var(--danger-text); border-color: rgba(217, 4, 41, 0.2);"><i class="fa-solid fa-trash"></i></button>
+                    <button type="button" class="btn btn-secondary btn-sm edit-task-btn" data-id="${esc(task.id)}" aria-label="Edit task: ${esc(task.title)}" style="padding: 0.4rem 0.6rem;"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-secondary btn-sm delete-task-btn" data-id="${esc(task.id)}" aria-label="Delete task: ${esc(task.title)}" style="padding: 0.4rem 0.6rem; color: var(--danger-text); border-color: rgba(217, 4, 41, 0.2);"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                 </div>
             </div>
         `;
@@ -2202,10 +2208,12 @@ function bindFiltering() {
 
     // Task view filter tabs buttons
     const filterBtns = document.querySelectorAll('.filter-task-btn');
+    filterBtns.forEach(b => b.setAttribute('aria-pressed', b.classList.contains('active') ? 'true' : 'false'));
     filterBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            filterBtns.forEach(b => b.classList.remove('active'));
+            filterBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
             btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
             renderTasks();
         });
     });
@@ -2651,8 +2659,9 @@ function bindModals() {
             // Select the Urgent tasks filter tab button
             const urgentBtn = document.querySelector('.filter-task-btn[data-filter=Urgent]');
             if (urgentBtn) {
-                document.querySelectorAll('.filter-task-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.filter-task-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
                 urgentBtn.classList.add('active');
+                urgentBtn.setAttribute('aria-pressed', 'true');
             }
             
             renderTasks();
@@ -2667,19 +2676,20 @@ function bindModals() {
     const tabBtns = document.querySelectorAll('.profile-tabs .tab-btn');
     const tabPanels = document.querySelectorAll('.profile-main-content .tab-panel');
 
-    tabBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            tabBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            const targetTab = btn.dataset.tab;
-            tabPanels.forEach(panel => {
-                if (panel.id === targetTab) {
-                    panel.classList.add('active');
-                } else {
-                    panel.classList.remove('active');
-                }
-            });
+    tabBtns.forEach((btn, i) => {
+        btn.addEventListener('click', () => selectProfileTab(i));
+        // Arrow keys, Home and End move between tabs
+        btn.addEventListener('keydown', (e) => {
+            const last = tabBtns.length - 1;
+            let next = null;
+            if (e.key === 'ArrowRight') next = i === last ? 0 : i + 1;
+            else if (e.key === 'ArrowLeft') next = i === 0 ? last : i - 1;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = last;
+            if (next === null) return;
+            e.preventDefault();
+            selectProfileTab(next);
+            tabBtns[next].focus();
         });
     });
 
@@ -2922,17 +2932,11 @@ function openCattleDetailsModal(tagId) {
     activeTargetCowTag = tagId;
 
     // Reset default active tabs
-    document.querySelectorAll('.profile-tabs .tab-btn').forEach((b, idx) => {
-        if (idx === 0) b.classList.add('active');
-        else b.classList.remove('active');
-    });
-    document.querySelectorAll('.profile-main-content .tab-panel').forEach((panel, idx) => {
-        if (idx === 0) panel.classList.add('active');
-        else panel.classList.remove('active');
-    });
+    selectProfileTab(0);
 
     // 1. Populate main sidebar details
     document.getElementById('profile-image').src = cow.image || 'assets/images/nguni_cow.png';
+    document.getElementById('profile-image').alt = 'Photo of ' + cowLabel(cow);
     document.getElementById('profile-tag-id').textContent = cow.tagId;
     document.getElementById('profile-cow-name').textContent = cow.name || 'Unnamed';
     document.getElementById('profile-cow-breed').textContent = cow.breed;
@@ -3066,9 +3070,11 @@ function renderPedigreeTree(cow) {
 
     // Click nodes listeners to switch focus
     if (damObj) {
+        makeActivatable(document.getElementById('pedigree-node-dam'), 'Dam: ' + cowLabel(damObj));
         document.getElementById('pedigree-node-dam').addEventListener('click', () => openCattleDetailsModal(damObj.tagId));
     }
     if (sireObj) {
+        makeActivatable(document.getElementById('pedigree-node-sire'), 'Sire: ' + cowLabel(sireObj));
         document.getElementById('pedigree-node-sire').addEventListener('click', () => openCattleDetailsModal(sireObj.tagId));
     }
 
@@ -3079,6 +3085,7 @@ function renderPedigreeTree(cow) {
         offsprings.forEach(off => {
             const node = document.createElement('div');
             node.className = 'pedigree-node';
+            makeActivatable(node, 'Offspring: ' + cowLabel(off));
             node.innerHTML = `
                 <span class="pedigree-role">${esc(off.gender)}</span>
                 <div class="pedigree-tag">${esc(off.tagId)}</div>
@@ -3904,6 +3911,59 @@ function bindConfirmDialog() {
             e.preventDefault();
             if (!document.getElementById('confirm-ok').disabled) settleConfirm(true);
         }
+    });
+}
+
+/**
+ * ==================== KEYBOARD AND SCREEN READER HELPERS ====================
+ */
+
+/** Makes a clickable element reachable and usable from the keyboard (Enter or Space act as a click). */
+function makeActivatable(el, label) {
+    if (!el) return el;
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    if (label) el.setAttribute('aria-label', label);
+    return el;
+}
+
+/** "GT002, Nandi": how an animal is named to a screen reader. */
+function cowLabel(cow) {
+    return String(cow.tagId) + (cow.name ? ', ' + cow.name : '');
+}
+
+let activationKeysBound = false;
+function bindActivationKeys() {
+    if (activationKeysBound) return;
+    activationKeysBound = true;
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const el = e.target;
+        if (!el || !el.matches || !el.matches('[role="button"]:not(button):not(a), [role="checkbox"]')) return;
+        e.preventDefault();
+        el.click();
+    });
+    // Skip link: move focus to the main area without changing the address
+    const skip = document.querySelector('.skip-link');
+    if (skip) {
+        skip.addEventListener('click', (e) => {
+            e.preventDefault();
+            const main = document.getElementById('main');
+            if (main) main.focus();
+        });
+    }
+}
+
+/** Shows one tab of the animal profile and keeps the tab semantics in step. */
+function selectProfileTab(index) {
+    const tabs = [...document.querySelectorAll('.profile-tabs .tab-btn')];
+    tabs.forEach((btn, i) => {
+        const on = i === index;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        btn.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(btn.dataset.tab);
+        if (panel) panel.classList.toggle('active', on);
     });
 }
 

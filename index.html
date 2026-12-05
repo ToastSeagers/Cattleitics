@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-ZA">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -25,6 +25,8 @@
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+
+    <a class="skip-link" href="#main">Skip to main content</a>
 
     <!-- Shown until the first data has loaded (and while switching farms) -->
     <div class="app-loading" id="app-loading" role="status" aria-live="polite">
@@ -64,7 +66,7 @@
                             <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
-                    <div class="auth-error" id="login-error" style="display: none;"></div>
+                    <div class="auth-error" id="login-error" role="alert" style="display: none;"></div>
                     <button type="submit" class="btn btn-primary" data-busy-label="Signing in..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-right-to-bracket"></i> Sign In
                     </button>
@@ -82,7 +84,7 @@
                         <label for="forgot-email">Email Address</label>
                         <input type="email" class="form-control" id="forgot-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
                     </div>
-                    <div class="auth-error" id="forgot-error" style="display: none;"></div>
+                    <div class="auth-error" id="forgot-error" role="alert" style="display: none;"></div>
                     <button type="submit" class="btn btn-primary" data-busy-label="Sending..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-envelope"></i> Send Reset Link
                     </button>
@@ -121,7 +123,7 @@
                             <button type="button" class="password-toggle" data-toggle-password="signup-password-confirm" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
-                    <div class="auth-error" id="signup-error" style="display: none;"></div>
+                    <div class="auth-error" id="signup-error" role="alert" style="display: none;"></div>
                     <button type="submit" class="btn btn-primary" data-busy-label="Creating account..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-user-plus"></i> Create Account
                     </button>
@@ -174,7 +176,7 @@
                                 <i class="fa-solid fa-download"></i> Download Template
                             </button>
                         </div>
-                        <div class="upload-box" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;">
+                        <div class="upload-box" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;" role="button" tabindex="0" aria-label="Choose a CSV or JSON file to import">
                             <i class="fa-solid fa-file-arrow-up"></i>
                             <p style="font-weight: 600; font-size: 0.85rem;">Click to upload your completed CSV</p>
                             <input type="file" id="onboarding-import-file" style="display: none;" accept=".csv,.json">
@@ -203,7 +205,7 @@
             <div class="logo-container">
                 <div class="logo-icon">CT</div>
                 <div class="logo-text">
-                    <h1>Cattleitics</h1>
+                    <p class="logo-name">Cattleitics</p>
                     <span id="farm-name-label">My Farm</span>
                 </div>
             </div>
@@ -255,12 +257,12 @@
         </aside>
 
         <!-- Main Workspace -->
-        <main class="main-content">
+        <main class="main-content" id="main" tabindex="-1">
             
             <!-- Global header -->
             <header class="main-header">
                 <div class="header-title">
-                    <h2 id="view-title">Dashboard Overview</h2>
+                    <h1 id="view-title">Dashboard Overview</h1>
                     <p id="view-subtitle">Your herd and tasks at a glance</p>
                 </div>
                 <div class="action-buttons">
@@ -272,7 +274,7 @@
 
             <!-- Global Quick Stats Strip -->
             <div class="stats-grid">
-                <div class="stat-card" id="card-total-herd" style="cursor: pointer;">
+                <div class="stat-card" id="card-total-herd" style="cursor: pointer;" role="button" tabindex="0">
                     <div class="stat-header">
                         <span>Total Herd</span>
                         <i class="fa-solid fa-cow"></i>
@@ -288,7 +290,7 @@
                     <div class="stat-value" id="stat-herd-value">R0</div>
                     <div class="stat-subtext" style="color: var(--gold)" id="stat-purchase-note">Purchased stock value</div>
                 </div>
-                <div class="stat-card" id="card-pregnancies" style="cursor: pointer;">
+                <div class="stat-card" id="card-pregnancies" style="cursor: pointer;" role="button" tabindex="0">
                     <div class="stat-header">
                         <span>Active Pregnancies</span>
                         <i class="fa-solid fa-baby-carriage"></i>
@@ -296,7 +298,7 @@
                     <div class="stat-value" id="stat-pregnancy-count">0</div>
                     <div class="stat-subtext" style="color: var(--warning)" id="stat-pregnancy-details">Expecting next 6 months</div>
                 </div>
-                <div class="stat-card" id="card-urgent-tasks" style="cursor: pointer;">
+                <div class="stat-card" id="card-urgent-tasks" style="cursor: pointer;" role="button" tabindex="0">
                     <div class="stat-header">
                         <span>Urgent Tasks</span>
                         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -509,7 +511,7 @@
                         <h4><i class="fa-solid fa-cloud-arrow-up"></i> Import Spreadsheet Data</h4>
                         <p>Upload a previously exported JSON backup or a CSV list to quickly populate your cattle database.</p>
                         
-                        <div class="upload-box" id="csv-import-box">
+                        <div class="upload-box" id="csv-import-box" role="button" tabindex="0" aria-label="Import a CSV or JSON file">
                             <i class="fa-solid fa-file-import"></i>
                             <p style="font-weight: 600;">Click to Import CSV or JSON</p>
                             <p style="font-size: 0.75rem;">Supports standard Cattleitics layouts</p>
@@ -666,14 +668,14 @@
                     <!-- Right detailed content tabs -->
                     <div class="profile-main-content">
                         
-                        <div class="profile-tabs" role="group" aria-label="Animal details sections">
-                            <button class="tab-btn active" data-tab="tab-info">Cattle Bio & History</button>
-                            <button class="tab-btn" data-tab="tab-pedigree">Pedigree Links</button>
-                            <button class="tab-btn" data-tab="tab-timeline">Veterinary & Event Log</button>
+                        <div class="profile-tabs" role="tablist" aria-label="Animal details sections">
+                            <button type="button" class="tab-btn active" id="tabbtn-info" role="tab" aria-selected="true" aria-controls="tab-info" data-tab="tab-info">Cattle Bio & History</button>
+                            <button type="button" class="tab-btn" id="tabbtn-pedigree" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-pedigree" data-tab="tab-pedigree">Pedigree Links</button>
+                            <button type="button" class="tab-btn" id="tabbtn-timeline" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-timeline" data-tab="tab-timeline">Veterinary & Event Log</button>
                         </div>
 
                         <!-- TAB: Biological Info and Financials -->
-                        <div class="tab-panel active" id="tab-info">
+                        <div class="tab-panel active" id="tab-info" role="tabpanel" aria-labelledby="tabbtn-info">
                             
                             <div class="profile-two-col">
                                 <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
@@ -711,7 +713,7 @@
                         </div>
 
                         <!-- TAB: Family Pedigree chart -->
-                        <div class="tab-panel" id="tab-pedigree">
+                        <div class="tab-panel" id="tab-pedigree" role="tabpanel" aria-labelledby="tabbtn-pedigree">
                             <h4 style="color: var(--gold); font-size: 1rem; margin-bottom: 0.5rem;">Pedigree Links</h4>
                             <p class="pasture-desc" style="margin-bottom: 1rem;">View immediate relatives. Click on parent/offspring node to view their profile immediately.</p>
                             
@@ -721,7 +723,7 @@
                         </div>
 
                         <!-- TAB: Event / Health log -->
-                        <div class="tab-panel" id="tab-timeline">
+                        <div class="tab-panel" id="tab-timeline" role="tabpanel" aria-labelledby="tabbtn-timeline">
                             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem;">
                                 <h4 style="color: var(--gold); font-size: 1rem;">Complete Veterinary & Activity Feed</h4>
                                 <button class="btn btn-secondary btn-sm" id="btn-add-timeline-event-shortcut">

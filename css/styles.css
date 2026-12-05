@@ -133,7 +133,9 @@ h1, h2, h3, h4, h5, h6 {
     font-weight: bold;
 }
 
-.logo-text h1 {
+.logo-text .logo-name {
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -0.02em;
     font-size: 1.35rem;
     font-weight: 800;
     background: linear-gradient(to right, #ffffff, var(--gold));
@@ -228,7 +230,7 @@ h1, h2, h3, h4, h5, h6 {
     gap: 1rem;
 }
 
-.header-title h2 {
+.header-title h1 {
     font-size: 2rem;
     background: linear-gradient(to right, #ffffff, var(--text-muted));
     -webkit-background-clip: text;
@@ -2286,8 +2288,8 @@ textarea.form-control {
 
 /* Gradient-clipped headings vanish in forced-colours (high contrast) mode: use real text colour */
 @media (forced-colors: active) {
-    .logo-text h1,
-    .header-title h2 {
+    .logo-text .logo-name,
+    .header-title h1 {
         background: none;
         -webkit-text-fill-color: CanvasText;
         color: CanvasText;
@@ -2399,7 +2401,7 @@ textarea.form-control {
         gap: 1rem;
     }
 
-    .header-title h2 {
+    .header-title h1 {
         font-size: 1.5rem;
     }
 
@@ -2884,4 +2886,53 @@ body.modal-open {
 
 body.is-offline {
     padding-top: 3.25rem;
+}
+
+
+/* ==================== KEYBOARD AND SCREEN READER BASICS (UX-11) ==================== */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="checkbox"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.modal-card:focus-visible,
+#main:focus-visible {
+    outline: none;
+}
+
+.form-control:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+}
+
+.skip-link {
+    position: absolute;
+    left: 0.75rem;
+    top: -4rem;
+    z-index: 6000;
+    padding: 0.75rem 1rem;
+    min-height: 44px;
+    background: var(--gold);
+    color: var(--text-dark);
+    font-weight: 700;
+    border-radius: var(--border-radius-sm);
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    top: 0.75rem;
+}
+
+[role="button"]:not(button),
+[role="checkbox"] {
+    cursor: pointer;
 }
