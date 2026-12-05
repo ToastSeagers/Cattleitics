@@ -279,7 +279,7 @@ async function initializeApp() {
             }
         }
 
-        await initializeDatabaseIfEmpty(db);
+        await seedDemoData();
         
         // Load initial state from Database
         await loadAppState();
@@ -379,7 +379,7 @@ async function finishOnboarding() {
     document.getElementById('onboarding-screen').style.display = 'none';
     document.querySelector('.app-container').style.display = '';
 
-    await initializeDatabaseIfEmpty(db);
+    await seedDemoData();
     await loadAppState();
     bindViewRouting();
     bindFiltering();
@@ -852,6 +852,23 @@ async function removeFarmMember(userId) {
 }
 
 /**
+ * Seeds demo data into an empty local or offline install (mockData.js), but
+ * does not bring demo paddocks back after the user deleted their last one.
+ */
+async function seedDemoData() {
+    let keepPaddocksEmpty = false;
+    if (db.mode !== 'supabase') {
+        try {
+            const before = await db.getAllPaddocks();
+            const cleared = await db.getSetting('paddocks_cleared');
+            keepPaddocksEmpty = (!before || before.length === 0) && !!cleared;
+        } catch (err) { /* treat as a fresh install */ }
+    }
+    await initializeDatabaseIfEmpty(db);
+    if (keepPaddocksEmpty) await db.savePaddocks([]);
+}
+
+/**
  * Loads list values from IndexedDB into memory.
  */
 async function loadAppState() {
@@ -864,8 +881,14 @@ async function loadAppState() {
         // Cloud users: use whatever they have (empty for new users)
         currentPaddockList = paddocksSetting || [];
     } else {
-        // Local/offline: fall back to mock paddocks if empty
-        currentPaddockList = (paddocksSetting && paddocksSetting.length > 0) ? paddocksSetting : MOCK_PADDOCKS;
+        // Local/offline: show the demo paddocks only for a fresh demo install.
+        // Once the user has deleted their last paddock, zero means zero.
+        currentPaddockList = paddocksSetting || [];
+        if (currentPaddockList.length === 0) {
+            let cleared = null;
+            try { cleared = await db.getSetting('paddocks_cleared'); } catch (err) { /* treat as fresh */ }
+            if (!cleared) currentPaddockList = MOCK_PADDOCKS;
+        }
     }
 
     // Load farm name setup
@@ -1852,6 +1875,8 @@ function bindFormHandlers() {
                 coordsParsed = JSON.parse(coordsFieldVal);
             } catch (err) {
                 console.error("Error parsing paddock coordinates:", err);
+                alert('The drawn boundary could not be read, so nothing was saved. Draw the boundary again.');
+                return;
             }
         }
 
@@ -1871,21 +1896,21 @@ function bindFormHandlers() {
             coordinates: coordsParsed
         };
 
-        if (idField) {
-            // Edit existing
-            const index = currentPaddockList.findIndex(p => p.id === idField);
-            if (index > -1) currentPaddockList[index] = paddockData;
-        } else {
-            // Check for duplicate ID
-            if (currentPaddockList.some(p => p.id === paddockData.id)) {
-                alert(`Pasture name "${nameVal}" is already registered. Please choose a unique name.`);
-                return;
-            }
-            currentPaddockList.push(paddockData);
+        if (!paddockData.id) {
+            alert('Please give the pasture a name.');
+            return;
+        }
+        if (!idField && currentPaddockList.some(p => p.id === paddockData.id)) {
+            alert(`Pasture name "${nameVal}" is already registered. Please choose a unique name.`);
+            return;
         }
 
-        await db.savePaddocks(currentPaddockList);
-        await loadAppState();
+        // Only this one paddock is written; the others are never touched.
+        const savedPaddock = await runSave(e.currentTarget, async () => {
+            await db.savePaddock(paddockData);
+            await loadAppState();
+        }, 'Could not save this pasture');
+        if (!savedPaddock) return;
 
         document.getElementById('paddock-form-modal').classList.remove('active');
         
@@ -2100,7 +2125,7 @@ function bindModals() {
     });
 
     // Paddock Delete shortcut click
-    document.getElementById('btn-delete-paddock-shortcut').addEventListener('click', async () => {
+    document.getElementById('btn-delete-paddock-shortcut').addEventListener('click', async (e) => {
         if (!selectedPaddockId) return;
         const paddockId = selectedPaddockId;
         
@@ -2112,16 +2137,26 @@ function bindModals() {
         }
 
         const paddock = currentPaddockList.find(p => p.id === paddockId);
+        if (!paddock) {
+            document.getElementById('pasture-details-panel').style.display = 'none';
+            selectedPaddockId = null;
+            return;
+        }
         if (confirm(`Are you absolutely sure you want to permanently delete the pasture paddock: "${paddock.name}"? This cannot be undone.`)) {
-            // Delete pasture
-            const updatedPaddocks = currentPaddockList.filter(p => p.id !== paddockId);
-            await db.savePaddocks(updatedPaddocks);
-            await loadAppState();
-            
+            const deleted = await runSave(e.currentTarget, async () => {
+                // Remember that an empty list is intended (local and offline modes).
+                if (db.mode !== 'supabase' && currentPaddockList.length === 1) {
+                    await db.saveSetting('paddocks_cleared', true);
+                }
+                await db.deletePaddock(paddockId);
+                await loadAppState();
+            }, 'Could not delete this pasture');
+            if (!deleted) return;
+
             // Close detail drawer
             document.getElementById('pasture-details-panel').style.display = 'none';
             selectedPaddockId = null;
-            
+
             // Refresh views
             renderDashboard();
             renderPasturesView();

@@ -717,13 +717,52 @@ class CattleiticsDB {
         return offline || [];
     }
 
+    _paddockRow(p) {
+        return { farm_id: this.farmId, paddock_id: p.id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates };
+    }
+
+    /** Adds or updates one paddock. Never touches the others. */
+    async savePaddock(paddock) {
+        if (!paddock || !paddock.id) throw new Error("Paddock has no id");
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { error } = await this.supabase.from('paddocks')
+                .upsert(this._paddockRow(paddock), { onConflict: 'farm_id,paddock_id' });
+            if (error) throw error;
+            return paddock;
+        }
+        const list = (await this.getAllPaddocks()) || [];
+        const idx = list.findIndex(p => p.id === paddock.id);
+        if (idx > -1) list[idx] = paddock; else list.push(paddock);
+        await this.savePaddocks(list);
+        return paddock;
+    }
+
+    /** Removes one paddock. Never touches the others. */
+    async deletePaddock(paddockId) {
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { error } = await this.supabase.from('paddocks').delete()
+                .eq('farm_id', this.farmId).eq('paddock_id', paddockId);
+            if (error) throw error;
+            return true;
+        }
+        const list = (await this.getAllPaddocks()) || [];
+        await this.savePaddocks(list.filter(p => p.id !== paddockId));
+        return true;
+    }
+
+    /**
+     * Saves a list of paddocks. In the cloud this only adds or updates (it
+     * never deletes; use deletePaddock for that). In local and offline modes
+     * it writes the whole list.
+     */
     async savePaddocks(paddocksList) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
-            await this.supabase.from('paddocks').delete().eq('farm_id', this.farmId);
             if (paddocksList.length > 0) {
-                const rows = paddocksList.map(p => ({ farm_id: this.farmId, paddock_id: p.id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates }));
-                const { error } = await this.supabase.from('paddocks').insert(rows);
+                const { error } = await this.supabase.from('paddocks')
+                    .upsert(paddocksList.map(p => this._paddockRow(p)), { onConflict: 'farm_id,paddock_id' });
                 if (error) throw error;
             }
             return true;
