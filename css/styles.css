@@ -2147,3 +2147,14 @@ textarea.form-control {
         color: CanvasText;
     }
 }
+
+/* ==================== SMALL HELP TEXT + HIDDEN ATTRIBUTE ==================== */
+.field-help {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+[hidden] {
+    display: none !important;
+}
