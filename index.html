@@ -26,6 +26,20 @@
 </head>
 <body>
 
+    <!-- Shown until the first data has loaded (and while switching farms) -->
+    <div class="app-loading" id="app-loading" role="status" aria-live="polite">
+        <div class="app-loading-box">
+            <span class="spinner" aria-hidden="true"></span>
+            <p id="app-loading-text">Loading your herd...</p>
+        </div>
+    </div>
+
+    <!-- Cloud mode only: shown while the browser has no connection -->
+    <div class="offline-banner" id="offline-banner" role="status" hidden>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>You are offline. Changes cannot be saved until the connection is back.</span>
+    </div>
+
     <!-- ==================== AUTH SCREEN (Cloud Mode Only) ==================== -->
     <div class="auth-overlay" id="auth-screen" style="display: none;">
         <div class="auth-container">
@@ -51,7 +65,7 @@
                         </div>
                     </div>
                     <div class="auth-error" id="login-error" style="display: none;"></div>
-                    <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" data-busy-label="Signing in..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-right-to-bracket"></i> Sign In
                     </button>
                 </form>
@@ -69,7 +83,7 @@
                         <input type="email" class="form-control" id="forgot-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
                     </div>
                     <div class="auth-error" id="forgot-error" style="display: none;"></div>
-                    <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" data-busy-label="Sending..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-envelope"></i> Send Reset Link
                     </button>
                 </form>
@@ -108,7 +122,7 @@
                         </div>
                     </div>
                     <div class="auth-error" id="signup-error" style="display: none;"></div>
-                    <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" data-busy-label="Creating account..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-user-plus"></i> Create Account
                     </button>
                 </form>
@@ -171,7 +185,7 @@
 
                 <!-- Finish -->
                 <div style="margin-top: 1.5rem;">
-                    <button class="btn btn-primary" id="btn-onboarding-finish" style="width: 100%; justify-content: center; padding: 0.8rem;">
+                    <button type="button" class="btn btn-primary" id="btn-onboarding-finish" data-busy-label="Setting up..." style="width: 100%; justify-content: center; padding: 0.8rem;">
                         <i class="fa-solid fa-check"></i> Start Using Cattleitics
                     </button>
                     <p style="text-align: center; margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-muted);">
@@ -1025,7 +1039,7 @@
 
                 <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-movement-form">Cancel</button>
-                    <button type="submit" class="btn btn-gold">Confirm Move</button>
+                    <button type="submit" class="btn btn-gold" data-busy-label="Moving...">Confirm Move</button>
                 </div>
             </form>
         </div>

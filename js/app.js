@@ -35,6 +35,8 @@ let passwordRecoveryPending = /[#&?]type=recovery/.test(window.location.hash + w
 document.addEventListener('DOMContentLoaded', async () => {
     bindConfirmDialog();
     bindModalKeys();
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
     try {
         await db.init();
 
@@ -85,6 +87,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (err) {
         console.error("Critical error starting Cattleitics:", err);
         showBlockingScreen('fa-triangle-exclamation', 'Cattleitics could not start', 'Something went wrong while starting the app. Please reload the page. If it keeps happening, check your internet connection.');
+    } finally {
+        hideAppLoading();
+        updateOfflineBanner();
     }
 });
 
@@ -222,14 +227,49 @@ async function exitSupportMode() {
 /** Reloads and redraws everything after the active farm changed. */
 async function afterFarmChange() {
     resetViewState();
-    await loadAppState();
-    await recentreFarmMap();
-    updateSupportBar();
-    syncFarmSwitcher();
-    renderDashboard();
-    renderCattleHerd();
-    renderPasturesView();
-    renderTasks();
+    showAppLoading('Loading your herd...');
+    try {
+        await loadAppState();
+        await recentreFarmMap();
+        updateSupportBar();
+        syncFarmSwitcher();
+        renderDashboard();
+        renderCattleHerd();
+        renderPasturesView();
+        renderTasks();
+    } finally {
+        hideAppLoading();
+    }
+}
+
+/** Full-screen "Loading..." while the first data (or another farm's data) loads. */
+function showAppLoading(text) {
+    const box = document.getElementById('app-loading');
+    if (!box) return;
+    document.getElementById('app-loading-text').textContent = text || 'Loading your herd...';
+    box.hidden = false;
+}
+
+function hideAppLoading() {
+    const box = document.getElementById('app-loading');
+    if (box) box.hidden = true;
+}
+
+let wasOffline = false;
+
+/** Cloud mode only: a banner while the browser has no connection. */
+function updateOfflineBanner() {
+    const banner = document.getElementById('offline-banner');
+    if (!banner) return;
+    const offline = db.mode === 'supabase' && navigator.onLine === false;
+    banner.hidden = !offline;
+    document.body.classList.toggle('is-offline', offline);
+    if (offline) {
+        wasOffline = true;
+    } else if (wasOffline && db.mode === 'supabase') {
+        wasOffline = false;
+        showToast('You are back online.', 'info');
+    }
 }
 
 /** Keeps the farm drop-down in step with the active farm. */
@@ -303,10 +343,32 @@ function lockForm(form) {
     if (!form || form.dataset.busy === '1') return null;
     form.dataset.busy = '1';
     const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')];
-    buttons.forEach(b => { b.disabled = true; });
+    const restore = setBusy(buttons);
     return () => {
         delete form.dataset.busy;
-        buttons.forEach(b => { b.disabled = false; });
+        restore();
+    };
+}
+
+/**
+ * Disables buttons and shows a spinner and "Saving..." (or the button's own
+ * data-busy-label) on them. Returns a function that puts them back.
+ */
+function setBusy(buttons, label) {
+    const saved = buttons.map(b => ({ b, html: b.innerHTML, disabled: b.disabled }));
+    buttons.forEach(b => {
+        b.disabled = true;
+        b.setAttribute('aria-busy', 'true');
+        if (b.tagName === 'BUTTON' && b.type === 'submit') {
+            b.innerHTML = '<span class="spinner spinner-sm" aria-hidden="true"></span>' + esc(b.dataset.busyLabel || label || 'Saving...');
+        }
+    });
+    return () => {
+        saved.forEach(({ b, html, disabled }) => {
+            if (b.tagName === 'BUTTON' && b.type === 'submit') b.innerHTML = html;
+            b.disabled = disabled;
+            b.removeAttribute('aria-busy');
+        });
     };
 }
 
@@ -469,6 +531,16 @@ function bindAuthHandlers() {
  * Core app initialization (called after auth is confirmed or in local/offline mode).
  */
 async function initializeApp() {
+    showAppLoading('Loading your herd...');
+    try {
+        await runInitializeApp();
+    } finally {
+        hideAppLoading();
+        updateOfflineBanner();
+    }
+}
+
+async function runInitializeApp() {
         // Show storage mode status badge in the sidebar
         const shutdownRow = document.getElementById('btn-shutdown-server');
         if (shutdownRow) shutdownRow.hidden = db.mode !== 'server';
@@ -763,14 +835,14 @@ function bindOnboardingHandlers() {
     document.getElementById('btn-onboarding-finish').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         if (btn.disabled) return;
-        btn.disabled = true;
+        const restore = setBusy([btn]);
         try {
             await finishOnboarding();
         } catch (err) {
             console.error('Could not finish setup:', err);
             showToast('Could not finish setup: ' + (err.message || err), 'error');
         } finally {
-            btn.disabled = false;
+            restore();
         }
     });
 }
@@ -3547,7 +3619,7 @@ function importDataFile(file) {
             }
 
             let result = null;
-            const done = await runSave(null, async () => {
+            const done = await runSave(document.getElementById('csv-import-box'), async () => {
                 // Paddocks first, so the animals' pasture ids have something to point at.
                 for (const p of newPaddocks) await db.savePaddock(p);
                 result = await importCattle(parsed.cattle);
@@ -4060,10 +4132,16 @@ function newHistoryEntry(date, type, description, performer) {
  */
 async function runSave(el, action, errorLabel = 'Could not save') {
     if (el && el.dataset && el.dataset.saving === '1') return false;
+    // Cloud mode cannot save without a connection; say so instead of failing slowly.
+    if (db.mode === 'supabase' && navigator.onLine === false) {
+        showToast('You are offline, so this cannot be saved. Try again when the connection is back.', 'error');
+        return false;
+    }
     const buttons = !el ? [] : (el.matches('button, input') ? [el]
         : [...el.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')]);
     if (el && el.dataset) el.dataset.saving = '1';
-    buttons.forEach(b => { b.disabled = true; });
+    if (el && el.classList) el.classList.add('is-busy');
+    const restore = setBusy(buttons);
     try {
         await action();
         return true;
@@ -4075,7 +4153,8 @@ async function runSave(el, action, errorLabel = 'Could not save') {
         return false;
     } finally {
         if (el && el.dataset) delete el.dataset.saving;
-        buttons.forEach(b => { b.disabled = false; });
+        if (el && el.classList) el.classList.remove('is-busy');
+        restore();
     }
 }
 
