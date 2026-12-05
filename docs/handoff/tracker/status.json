@@ -28,16 +28,16 @@
   "No secret keys in the tree or history; .env files ignored."
  ],
  "TOOL-01": [
-  "blocked",
-  "Needs Toast: install the Supabase CLI and log in (needs the database password)."
+  "done",
+  "CLI installed by Toast and linked. A full schema dump still needs Docker."
  ],
  "TOOL-02": [
-  "doing",
-  "Schema captured by query in supabase/README; a proper CLI dump waits on TOOL-01."
+  "blocked",
+  "A schema dump needs Docker Desktop, which is not installed. Migrations cover everything changed since."
  ],
  "TOOL-03": [
-  "doing",
-  "Migrations b and c applied through the connector and saved in supabase/migrations."
+  "done",
+  "All three migrations use CLI names and match the live history."
  ],
  "DATA-07": [
   "doing",
@@ -192,55 +192,123 @@
   "Deferred with CODE-01."
  ],
  "BUG-04": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-19": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-20": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-21": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-22": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-23": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-24": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-25": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
  ],
  "BUG-26": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Deployed. One small item (text matching of pregnancy notes) only partly fixed."
  ],
  "TOOL-06": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Security headers and a content security policy are live; the live page loads with no blocked resources."
  ],
  "TOOL-07": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "GitHub job pings the project every Monday and Thursday; first run passed."
  ],
  "UX-15": [
-  "doing",
-  "Agent working on it."
+  "done",
+  "Libraries pinned with integrity hashes."
  ],
  "REPO-11": [
+  "done",
+  ""
+ ],
+ "UX-02": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-03": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-04": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-11": [
+  "done",
+  "Deployed. The task filter row uses aria-pressed rather than a tab pattern."
+ ],
+ "UX-07": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-09": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-10": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-14": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-16": [
+  "done",
+  "Short in-app guide deployed. Its link to /help/ is dead until DOC-09."
+ ],
+ "UX-18": [
   "doing",
-  "Agent working on it."
+  "Mostly done; about 60 inline display toggles remain."
+ ],
+ "DOC-06": [
+  "doing",
+  "Drafted without farmer interviews; needs a farmer to read them."
+ ],
+ "DOC-08": [
+  "doing",
+  "Drafted; needs your details filled in and a qualified review before publishing."
+ ],
+ "DOC-10": [
+  "doing",
+  "Drafted; print layout not done."
+ ],
+ "DOC-03": [
+  "doing",
+  "Written from the code, not a click-through. No screenshots yet. See docs/handoff/PROGRESS.md."
+ ],
+ "DOC-04": [
+  "doing",
+  "Written from the code, not a click-through. No screenshots yet. See docs/handoff/PROGRESS.md."
+ ],
+ "DOC-05": [
+  "doing",
+  "Written from the code, not a click-through. No screenshots yet. See docs/handoff/PROGRESS.md."
+ ],
+ "DOC-07": [
+  "doing",
+  "Written from the code, not a click-through. No screenshots yet. See docs/handoff/PROGRESS.md."
  ]
 }
