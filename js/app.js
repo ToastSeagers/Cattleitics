@@ -4018,8 +4018,7 @@ function calculatePolygonAreaHectares(coords) {
 }
 
 /**
- * Loads the project README.md from the local server and renders it as styled HTML.
- * Includes a robust styled offline guide fallback in case of connection failure.
+ * Shows the built-in user manual. Nothing is fetched, so it works the same on every host.
  */
 async function loadAndRenderReadme() {
     const container = document.getElementById('readme-content-area');
@@ -4032,21 +4031,10 @@ async function loadAndRenderReadme() {
         </div>
     `;
 
-    try {
-        const response = await fetch('/README.md');
-        if (response.ok) {
-            const mdContent = await response.text();
-            container.innerHTML = parseMarkdownToHTML(mdContent);
-            return;
-        }
-    } catch (err) {
-        console.warn("Local server README load failed. Presenting portable offline guide manual.");
-    }
-
-    // Portable Offline User Manual HTML fallback
+    // The manual is fixed text kept here (the developer README is not shown to farmers).
     container.innerHTML = `
         <h1>Cattleitics User Manual</h1>
-        <p>Your herd records are currently operating in <strong>${db.storageMode}</strong> mode.</p>
+        <p>Your herd records are currently operating in <strong>${esc(db.storageMode)}</strong> mode.</p>
         
         <h2>Getting Started</h2>
         <p>Use the <strong>+ Add Cattle</strong> button to register animals one by one, or go to <strong>Data Settings</strong> to import a CSV spreadsheet with your full herd.</p>
@@ -4066,78 +4054,6 @@ async function loadAndRenderReadme() {
         <p>Go to <strong>Data Settings</strong> and click <strong>Export to CSV</strong> or <strong>Export JSON</strong> to download a complete backup of your herd records. You can open the CSV in Excel or LibreOffice at any time.</p>
 
         <h2>Importing Data</h2>
-        <p>In <strong>Data Settings</strong>, click the import box to upload a CSV or JSON file. The CSV should have columns: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price, Supplier, Sale Date, Sale Price, Buyer.</p>
+        <p>In <strong>Data Settings</strong>, click the import box to upload a CSV or JSON file. Columns are found by the names in the first row, so their order does not matter, and "," or ";" both work. The CSV can have columns: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price, Supplier, Sale Date, Sale Price, Buyer.</p>
     `;
-}
-
-/**
- * Lightweight, zero-dependency client-side Markdown to HTML compiler.
- * Converts headings, bullet lists, inline code blocks, bold text, and blockquotes.
- */
-function parseMarkdownToHTML(md) {
-    let html = md;
-
-    // 1. Double escape HTML to prevent styling injection
-    html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-    // 2. Unescape specific tag entities we need
-    html = html.replace(/&lt;pre&gt;/g, '<pre>').replace(/&lt;\/pre&gt;/g, '</pre>');
-    html = html.replace(/&lt;code&gt;/g, '<code>').replace(/&lt;\/code&gt;/g, '</code>');
-    html = html.replace(/&lt;i class=(.*?)&gt;&lt;\/i&gt;/g, '<i class=$1></i>');
-
-    // 3. Match code blocks ```code```
-    html = html.replace(/```([\s\S]*?)```/g, (match, codeText) => {
-        // Strip leading language keyword if present
-        const cleanCode = codeText.replace(/^(bash|powershell|javascript|json|html|css)\r?\n/, '');
-        return `<pre><code>${cleanCode}</code></pre>`;
-    });
-
-    // 4. Match inline code `code`
-    html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-
-    // 5. Match Headers
-    html = html.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^# (.*?)$/gm, '<h1>$1</h1>');
-
-    // 6. Match GitHub Alert blockquotes (Gfm alerts)
-    html = html.replace(/^&gt; \[!IMPORTANT\]\s*\r?\n&gt; (.*?)$/gm, 
-        '<blockquote style="border-left-color: var(--danger);"><p style="color: var(--danger-text); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-circle-exclamation"></i> IMPORTANT</p><p>$1</p></blockquote>');
-    html = html.replace(/^&gt; \[!WARNING\]\s*\r?\n&gt; (.*?)$/gm, 
-        '<blockquote style="border-left-color: var(--warning);"><p style="color: var(--warning); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-triangle-exclamation"></i> WARNING</p><p>$1</p></blockquote>');
-    html = html.replace(/^&gt; \[!TIP\]\s*\r?\n&gt; (.*?)$/gm, 
-        '<blockquote style="border-left-color: var(--gold);"><p style="color: var(--gold); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-lightbulb"></i> TIP</p><p>$1</p></blockquote>');
-    html = html.replace(/^&gt; \[!NOTE\]\s*\r?\n&gt; (.*?)$/gm, 
-        '<blockquote style="border-left-color: var(--info);"><p style="color: var(--info); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-circle-info"></i> NOTE</p><p>$1</p></blockquote>');
-    
-    // Regular blockquotes fallback
-    html = html.replace(/^&gt; (.*?)$/gm, '<blockquote><p>$1</p></blockquote>');
-
-    // 7. Bold text
-    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-
-    // 8. Bullet lists
-    html = html.replace(/^\s*[\*\-]\s+(.*?)$/gm, '<li>$1</li>');
-    html = html.replace(/((?:<li>.*?<\/li>\s*)+)/gs, '<ul>$1</ul>');
-
-    // 9. Standard paragraphs
-    const lines = html.split(/\r?\n/);
-    const parsedLines = lines.map(line => {
-        const trimmed = line.trim();
-        if (!trimmed) return '';
-        // Skip tags already formatted
-        if (trimmed.startsWith('<h') || 
-            trimmed.startsWith('<ul') || 
-            trimmed.startsWith('</ul') || 
-            trimmed.startsWith('<li') || 
-            trimmed.startsWith('<pre') || 
-            trimmed.startsWith('</pre') || 
-            trimmed.startsWith('<block') || 
-            trimmed.startsWith('</block')) {
-            return trimmed;
-        }
-        return `<p>${trimmed}</p>`;
-    });
-
-    return parsedLines.join('\n');
 }
