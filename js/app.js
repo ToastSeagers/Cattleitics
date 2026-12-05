@@ -2433,6 +2433,16 @@ function renderPedigreeTree(cow) {
     }
 }
 
+/** Adds an option for a stored value that the dropdown does not list, so it is kept on save. */
+function ensureSelectOption(select, value, label) {
+    if (!select || !value) return;
+    if ([...select.options].some(o => o.value === value)) return;
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    select.appendChild(option);
+}
+
 /**
  * Pre-populates and reveals the Add/Edit cow form modal.
  */
@@ -2463,10 +2473,16 @@ function openCattleFormModal(tagId = null) {
         tagInput.value = cow.tagId;
 
         document.getElementById('form-name').value = cow.name || '';
+        ensureSelectOption(document.getElementById('form-breed'), cow.breed, cow.breed);
+        ensureSelectOption(document.getElementById('form-gender'), cow.gender, cow.gender);
+        ensureSelectOption(document.getElementById('form-status'), cow.status, cow.status);
         document.getElementById('form-breed').value = cow.breed;
         document.getElementById('form-gender').value = cow.gender;
         document.getElementById('form-dob').value = cow.dob;
         document.getElementById('form-status').value = cow.status;
+        // Keep a stored value that is not in the list (deleted pasture, bought-in dam,
+        // steer as sire, ...) so saving the form does not silently clear it.
+        ensureSelectOption(document.getElementById('form-pasture'), cow.pasture, `${cow.pasture} (not in your pastures)`);
         document.getElementById('form-pasture').value = cow.pasture;
 
         // Photo loading
@@ -2502,6 +2518,12 @@ function openCattleFormModal(tagId = null) {
         }
 
         // Pedigree values
+        const parentLabel = (tag) => {
+            const known = currentCattleList.find(c => c.tagId === tag);
+            return known ? `${tag} - ${known.name || 'Unnamed'}` : `${tag} (not in herd)`;
+        };
+        ensureSelectOption(document.getElementById('form-dam'), cow.dam, parentLabel(cow.dam));
+        ensureSelectOption(document.getElementById('form-sire'), cow.sire, parentLabel(cow.sire));
         document.getElementById('form-dam').value = cow.dam || '';
         document.getElementById('form-sire').value = cow.sire || '';
 
