@@ -1884,7 +1884,7 @@ async function renderPasturesView() {
                 
                 // Set active select visual class on list cards
                 document.querySelectorAll('#map-pasture-grid .paddock-cell').forEach(c => c.classList.remove('selected'));
-                const cardEl = document.querySelector(`#map-pasture-grid .paddock-cell[data-id="${paddock.id}"]`);
+                const cardEl = document.querySelector(`#map-pasture-grid .paddock-cell[data-id="${CSS.escape(paddock.id)}"]`);
                 if (cardEl) cardEl.classList.add('selected');
 
                 selectedPaddockId = paddock.id;
@@ -2432,14 +2432,31 @@ function bindFormHandlers() {
             }
         }
 
-        // Size Formatting - auto-append 'ha' if they only typed a number
-        let sizeFormatted = sizeVal;
-        if (/^\d+(\.\d+)?$/.test(sizeVal)) {
-            sizeFormatted += 'ha';
+        // Size: stored as a number of hectares ("12.5ha"), so sizes can be compared and added up.
+        const sizeNumber = Number(sizeVal.replace(/\s*ha\s*$/i, '').replace(/\s/g, '').replace(',', '.'));
+        if (!sizeVal || !Number.isFinite(sizeNumber) || sizeNumber <= 0) {
+            alert('Please enter the paddock size as a number of hectares, for example 12 or 12.5.');
+            return;
+        }
+        const sizeFormatted = `${sizeNumber}ha`;
+
+        if (!nameVal) {
+            alert('Please give the paddock a name.');
+            return;
+        }
+        // The id never comes from the name (names can be all accents or symbols); only new paddocks get one.
+        const newPaddockId = () => (nameVal.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '').slice(0, 24) || 'paddock') + '-' + newId().slice(0, 8);
+        if (idField && !currentPaddockList.some(p => p.id === idField)) {
+            alert('This paddock no longer exists (someone may have deleted it), so nothing was saved.');
+            return;
+        }
+        if (currentPaddockList.some(p => p.id !== idField && String(p.name || '').trim().toLowerCase() === nameVal.toLowerCase())) {
+            alert(`A paddock called "${nameVal}" already exists. Please choose a different name.`);
+            return;
         }
 
         const paddockData = {
-            id: idField ? idField : nameVal.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/(^_+|_+$)/g, ''),
+            id: idField ? idField : newPaddockId(),
             name: nameVal,
             size: sizeFormatted,
             type: typeVal,
@@ -2447,15 +2464,6 @@ function bindFormHandlers() {
             description: descVal,
             coordinates: coordsParsed
         };
-
-        if (!paddockData.id) {
-            alert('Please give the paddock a name.');
-            return;
-        }
-        if (!idField && currentPaddockList.some(p => p.id === paddockData.id)) {
-            alert(`Paddock name "${nameVal}" is already registered. Please choose a unique name.`);
-            return;
-        }
 
         // Only this one paddock is written; the others are never touched.
         const savedPaddock = await runSave(e.currentTarget, async () => {
@@ -2471,7 +2479,7 @@ function bindFormHandlers() {
         renderPasturesView();
         
         // Select newly saved paddock visual cell if in Pastures tab
-        const newlyCreatedCell = document.querySelector(`#map-pasture-grid .paddock-cell[data-id="${paddockData.id}"]`);
+        const newlyCreatedCell = document.querySelector(`#map-pasture-grid .paddock-cell[data-id="${CSS.escape(paddockData.id)}"]`);
         if (newlyCreatedCell) newlyCreatedCell.click();
 
         alert(`Paddock "${nameVal}" saved successfully.`);
