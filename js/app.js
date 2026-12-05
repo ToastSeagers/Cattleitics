@@ -1137,7 +1137,7 @@ async function toggleTaskComplete(taskId) {
             const cow = currentCattleList.find(c => c.tagId === task.targetCattle);
             if (cow) {
                 const event = {
-                    id: Date.now(),
+                    id: newId(),
                     date: new Date().toISOString().split('T')[0],
                     type: 'Health',
                     description: `Completed task: ${task.title}. ${task.description || ''}`,
@@ -1707,7 +1707,7 @@ function bindFormHandlers() {
         
         if (cow) {
             const event = {
-                id: Date.now(),
+                id: newId(),
                 date: document.getElementById('event-date').value,
                 type: document.getElementById('event-type').value,
                 description: document.getElementById('event-desc').value.trim(),
@@ -1779,7 +1779,7 @@ function bindFormHandlers() {
             
             // Automatically log movement in historical timeline
             cow.history.push({
-                id: Date.now(),
+                id: newId(),
                 date: new Date().toISOString().split('T')[0],
                 type: 'Move',
                 description: `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,

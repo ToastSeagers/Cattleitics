@@ -854,30 +854,52 @@ class CattleiticsDB {
         const knownIds = new Set(existing.map(h => String(h.id)));
         const knownKeys = new Set(existing.map(h => h.cattle_id + '|' + this._historyKey(h)));
 
+        // Entries created by the app carry their own UUID, so identity is the id:
+        // two genuine entries with the same text are two rows, and sending the
+        // same entry twice is harmless. Only legacy entries (numeric or missing
+        // ids, from old backups and local storage) are matched by date, type
+        // and text, because they have no usable id.
         const fresh = [];
+        const queued = new Set();
         wanted.forEach(e => e.history.forEach(h => {
-            if (knownIds.has(String(h.id))) return;
-            if (knownKeys.has(e.cattleId + '|' + this._historyKey(h))) return;
-            fresh.push({ source: h, row: {
+            let id = h.id;
+            if (this._isUuid(id)) {
+                if (knownIds.has(String(id)) || queued.has(String(id))) return;
+            } else {
+                if (knownKeys.has(e.cattleId + '|' + this._historyKey(h))) return;
+                id = this._newUuid();
+                h.id = id; // remember it so a retry or second save does not insert it again
+            }
+            queued.add(String(id));
+            fresh.push({
+                id: id,
                 farm_id: this.farmId,
                 cattle_id: e.cattleId,
                 date: h.date || '',
                 type: h.type || 'General',
                 description: h.description || '',
                 performer: h.performer || ''
-            } });
+            });
         }));
 
         for (let i = 0; i < fresh.length; i += 200) {
-            const chunk = fresh.slice(i, i + 200);
-            const { data, error } = await this.supabase
+            const { error } = await this.supabase
                 .from('cattle_history')
-                .insert(chunk.map(f => f.row))
-                .select('id');
+                .upsert(fresh.slice(i, i + 200), { onConflict: 'id', ignoreDuplicates: true });
             if (error) throw error;
-            // Remember the database ids so a second save does not insert them again.
-            if (data && data.length === chunk.length) chunk.forEach((f, n) => { f.source.id = data[n].id; });
         }
+    }
+
+    _isUuid(value) {
+        return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+    }
+
+    _newUuid() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+            const r = Math.random() * 16 | 0;
+            return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
     }
 
     _dbRowToAppFormat(row, historyRows = []) {
