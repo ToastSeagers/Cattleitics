@@ -2812,49 +2812,15 @@ function importDataFile(file) {
     } else if (file.name.endsWith('.csv')) {
         reader.onload = async (event) => {
             try {
-                const lines = event.target.result.split('\n');
-                if (lines.length < 2) {
+                const text = String(event.target.result || '').replace(/^﻿/, '');
+                if (text.split(/\r?\n/).length < 2) {
                     alert("Empty CSV file.");
                     return;
                 }
 
-                const parsedCattle = [];
-                // Simple CSV row parser (handles quotation marks)
-                for (let i = 1; i < lines.length; i++) {
-                    const line = lines[i].trim();
-                    if (!line) continue;
-
-                    const cols = parseCSVRow(line);
-                    if (cols.length < 6) continue; // Minimum columns check
-
-                    const tagId = cols[0].toUpperCase().trim();
-                    if (!tagId) continue;
-
-                    parsedCattle.push({
-                        tagId: tagId,
-                        name: cols[1] || '',
-                        breed: cols[2] || 'Nguni',
-                        gender: cols[3] || 'Cow',
-                        dob: cols[4] || new Date().toISOString().split('T')[0],
-                        status: cols[5] || 'Active',
-                        pasture: cols[6] || 'house_paddock',
-                        pregnant: cols[7] ? cols[7].toUpperCase() === 'TRUE' : false,
-                        expectedCalvingDate: cols[8] || null,
-                        inseminationMethod: cols[9] || null,
-                        dam: cols[10] || '',
-                        sire: cols[11] || '',
-                        purchaseDate: cols[12] || null,
-                        purchasePrice: Number(cols[13]) || 0,
-                        supplier: cols[14] || null,
-                        saleDate: cols[15] || null,
-                        salePrice: cols[16] ? Number(cols[16]) : null,
-                        buyer: cols[17] || null,
-                        image: null, // Photos cannot import from flat CSV
-                        history: [
-                            { id: Date.now() + i, date: new Date().toISOString().split('T')[0], type: 'Financial', description: CSV_IMPORT_NOTE, performer: currentPerformer() }
-                        ]
-                    });
-                }
+                // Only the columns that are in the file, and only the cells
+                // that are filled in, are returned (see parseSettingsCsv).
+                const parsedCattle = parseSettingsCsv(text);
 
                 if (parsedCattle.length > 0) {
                     const result = await importCattle(parsedCattle);
@@ -3003,18 +2969,95 @@ const CSV_IMPORT_NOTE = 'Profile imported via CSV spreadsheet.';
  * file are left untouched.
  */
 async function importCattle(incoming) {
-    const existing = new Map((await db.getAllCattle()).map(c => [c.tagId, c]));
+    const existing = new Map((await db.getAllCattle()).map(c => [normaliseTag(c.tagId), c]));
     const key = h => [h.date || '', h.type || '', h.description || ''].join('|');
-    const merged = incoming.filter(cow => cow && cow.tagId).map(cow => {
-        const old = existing.get(cow.tagId);
-        if (!old) return { ...cow, history: cow.history || [] };
+    // A cell counts as "present" only if it has a value (false and 0 do).
+    const isBlank = v => v === undefined || v === null || v === '' || (typeof v === 'number' && Number.isNaN(v));
+    const present = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !isBlank(v)));
+    // Defaults are applied when an animal is created, never when it is updated.
+    const newAnimalDefaults = {
+        name: '', breed: 'Nguni', gender: 'Cow', dob: '', status: 'Active', pasture: '',
+        pregnant: false, expectedCalvingDate: null, inseminationMethod: null, dam: '', sire: '',
+        purchaseDate: '', purchasePrice: 0, supplier: '', saleDate: null, salePrice: null, buyer: null, image: ''
+    };
+    const seenTags = new Set();
+    const merged = [];
+    incoming.forEach(raw => {
+        if (!raw || !normaliseTag(raw.tagId)) return;
+        const tag = normaliseTag(raw.tagId);
+        if (seenTags.has(tag)) return; // same tag twice in one file: first row wins
+        seenTags.add(tag);
+        const patch = present({ ...raw, tagId: tag });
+        if (patch.dam) patch.dam = normaliseTag(patch.dam);
+        if (patch.sire) patch.sire = normaliseTag(patch.sire);
+        const old = existing.get(tag);
+        if (!old) {
+            merged.push({ ...newAnimalDefaults, ...patch, history: raw.history || [], isNew: true });
+            return;
+        }
         const oldHistory = old.history || [];
         const seen = new Set(oldHistory.map(key));
-        const extra = (cow.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seen.has(key(h)));
-        return { ...old, ...cow, image: cow.image || old.image || '', history: [...oldHistory, ...extra] };
+        const seenIds = new Set(oldHistory.map(h => String(h.id)));
+        const extra = (raw.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seenIds.has(String(h.id)) && !seen.has(key(h)));
+        delete patch.history;
+        delete patch.image;
+        merged.push({ ...old, ...patch, tagId: old.tagId, image: raw.image || old.image || '', history: [...oldHistory, ...extra] });
     });
-    await db.bulkSaveCattle(merged);
-    return { added: merged.filter(c => !existing.has(c.tagId)).length, updated: merged.filter(c => existing.has(c.tagId)).length };
+    const toSave = merged.map(({ isNew, ...cow }) => cow);
+    await db.bulkSaveCattle(toSave);
+    return { added: merged.filter(c => c.isNew).length, updated: merged.filter(c => !c.isNew).length };
+}
+
+/**
+ * Settings-page CSV reader. Columns are found by their header names (the
+ * export headers and a few common alternatives). If the first row has no
+ * tag column the export column order is assumed. Only cells that are filled
+ * in are returned, so a file with just "Tag ID,Status" changes only status.
+ */
+function parseSettingsCsv(text) {
+    const exportOrder = ['tagId', 'name', 'breed', 'gender', 'dob', 'status', 'pasture', 'pregnant',
+        'expectedCalvingDate', 'inseminationMethod', 'dam', 'sire', 'purchaseDate', 'purchasePrice',
+        'supplier', 'saleDate', 'salePrice', 'buyer'];
+    const aliases = {
+        tagid: 'tagId', tag: 'tagId', eartag: 'tagId', tagnumber: 'tagId',
+        name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
+        dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
+        status: 'status', currentpasture: 'pasture', pasture: 'pasture', paddock: 'pasture',
+        ispregnant: 'pregnant', pregnant: 'pregnant',
+        expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
+        damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
+        purchasedate: 'purchaseDate', purchasepricezar: 'purchasePrice', purchaseprice: 'purchasePrice',
+        supplier: 'supplier', saledate: 'saleDate', salepricezar: 'salePrice', saleprice: 'salePrice', buyer: 'buyer'
+    };
+    const numberFields = ['purchasePrice', 'salePrice'];
+    const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+    if (lines.length < 2) return [];
+
+    let headerFields = parseCSVRow(lines[0]).map(h => aliases[h.toLowerCase().replace(/[^a-z0-9]/g, '')] || null);
+    if (!headerFields.includes('tagId')) headerFields = exportOrder;
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const cols = parseCSVRow(line);
+        const cow = {};
+        headerFields.forEach((field, c) => {
+            if (!field) return;
+            const cell = (cols[c] === undefined ? '' : String(cols[c])).trim();
+            if (cell === '') return;
+            if (field === 'tagId') cow.tagId = normaliseTag(cell);
+            else if (field === 'pregnant') cow.pregnant = ['TRUE', 'YES', '1'].includes(cell.toUpperCase());
+            else if (numberFields.includes(field)) {
+                const n = Number(cell.replace(/[R\s]/gi, ''));
+                if (!Number.isNaN(n)) cow[field] = n;
+            } else cow[field] = cell;
+        });
+        if (!cow.tagId) continue;
+        cow.history = [newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', CSV_IMPORT_NOTE, currentPerformer())];
+        rows.push(cow);
+    }
+    return rows;
 }
 
 function escapeCSV(val) {
