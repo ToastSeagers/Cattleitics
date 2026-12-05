@@ -19,5 +19,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
   }
 }

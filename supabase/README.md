@@ -15,7 +15,7 @@ Between June and December 2026 the SQL files were deleted and `*.sql` was in `.g
 - An `is_superadmin()` helper exists and the superadmin policies on `profiles` use it.
 - A `find_user_by_email(text)` function and a `farm_members_with_profiles` view exist.
 
-## Problems found in the audit (all fixed by `migrations/2026-12-05_security_fixes.sql`)
+## Problems found in the audit (all fixed by `migrations/20261205120000_security_fixes.sql`)
 
 1. Any signed-in user could set their own `global_role` to `superadmin`.
 2. `farm_members_with_profiles` skipped row-level security, so anyone could list every farm's members and names.

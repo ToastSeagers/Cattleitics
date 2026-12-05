@@ -10,7 +10,7 @@ A free, open-source web app for small-scale cattle farmers in Southern Africa: h
 
 ## Where things stand
 
-- **Live database:** the security migration `supabase/migrations/2026-12-05_security_fixes.sql` has been applied and verified.
+- **Live database:** the security migration `supabase/migrations/20261205120000_security_fixes.sql` has been applied and verified.
 - **Live website:** still the June 2026 code. It does not have the fixes below.
 - **Branch `fix/security-and-data-loss`:** uncommitted fixes for HTML escaping, imports that merge instead of wiping, append-only history, task fields in cloud mode, and signup through the new `create_farm` function. Tested locally and against a fake Supabase client, not yet as a signed-in user against the real database.
 - **Pushing to `main` deploys to production** through Vercel's GitHub integration.
