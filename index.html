@@ -331,12 +331,17 @@
                         <input type="search" class="search-input" id="search-cattle" placeholder="Search by Tag ID, Name or Breed..." enterkeyhint="search" autocomplete="off" aria-label="Search cattle">
                     </div>
                     
-                    <select class="select-filter" id="filter-breed">
+                    <div class="filter-toggle-wrap">
+                        <input type="checkbox" id="filter-toggle-box" class="filter-toggle-box" aria-label="Show or hide filters">
+                        <span class="btn btn-secondary filter-toggle-label" aria-hidden="true"><i class="fa-solid fa-sliders"></i> Filters</span>
+                    </div>
+                    <div class="filter-selects">
+                    <select class="select-filter" id="filter-breed" aria-label="Breed">
                         <option value="">All Breeds</option>
                         <!-- Breeds are added from the list in the script near the end of this file -->
                     </select>
 
-                    <select class="select-filter" id="filter-gender">
+                    <select class="select-filter" id="filter-gender" aria-label="Gender">
                         <option value="">All Genders</option>
                         <option value="Bull">Bulls</option>
                         <option value="Cow">Cows</option>
@@ -345,18 +350,19 @@
                         <option value="Calf">Calves</option>
                     </select>
 
-                    <select class="select-filter" id="filter-pregnancy">
+                    <select class="select-filter" id="filter-pregnancy" aria-label="Pregnancy">
                         <option value="">Pregnancy: All</option>
                         <option value="pregnant">Pregnant Only</option>
                         <option value="not_pregnant">Not Pregnant</option>
                     </select>
 
-                    <select class="select-filter" id="filter-status">
+                    <select class="select-filter" id="filter-status" aria-label="Status">
                         <option value="Active">Status: Active</option>
                         <option value="Sold">Status: Sold</option>
                         <option value="Deceased">Status: Deceased</option>
                         <option value="">Status: All</option>
                     </select>
+                    </div>
                 </div>
 
                 <!-- Cattle Grid list -->
@@ -624,7 +630,7 @@
                     <!-- Right detailed content tabs -->
                     <div class="profile-main-content">
                         
-                        <div class="profile-tabs">
+                        <div class="profile-tabs" role="group" aria-label="Animal details sections">
                             <button class="tab-btn active" data-tab="tab-info">Cattle Bio & History</button>
                             <button class="tab-btn" data-tab="tab-pedigree">Pedigree Links</button>
                             <button class="tab-btn" data-tab="tab-timeline">Veterinary & Event Log</button>
@@ -633,7 +639,7 @@
                         <!-- TAB: Biological Info and Financials -->
                         <div class="tab-panel active" id="tab-info">
                             
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="profile-two-col">
                                 <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
                                     <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Cattle Biography</h4>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Tag Number:</strong> <span id="bio-tag">A001</span></p>
@@ -652,13 +658,13 @@
 
                             <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15); margin-top: 1rem;">
                                 <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Financial Breakdown</h4>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="profile-two-col profile-finance-grid">
                                     <div>
                                         <p><strong class="text-muted">Purchase Date:</strong> <span id="fin-purchase-date">-</span></p>
                                         <p><strong class="text-muted">Purchase Price:</strong> <span id="fin-purchase-price">R0</span></p>
                                         <p><strong class="text-muted">Bought from:</strong> <span id="fin-supplier">-</span></p>
                                     </div>
-                                    <div style="border-left: 1px dashed var(--border-color); padding-left: 1rem;">
+                                    <div class="profile-finance-sale">
                                         <p><strong class="text-muted">Sale Date:</strong> <span id="fin-sale-date">-</span></p>
                                         <p><strong class="text-muted">Sale Price:</strong> <span id="fin-sale-price">R0</span></p>
                                         <p><strong class="text-muted">Sold to:</strong> <span id="fin-buyer">-</span></p>
