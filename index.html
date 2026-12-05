@@ -583,15 +583,75 @@
                 </div>
             </section>
 
-            <!-- ==================== VIEW: APP GUIDE / README ==================== -->
+            <!-- ==================== VIEW: APP GUIDE (static text, works with no network) ==================== -->
             <section id="readme-view" class="app-view">
                 <div class="dashboard-panel" style="max-width: 850px; margin: 0 auto; line-height: 1.6;">
                     <div class="panel-header">
-                        <h3><i class="fa-solid fa-book-open"></i> Cattleitics User Manual</h3>
-                        <button class="btn btn-secondary btn-sm" id="btn-reload-readme"><i class="fa-solid fa-rotate"></i> Refresh Guide</button>
+                        <h2><i class="fa-solid fa-book-open" aria-hidden="true"></i> Quick guide</h2>
                     </div>
                     <div id="readme-content-area" class="readme-rendered-markdown" style="font-size: 0.95rem; color: var(--text-main); display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem;">
-                        <!-- Rendered Markdown goes here -->
+                        <p>The short version of how to use Cattleitics. For pictures and more detail, read the <a href="/help/" target="_blank" rel="noopener">full help</a>.</p>
+
+                        <nav aria-label="Guide contents">
+                            <h2>In this guide</h2>
+                            <ul>
+                                <li><a href="#guide-add">Add your animals</a></li>
+                                <li><a href="#guide-import">Import a CSV</a></li>
+                                <li><a href="#guide-move">Move animals to another paddock</a></li>
+                                <li><a href="#guide-tasks">Tasks and the vet log</a></li>
+                                <li><a href="#guide-paddock">Draw a paddock on the map</a></li>
+                                <li><a href="#guide-team">Invite team members</a></li>
+                                <li><a href="#guide-backup">Back up your data</a></li>
+                                <li><a href="#guide-signout">Sign out</a></li>
+                            </ul>
+                        </nav>
+
+                        <section aria-labelledby="guide-add">
+                            <h2 id="guide-add">Add your animals</h2>
+                            <p>Tap <strong>Add Cattle</strong> at the top of the screen. An ear tag, breed, gender, paddock and status are needed. Everything else is optional, and you can leave the date of birth empty if you do not know it. Tap an animal in the <strong>Cattle Herd</strong> list to see its profile, edit it or delete it.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-import">
+                            <h2 id="guide-import">Import a CSV</h2>
+                            <p>Got your herd in Excel? Go to <strong>Data Settings</strong>, tap the import box and choose your file (.csv or a JSON backup). The first row must name the columns. Their order does not matter, and commas or semicolons both work.</p>
+                            <p>The columns are: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR) and Buyer. Only Tag ID is required. The easiest way to get the right layout is to export a CSV first and fill that in.</p>
+                            <p>Animals with a tag that is already in your herd are updated. Animals that are not in the file are left alone. Nothing is deleted.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-move">
+                            <h2 id="guide-move">Move animals to another paddock</h2>
+                            <p>Open the animal (from <strong>Cattle Herd</strong>, or by tapping a paddock on the <strong>Paddock Map</strong> and then the animal), tap <strong>Move to Paddock</strong>, choose where it is going and tap <strong>Confirm Move</strong>. The move is written into the animal's history.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-tasks">
+                            <h2 id="guide-tasks">Tasks and the vet log</h2>
+                            <p>On the <strong>Task Board</strong>, tap <strong>Add New Task</strong> for jobs like vaccinations or dipping. Tap the circle next to a task to mark it done. You have a few seconds to tap <strong>Undo</strong>. If the task is for one animal, a note is added to that animal's history when it is saved.</p>
+                            <p>To record a treatment or other event, open the animal and tap <strong>Log Vet/Event</strong>. Everything you log builds up its history.</p>
+                            <p>Deleting an animal, a task or a paddock also gives you a few seconds to tap <strong>Undo</strong>.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-paddock">
+                            <h2 id="guide-paddock">Draw a paddock on the map</h2>
+                            <p>On the <strong>Paddock Map</strong>, tap <strong>Add Paddock</strong>, give it a name, then tap <strong>Draw Boundaries</strong>. On a phone the map opens full screen. Tap each corner of the paddock. Use <strong>Undo point</strong> if you slip, drag a corner to move it, and tap <strong>Finish</strong>. The size is worked out for you. <strong>My location</strong> centres the map on where you are.</p>
+                            <p>On a phone the map scrolls with the page until you tap <strong>Tap to use the map</strong>. A paddock cannot be deleted while any animal, even a sold one, still has it on record. Move them first.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-team">
+                            <h2 id="guide-team">Invite team members</h2>
+                            <p>For online farms, owners and admins can share the farm. The other person must first create their own account. Then go to <strong>Data Settings</strong>, find <strong>Farm Team Members</strong>, type their email, choose their role and tap <strong>Invite</strong>. Admins can add members. Only owners can add other admins or owners. Only owners and admins can delete animals and paddocks.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-backup">
+                            <h2 id="guide-backup">Back up your data</h2>
+                            <p>In <strong>Data Settings</strong>, tap <strong>Full backup (JSON)</strong> to save everything, including photos and history. <strong>Spreadsheet (CSV)</strong> gives you a file for Excel without photos. Data Settings shows the date of your last full backup. To put a backup back, import the JSON file. Nothing is deleted when you do.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-signout">
+                            <h2 id="guide-signout">Sign out</h2>
+                            <p>On an online farm, open <strong>Data Settings</strong> and tap <strong>Sign out</strong> under My Account. You will also find <strong>Sign Out</strong> in the menu (under <strong>More</strong> on a phone).</p>
+                        </section>
+
+                        <p>Need more? Read the <a href="/help/" target="_blank" rel="noopener">full help</a>.</p>
                     </div>
                 </div>
             </section>

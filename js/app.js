@@ -1690,7 +1690,6 @@ function bindViewRouting() {
                 case 'readme-view':
                     viewTitle.textContent = "App Guide";
                     viewSubtitle.textContent = "How to use Cattleitics";
-                    loadAndRenderReadme();
                     break;
                 case 'admin-view':
                     viewTitle.textContent = "Admin Panel";
@@ -3304,12 +3303,6 @@ function bindModals() {
             });
         }
     });
-
-    // Refresh Manual Guide click
-    const reloadReadmeBtn = document.getElementById('btn-reload-readme');
-    if (reloadReadmeBtn) {
-        reloadReadmeBtn.addEventListener('click', () => loadAndRenderReadme());
-    }
 
     // 3. Shutdown Server click listener
     const shutdownBtn = document.getElementById('btn-shutdown-server');
@@ -5136,45 +5129,4 @@ function calculatePolygonAreaHectares(coords) {
     // 1 Hectare = 10,000 square meters
     const hectares = area / 10000;
     return hectares;
-}
-
-/**
- * Shows the built-in user manual. Nothing is fetched, so it works the same on every host.
- */
-async function loadAndRenderReadme() {
-    const container = document.getElementById('readme-content-area');
-    if (!container) return;
-    
-    container.innerHTML = `
-        <div class="pasture-desc" style="text-align: center; padding: 3rem;">
-            <i class="fa-solid fa-spinner fa-spin" style="font-size: 1.8rem; margin-bottom: 0.75rem; color: var(--gold)"></i>
-            <p>Loading Cattleitics User Manual...</p>
-        </div>
-    `;
-
-    // The manual is fixed text kept here (the developer README is not shown to farmers).
-    container.innerHTML = `
-        <h1>Cattleitics User Manual</h1>
-        <p>Your herd records are currently operating in <strong>${esc(db.storageMode)}</strong> mode.</p>
-        
-        <h2>Getting Started</h2>
-        <p>Use the <strong>+ Add Cattle</strong> button to register animals one by one, or go to <strong>Data Settings</strong> to import a CSV spreadsheet with your full herd.</p>
-
-        <h2>Primary Farm Workflows</h2>
-        
-        <h3>1. Relocating Cattle</h3>
-        <p>Go to the <strong>Paddock Map</strong>, click on a paddock, select any animal grazing inside, and click <strong>Move to Paddock</strong>. Movements are automatically logged in the cow's history.</p>
-        
-        <h3>2. Dosing & Vaccination Tasks</h3>
-        <p>Review active vet tasks on the <strong>Task Board</strong>. Checking off a task marks it complete and automatically records the treatment in the animal's history.</p>
-
-        <h3>3. Defining Paddock Boundaries</h3>
-        <p>Create paddocks by clicking <strong>Add Paddock</strong> on the Paddock Map. Specify sizes and veld types. You cannot delete a paddock until all cattle have been moved out of it.</p>
-
-        <h2>Backing Up Your Data</h2>
-        <p>Go to <strong>Data Settings</strong> and click <strong>Export to CSV</strong> or <strong>Export JSON</strong> to download a complete backup of your herd records. You can open the CSV in Excel or LibreOffice at any time.</p>
-
-        <h2>Importing Data</h2>
-        <p>In <strong>Data Settings</strong>, click the import box to upload a CSV or JSON file. Columns are found by the names in the first row, so their order does not matter, and "," or ";" both work. The CSV can have columns: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price, Supplier, Sale Date, Sale Price, Buyer.</p>
-    `;
 }

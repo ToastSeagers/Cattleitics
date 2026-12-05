@@ -3200,3 +3200,16 @@ summary:focus-visible,
 /* Developer-only buttons stay hidden until the app knows it runs locally */
 body:not([data-mode="server"]) #btn-shutdown-server { display: none; }
 body:not([data-mode="server"]):not([data-mode="offline"]) #btn-reload-mocks { display: none; }
+
+/* In-app guide links (UX-16) */
+.readme-rendered-markdown a {
+    color: var(--gold);
+    text-decoration: underline;
+}
+
+.readme-rendered-markdown nav li a {
+    display: inline-block;
+    padding: 0.6rem 0;
+}
+
+.readme-rendered-markdown section[aria-labelledby] { scroll-margin-top: 1rem; }
