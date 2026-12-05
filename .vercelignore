@@ -1,0 +1,9 @@
+# Keep non-app files off the public site. The app fetches README.md (its in-app manual), so it stays.
+docs/
+supabase/
+data/
+server.js
+*.bat
+.github/
+*.md
+!README.md
