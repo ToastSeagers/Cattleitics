@@ -141,6 +141,7 @@ function handleSignedOut() {
  * Call after signing out or changing farm.
  */
 function resetViewState() {
+    cancelPendingOps();
     selectedPaddockId = null;
     activeTargetCowTag = null;
     if (drawingMode) stopPaddockDrawingMode();
@@ -1058,6 +1059,7 @@ function addSignOutButton() {
     li.innerHTML = `<a href="#"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span>Sign Out</span></a>`;
     li.addEventListener('click', async (e) => {
         e.preventDefault();
+        await flushPendingOps();
         await db.signOut();
         window.location.reload();
     });
@@ -1086,6 +1088,7 @@ async function initFarmSwitcher() {
         const newFarmId = select.value;
         const previousFarmId = db.farmId;
         try {
+            await flushPendingOps();
             await db.switchFarm(newFarmId);
             // Reset the previous farm's screen state, then reload for the new farm
             await afterFarmChange();
@@ -1464,6 +1467,8 @@ async function loadAppState() {
         currentPaddockList = paddocksSetting || [];
     }
 
+    applyPendingChanges();
+
     // Load farm name setup
     let farmName = 'My Farm';
     try {
@@ -1737,40 +1742,164 @@ function renderMiniPaddockDrawer(paddock) {
 }
 
 /**
- * Toggles a task status to completed in the database.
+ * ==================== UNDO FOR DELETES AND TASK COMPLETION ====================
+ * Deleting an animal, task or paddock, and completing a task, are held back for
+ * UNDO_SECONDS. The item disappears from the screen straight away and the toast
+ * has an Undo button; only when the time is up is the database changed. Nothing
+ * is half done if the tab is closed during that time: the change simply did not happen.
+ */
+const UNDO_SECONDS = 8;
+const pendingDeletes = { cattle: new Set(), tasks: new Set(), paddocks: new Set() };
+const pendingTaskDone = new Map(); // task id -> the completed copy shown on screen
+const pendingOps = new Map();      // key -> { timer, commit, cancel, dismiss }
+
+/** Applies the held-back changes to the lists loaded from the database. */
+function applyPendingChanges() {
+    if (pendingDeletes.cattle.size) currentCattleList = currentCattleList.filter(c => !pendingDeletes.cattle.has(c.tagId));
+    if (pendingDeletes.tasks.size) currentTaskList = currentTaskList.filter(t => !pendingDeletes.tasks.has(t.id));
+    if (pendingDeletes.paddocks.size) currentPaddockList = currentPaddockList.filter(p => !pendingDeletes.paddocks.has(p.id));
+    if (pendingTaskDone.size) currentTaskList = currentTaskList.map(t => pendingTaskDone.get(t.id) || t);
+}
+
+function renderAfterPending() {
+    renderDashboard();
+    renderCattleHerd();
+    renderPasturesView();
+    renderTasks();
+}
+
+/** False (with a message) when cloud mode has no connection, so nothing is hidden that cannot be saved. */
+function canChangeNow() {
+    if (db.mode === 'supabase' && navigator.onLine === false) {
+        showToast('You are offline, so this cannot be saved. Try again when the connection is back.', 'error');
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Holds back a change with an Undo button.
+ *   key      unique name of this change
+ *   message  toast text, such as "Deleted A001."
+ *   hide     puts the change on screen only (adds to the pending sets)
+ *   unhide   takes it off the pending sets again
+ *   commit   does the real database work (async)
+ *   error    prefix for the error toast if commit fails
+ */
+function startUndoable({ key, message, hide, unhide, commit, error }) {
+    if (pendingOps.has(key)) return;
+    hide();
+    applyPendingChanges();
+    renderAfterPending();
+    const farmAtStart = db.farmId;
+    const op = { timer: null, dismiss: null };
+    const finish = () => { clearTimeout(op.timer); pendingOps.delete(key); };
+    op.cancel = () => { if (op.dismiss) op.dismiss(); finish(); unhide(); };
+    op.commit = async () => {
+        if (op.dismiss) op.dismiss();
+        finish();
+        if (db.farmId !== farmAtStart) { unhide(); return; }
+        try {
+            await commit();
+        } catch (err) {
+            console.error(error, err);
+            showToast(`${error}: ${(err && err.message) ? err.message : err}`, 'error');
+        } finally {
+            unhide();
+            try { await loadAppState(); } catch (e) { /* offline: keep what we have */ }
+            renderAfterPending();
+        }
+    };
+    op.dismiss = showToast(message, 'success', {
+        actionLabel: 'Undo',
+        duration: UNDO_SECONDS * 1000,
+        onAction: async () => {
+            op.cancel();
+            try { await loadAppState(); } catch (e) { /* offline: the lists on screen are rebuilt on the next load */ }
+            renderAfterPending();
+            showToast('Put back.', 'info');
+        }
+    });
+    op.timer = setTimeout(op.commit, UNDO_SECONDS * 1000);
+    pendingOps.set(key, op);
+}
+
+/** Does every held-back change now (before signing out, switching farm, an import or a new animal with the same tag). */
+async function flushPendingOps() {
+    for (const op of [...pendingOps.values()]) await op.commit();
+}
+
+async function flushPendingOp(key) {
+    const op = pendingOps.get(key);
+    if (op) await op.commit();
+}
+
+/** Drops every held-back change without doing it (the farm or the sign-in changed under it). */
+function cancelPendingOps() {
+    [...pendingOps.values()].forEach(op => op.cancel());
+    pendingDeletes.cattle.clear(); pendingDeletes.tasks.clear(); pendingDeletes.paddocks.clear();
+    pendingTaskDone.clear();
+}
+
+/**
+ * Toggles a task between done and not done. Completing is held back with Undo
+ * (and writes the history entry only if it goes through); un-completing is immediate.
  */
 const tasksBeingToggled = new Set();
 
 async function toggleTaskComplete(taskId) {
     const original = currentTaskList.find(t => t.id === taskId);
     if (!original || tasksBeingToggled.has(taskId)) return;
+
+    // Ticking a task that is waiting to be saved as done counts as Undo
+    if (pendingTaskDone.has(taskId)) {
+        const op = pendingOps.get('task-done:' + taskId);
+        if (op) {
+            op.cancel();
+            try { await loadAppState(); } catch (e) { /* offline */ }
+            renderAfterPending();
+        }
+        return;
+    }
+
+    if (original.status !== 'Completed') {
+        if (!canChangeNow()) return;
+        const task = { ...original };
+        task.status = 'Completed';
+        if (original.status === 'Urgent') task.priority = 'high';
+        startUndoable({
+            key: 'task-done:' + taskId,
+            message: `Task completed: ${original.title}.`,
+            hide: () => pendingTaskDone.set(taskId, task),
+            unhide: () => pendingTaskDone.delete(taskId),
+            error: 'Could not update this task',
+            commit: async () => {
+                await db.saveTask({ ...task });
+                // Log event for target cattle if it is associated with a specific cow
+                if (task.targetCattle && task.targetCattle !== 'All Active' && task.targetCattle !== 'All') {
+                    const found = (await db.getAllCattle()).map(normaliseCow).find(c => c.tagId === task.targetCattle);
+                    if (found) {
+                        const cow = cloneRecord(found);
+                        cow.history = cow.history || [];
+                        cow.history.push(newHistoryEntry(
+                            todayLocal(), 'Health',
+                            `Completed task: ${task.title}. ${task.description || ''}`, currentPerformer()
+                        ));
+                        await db.saveCow(cow);
+                    }
+                }
+            }
+        });
+        return;
+    }
+
+    // Un-completing restores Urgent from the stored priority
     tasksBeingToggled.add(taskId);
     try {
         await runSave(null, async () => {
-            // Work on copies; the lists on screen change only after the save worked.
-            // Un-completing restores Urgent from the stored priority; completing keeps it.
             const task = { ...original };
-            if (original.status === 'Completed') task.status = original.priority === 'high' ? 'Urgent' : 'Pending';
-            else {
-                task.status = 'Completed';
-                if (original.status === 'Urgent') task.priority = 'high';
-            }
+            task.status = original.priority === 'high' ? 'Urgent' : 'Pending';
             await db.saveTask(task);
-
-            // Log event for target cattle if it is associated with a specific cow
-            if (task.status === 'Completed' && task.targetCattle && task.targetCattle !== 'All Active' && task.targetCattle !== 'All') {
-                const found = currentCattleList.find(c => c.tagId === task.targetCattle);
-                if (found) {
-                    const cow = cloneRecord(found);
-                    cow.history = cow.history || [];
-                    cow.history.push(newHistoryEntry(
-                        todayLocal(), 'Health',
-                        `Completed task: ${task.title}. ${task.description || ''}`, currentPerformer()
-                    ));
-                    await db.saveCow(cow);
-                }
-            }
-
             await loadAppState();
             renderDashboard();
             renderTasks();
@@ -2184,19 +2313,18 @@ function renderTasks() {
             openTaskFormModal(task.id);
         });
 
-        // Delete button click
-        item.querySelector('.delete-task-btn').addEventListener('click', async (e) => {
+        // Delete button click (held back for a few seconds, with Undo)
+        item.querySelector('.delete-task-btn').addEventListener('click', (e) => {
             e.stopPropagation();
-            if (await confirmDialog({ title: 'Delete task', message: `Delete chore task: "${task.title}"?`, confirmLabel: 'Delete', danger: true })) {
-                const deleted = await runSave(e.currentTarget, async () => {
-                    await db.deleteTask(task.id);
-                    await loadAppState();
-                }, 'Could not delete this task');
-                if (deleted) {
-                    renderTasks();
-                    renderDashboard();
-                }
-            }
+            if (!canChangeNow()) return;
+            startUndoable({
+                key: 'task-del:' + task.id,
+                message: `Deleted task: ${task.title}.`,
+                hide: () => pendingDeletes.tasks.add(task.id),
+                unhide: () => pendingDeletes.tasks.delete(task.id),
+                error: 'Could not delete this task',
+                commit: () => db.deleteTask(task.id)
+            });
         });
 
         listContainer.appendChild(item);
@@ -2295,6 +2423,9 @@ function bindFormHandlers() {
             showFormError(cowForm, 'Please enter an ear tag.', document.getElementById('form-tag-id'));
             return;
         }
+
+        // An animal with this tag that is waiting to be deleted is deleted now, so the tag is free
+        if (pendingDeletes.cattle.has(tagId)) await flushPendingOp('cow-del:' + tagId);
 
         // Validation: Unique tag ID checking (new animals, and renamed ones)
         if ((!originalTag || tagId !== originalTag) && currentCattleList.some(c => c.tagId === tagId)) {
@@ -2811,34 +2942,32 @@ function bindModals() {
         }
     });
 
-    document.getElementById('btn-profile-delete').addEventListener('click', async (e) => {
-        if (activeTargetCowTag) {
-            const tag = activeTargetCowTag;
-            const btn = e.currentTarget;
-            // Other records that point at this animal
-            const dependants = currentCattleList.filter(c => c.tagId !== tag && (c.dam === tag || c.sire === tag));
-            const linkedTasks = currentTaskList.filter(t => t.targetCattle === tag);
-            let warning = '';
-            if (dependants.length > 0) {
-                warning += `\n\n${dependants.length} other animal${dependants.length > 1 ? 's' : ''} (${dependants.slice(0, 5).map(c => c.tagId).join(', ')}${dependants.length > 5 ? ', ...' : ''}) list${dependants.length > 1 ? '' : 's'} it as dam or sire. Those links will be cleared (shown as "Not linked").`;
-            }
-            if (linkedTasks.length > 0) {
-                warning += `\n\n${linkedTasks.length} task${linkedTasks.length > 1 ? 's are' : ' is'} set for this animal and will be changed to "All Active".`;
-            }
-            if (await confirmDialog({ title: `Delete ${tag}?`, message: `Permanently delete cattle record: "${tag}" from your herd register?${warning}`, confirmLabel: 'Delete', danger: true })) {
-                const deleted = await runSave(btn, async () => {
-                    await db.deleteCow(tag);
-                    await db.replaceTagReferences(tag, '', 'All Active');
-                    await loadAppState();
-                }, 'Could not delete this animal');
-                if (!deleted) return;
-                closeModal('cow-details-modal');
-                renderCattleHerd();
-                renderDashboard();
-                renderPasturesView();
-                renderTasks();
-            }
+    document.getElementById('btn-profile-delete').addEventListener('click', () => {
+        if (!activeTargetCowTag) return;
+        const tag = activeTargetCowTag;
+        if (db.mode === 'supabase' && (!db.isFarmAdmin() || db.supportMode)) {
+            showToast('Only a farm owner or admin can delete animals.', 'error');
+            return;
         }
+        if (!canChangeNow()) return;
+        const dependants = currentCattleList.filter(c => c.tagId !== tag && (c.dam === tag || c.sire === tag));
+        const linkedTasks = currentTaskList.filter(t => t.targetCattle === tag);
+        let note = '';
+        if (dependants.length > 0 || linkedTasks.length > 0) {
+            note = ' Links to it from other animals and tasks will be cleared.';
+        }
+        closeModal('cow-details-modal');
+        startUndoable({
+            key: 'cow-del:' + tag,
+            message: `Deleted ${tag}.${note}`,
+            hide: () => pendingDeletes.cattle.add(tag),
+            unhide: () => pendingDeletes.cattle.delete(tag),
+            error: 'Could not delete this animal',
+            commit: async () => {
+                await db.deleteCow(tag);
+                await db.replaceTagReferences(tag, '', 'All Active');
+            }
+        });
     });
 
     // Chore Tasks shortcuts
@@ -2905,21 +3034,23 @@ function bindModals() {
             selectedPaddockId = null;
             return;
         }
-        if (await confirmDialog({ title: `Delete ${paddock.name}?`, message: `Are you absolutely sure you want to permanently delete the paddock: "${paddock.name}"? This cannot be undone.`, confirmLabel: 'Delete paddock', danger: true })) {
-            const deleted = await runSave(e.currentTarget, async () => {
-                await db.deletePaddock(paddockId);
-                await loadAppState();
-            }, 'Could not delete this paddock');
-            if (!deleted) return;
-
+        if (await confirmDialog({ title: `Delete ${paddock.name}?`, message: `Delete the paddock "${paddock.name}"? You will have a few seconds to undo it.`, confirmLabel: 'Delete paddock', danger: true })) {
+            if (db.mode === 'supabase' && (!db.isFarmAdmin() || db.supportMode)) {
+                showToast('Only a farm owner or admin can delete paddocks.', 'error');
+                return;
+            }
+            if (!canChangeNow()) return;
             // Close detail drawer
             document.getElementById('pasture-details-panel').style.display = 'none';
             selectedPaddockId = null;
-
-            // Refresh views
-            renderDashboard();
-            renderPasturesView();
-            showToast("Paddock deleted successfully.", 'success');
+            startUndoable({
+                key: 'paddock-del:' + paddockId,
+                message: `Deleted paddock: ${paddock.name}.`,
+                hide: () => pendingDeletes.paddocks.add(paddockId),
+                unhide: () => pendingDeletes.paddocks.delete(paddockId),
+                error: 'Could not delete this paddock',
+                commit: () => db.deletePaddock(paddockId)
+            });
         }
     });
 
@@ -3811,9 +3942,12 @@ function formatAgeString(dobString) {
 /**
  * Shows a short message. "success" and "info" announce politely and go away after
  * about four seconds; "error" stays until dismissed and is announced at once.
+ * options: { actionLabel, onAction, duration } adds a button (such as Undo) and sets how
+ * long the message stays, in milliseconds.
  * Returns a function that removes the message.
  */
-function showToast(message, type) {
+function showToast(message, type, options) {
+    options = options || {};
     type = type || 'success';
     const isError = type === 'error';
     const region = document.getElementById(isError ? 'toast-alert' : 'toast-status');
@@ -3821,7 +3955,7 @@ function showToast(message, type) {
     if (!region) { console.warn(text); return function () {}; }
 
     // The same message twice in a row is shown once.
-    const existing = [...region.querySelectorAll('.toast-message')].find(el => el.textContent === text);
+    const existing = options.actionLabel ? null : [...region.querySelectorAll('.toast-message')].find(el => el.textContent === text);
     if (existing) return function () {};
 
     const toast = document.createElement('div');
@@ -3835,6 +3969,14 @@ function showToast(message, type) {
     close.setAttribute('aria-label', 'Dismiss message');
     close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
     toast.appendChild(body);
+    if (options.actionLabel && typeof options.onAction === 'function') {
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.className = 'toast-action';
+        action.textContent = options.actionLabel;
+        action.addEventListener('click', () => { dismiss(); options.onAction(); });
+        toast.appendChild(action);
+    }
     toast.appendChild(close);
     region.appendChild(toast);
     while (region.children.length > 4) region.removeChild(region.firstChild);
@@ -3845,7 +3987,7 @@ function showToast(message, type) {
         if (toast.parentNode) toast.parentNode.removeChild(toast);
     };
     close.addEventListener('click', dismiss);
-    if (!isError) timer = setTimeout(dismiss, Math.min(10000, 4000 + Math.max(0, text.length - 80) * 40));
+    if (!isError) timer = setTimeout(dismiss, options.duration || Math.min(10000, 4000 + Math.max(0, text.length - 80) * 40));
     return dismiss;
 }
 
@@ -4270,6 +4412,7 @@ const CSV_IMPORT_NOTE = 'Profile imported via CSV spreadsheet.';
  * file are left untouched.
  */
 async function importCattle(incoming) {
+    await flushPendingOps();
     const existing = new Map((await db.getAllCattle()).map(c => [normaliseTag(c.tagId), c]));
     const key = h => [h.date || '', h.type || '', h.description || ''].join('|');
     // A cell counts as "present" only if it has a value (false and 0 do).

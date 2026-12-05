@@ -2839,6 +2839,23 @@ body.map-fullscreen { overflow: hidden; }
     cursor: pointer;
 }
 
+.toast-action {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    margin-top: -0.25rem;
+    padding: 0 0.9rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--gold);
+    background: none;
+    border: 1px solid var(--gold);
+    border-radius: 22px;
+    cursor: pointer;
+}
+
+.toast-action:hover { background: rgba(212, 175, 55, 0.15); }
+
 .toast-close:hover { color: var(--text-main); background: rgba(255,255,255,0.08); }
 
 @keyframes toastIn {
