@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cattleitics Project Tracker</title><link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"><style id="css">/* Layout idea: a summary band on top, then one ruled section per brief with dense task rows. */
+:root {
+  --bg: #f3f5f1;
+  --surface: #ffffff;
+  --ink: #1b2420;
+  --muted: #5a675f;
+  --line: #d7ded8;
+  --accent: #1d6b58;
+  --accent-ink: #ffffff;
+  --todo: #7a857e;
+  --doing: #b26a00;
+  --blocked: #b3261e;
+  --done: #2e7d4f;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #131815; --surface: #1b221e; --ink: #e8eeea; --muted: #9eaca4; --line: #2f3a34;
+    --accent: #58c2a6; --accent-ink: #0c1512;
+    --todo: #8d9a92; --doing: #f0a63a; --blocked: #f2776f; --done: #6fcf97;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131815; --surface: #1b221e; --ink: #e8eeea; --muted: #9eaca4; --line: #2f3a34;
+  --accent: #58c2a6; --accent-ink: #0c1512;
+  --todo: #8d9a92; --doing: #f0a63a; --blocked: #f2776f; --done: #6fcf97;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+#root { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 24px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; flex-direction: column; gap: 6px; }
+.banner { border: 1px solid var(--doing); border-radius: 8px; padding: 8px 12px; font-size: 13px; background: var(--surface); }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.tile b { font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 13px; color: var(--muted); }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .s-done { background: var(--done); }
+.bar .s-doing { background: var(--doing); }
+.bar .s-blocked { background: var(--blocked); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.next-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.next-list li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.filters label { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.filters select, .filters input[type="search"] { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+
+.brief { display: flex; flex-direction: column; gap: 8px; }
+.brief-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+.brief-head .file { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.brief-head .count { margin-left: auto; font-size: 13px; color: var(--muted); }
+.brief .bar { height: 5px; }
+
+.task { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--todo); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.task.s-doing { border-left-color: var(--doing); }
+.task.s-blocked { border-left-color: var(--blocked); }
+.task.s-done { border-left-color: var(--done); }
+.task.s-done .title { color: var(--muted); text-decoration: line-through; }
+.task .id { font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 600; padding-top: 1px; }
+.task .title { font-weight: 500; overflow-wrap: anywhere; }
+.task .meta { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+.task .controls { grid-column: 3; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 132px; }
+.task .note { grid-column: 2; }
+.task .note input { width: 100%; background: transparent; border: 0; border-bottom: 1px dashed var(--line); padding: 3px 0; font-size: 13px; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.chip.owner { border-color: var(--doing); color: var(--doing); }
+.chip.waiting { border-color: var(--blocked); color: var(--blocked); }
+.chip.ready { border-color: var(--done); color: var(--done); }
+.status { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: var(--surface); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 13px; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.save { position: sticky; bottom: 12px; align-self: flex-end; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.save[hidden] { display: none; }
+.empty { padding: 12px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .task { grid-template-columns: minmax(0, 1fr); }
+  .task .meta, .task .note, .task .controls { grid-column: 1; grid-row: auto; }
+  .task .controls { flex-direction: row; }
+  .task .controls > * { flex: 1; }
+  .brief-head .count { margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .bar i { transition: width 0.3s; } }
+</style></head><body><div id="root"></div><script id="state" type="application/json">{"updated":"2026-12-05T18:01:58.322Z","briefs":[{"id":"01","file":"01-release-current-fixes.md","title":"Release the security and data-loss fixes","goal":"Get the uncommitted fixes reviewed, tested with a real sign-in and deployed."},{"id":"02","file":"02-tooling-supabase-vercel.md","title":"Tooling: Supabase and Vercel without a browser","goal":"A scripted, reviewable way to change the database and deploy the site."},{"id":"03","file":"03-data-model.md","title":"Data model and database hardening","goal":"Real links between records, real dates, photos stored as files, and writes that fully happen or do not happen."},{"id":"04","file":"04-offline-first.md","title":"Offline first","goal":"The app opens and works on a phone with no signal, and syncs by itself when the signal returns."},{"id":"05","file":"05-code-structure-and-bugs.md","title":"Code structure and remaining bugs","goal":"Fix the remaining defects, then split the code into tested modules with a small build step."},{"id":"06","file":"06-ui-ux-mobile-accessibility.md","title":"UI, mobile and accessibility","goal":"Usable by a farmer on a mid-range Android phone, outdoors, with clear feedback and no accidental data loss."},{"id":"07","file":"07-farm-features.md","title":"Features a small farmer needs","goal":"Weights, calving, treatments, grazing and reminders: the records farmers act on."},{"id":"08","file":"08-user-documentation.md","title":"User documentation","goal":"Plain-language docs that take a farmer from sign-up to using the app every week and getting value from it."},{"id":"09","file":"09-repo-cleanup-and-local-mode.md","title":"Repo cleanup and local-server mode","goal":"A clean public repo: a licence, no real farm data or single-farm branding, smaller images, a true README and a basic check."},{"id":"10","file":"10-website-writeup.md","title":"Project page on seagers.co.za","goal":"Make the Cattleitics page on the personal website true again."}],"tasks":[{"id":"REL-01","brief":"01","title":"Review and commit the branch","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"REL-02","brief":"01","title":"Push and open a pull request","size":"S","model":"haiku","deps":["REL-01"],"owner":true,"status":"todo","note":""},{"id":"REL-03","brief":"01","title":"Smoke test as a real user","size":"M","model":"sonnet","deps":["REL-02"],"owner":false,"status":"todo","note":""},{"id":"REL-04","brief":"01","title":"Merge and confirm production","size":"S","model":"haiku","deps":["REL-03"],"owner":true,"status":"todo","note":""},{"id":"REL-05","brief":"01","title":"Remove test data","size":"S","model":"haiku","deps":["REL-04"],"owner":true,"status":"todo","note":""},{"id":"TOOL-01","brief":"02","title":"Install and link the Supabase CLI","size":"S","model":"sonnet","deps":[],"owner":true,"status":"todo","note":""},{"id":"TOOL-02","brief":"02","title":"Capture the live schema as the baseline","size":"M","model":"sonnet","deps":["TOOL-01"],"owner":false,"status":"todo","note":""},{"id":"TOOL-03","brief":"02","title":"Bring the December migration under CLI control","size":"S","model":"sonnet","deps":["TOOL-02"],"owner":false,"status":"todo","note":""},{"id":"TOOL-04","brief":"02","title":"Write the \"how to change the database\" rule","size":"S","model":"haiku","deps":["TOOL-03"],"owner":false,"status":"todo","note":""},{"id":"TOOL-05","brief":"02","title":"Vercel: confirm previews and add the CLI","size":"S","model":"sonnet","deps":["REL-02"],"owner":false,"status":"todo","note":""},{"id":"TOOL-06","brief":"02","title":"Add security headers","size":"M","model":"sonnet","deps":["TOOL-05"],"owner":false,"status":"todo","note":""},{"id":"TOOL-07","brief":"02","title":"Stop the project pausing","size":"S","model":"haiku","deps":[],"owner":true,"status":"todo","note":""},{"id":"TOOL-08","brief":"02","title":"Connect the Supabase and Vercel connectors","size":"S","model":"haiku","deps":[],"owner":true,"status":"todo","note":""},{"id":"TOOL-09","brief":"02","title":"Secrets hygiene","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"DATA-01","brief":"03","title":"Move photos to Supabase Storage","size":"L","model":"sonnet","deps":["TOOL-03"],"owner":false,"status":"todo","note":""},{"id":"DATA-02","brief":"03","title":"Give animals a stable id and link by id","size":"L","model":"opus","deps":["TOOL-03","BUG-01","BUG-09"],"owner":false,"status":"todo","note":""},{"id":"DATA-03","brief":"03","title":"Real date and number types","size":"M","model":"sonnet","deps":["TOOL-03"],"owner":false,"status":"todo","note":""},{"id":"DATA-05","brief":"03","title":"Make multi-step writes atomic","size":"L","model":"sonnet","deps":["DATA-02","BUG-04"],"owner":false,"status":"todo","note":""},{"id":"DATA-06","brief":"03","title":"Invitations for people without an account","size":"L","model":"sonnet","deps":["REL-04"],"owner":false,"status":"todo","note":""},{"id":"DATA-07","brief":"03","title":"Clean up leftovers and harden functions","size":"M","model":"sonnet","deps":["TOOL-03"],"owner":false,"status":"todo","note":""},{"id":"DATA-08","brief":"03","title":"Auth settings review","size":"S","model":"haiku","deps":["TOOL-08"],"owner":true,"status":"todo","note":""},{"id":"DATA-09","brief":"03","title":"Superadmin access: limit it and disclose it","size":"M","model":"opus","deps":[],"owner":true,"status":"todo","note":""},{"id":"OFF-01","brief":"04","title":"Decide the sync design","size":"M","model":"opus","deps":[],"owner":true,"status":"todo","note":""},{"id":"OFF-02","brief":"04","title":"Serve every dependency from the app itself","size":"M","model":"sonnet","deps":["CODE-01"],"owner":false,"status":"todo","note":""},{"id":"OFF-03","brief":"04","title":"Make it installable","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"OFF-04","brief":"04","title":"Cache the app shell with a service worker","size":"M","model":"sonnet","deps":["OFF-02"],"owner":false,"status":"todo","note":""},{"id":"OFF-05","brief":"04","title":"Read from the local store","size":"L","model":"sonnet","deps":["OFF-01","OFF-04","DATA-02"],"owner":false,"status":"todo","note":""},{"id":"OFF-06","brief":"04","title":"Write through an outbox","size":"L","model":"sonnet","deps":["OFF-05"],"owner":false,"status":"todo","note":""},{"id":"OFF-07","brief":"04","title":"Conflicts and deletes","size":"L","model":"sonnet","deps":["OFF-06"],"owner":false,"status":"todo","note":""},{"id":"OFF-08","brief":"04","title":"Photos offline","size":"M","model":"sonnet","deps":["OFF-06","DATA-01"],"owner":false,"status":"todo","note":""},{"id":"OFF-09","brief":"04","title":"The map without signal","size":"M","model":"sonnet","deps":["OFF-04"],"owner":false,"status":"todo","note":""},{"id":"OFF-10","brief":"04","title":"Test on a real phone","size":"M","model":"sonnet","deps":["OFF-07","OFF-08","OFF-09"],"owner":true,"status":"todo","note":""},{"id":"OFF-11","brief":"04","title":"Retire the old storage modes","size":"M","model":"sonnet","deps":["OFF-06"],"owner":false,"status":"todo","note":""},{"id":"BUG-01","brief":"05","title":"Tag rename can overwrite another animal, or lose the animal","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-02","brief":"05","title":"Wipe Database and Load Mock Data open to every member, not atomic","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-03","brief":"05","title":"Saving paddocks deletes every row first","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-04","brief":"05","title":"Two people editing the same animal overwrite each other","size":"L","model":"opus","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-05","brief":"05","title":"Settings CSV import overwrites good data with blanks and defaults","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-06","brief":"05","title":"History de-duplication drops real repeats and can double-insert","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-07","brief":"05","title":"Save handlers have no error handling and change state before saving","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-08","brief":"05","title":"Ignored Supabase errors look like success","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-09","brief":"05","title":"Deleting or renaming leaves dangling references","size":"M","model":"sonnet","deps":["BUG-01"],"owner":false,"status":"todo","note":""},{"id":"BUG-10","brief":"05","title":"Edit form clears dam, sire or pasture not in the dropdown","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-11","brief":"05","title":"JSON backup omits paddocks and settings; restore duplicates tasks","size":"M","model":"sonnet","deps":["BUG-03"],"owner":false,"status":"todo","note":""},{"id":"BUG-12","brief":"05","title":"Login screen has dead buttons after sign-out or session expiry","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-13","brief":"05","title":"onAuthStateChange awaits Supabase calls","size":"S","model":"haiku","deps":["BUG-12"],"owner":false,"status":"todo","note":""},{"id":"BUG-14","brief":"05","title":"Double-click binds every handler twice","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-15","brief":"05","title":"Password reset never asks for a new password","size":"M","model":"sonnet","deps":["BUG-12","BUG-13"],"owner":false,"status":"todo","note":""},{"id":"BUG-16","brief":"05","title":"CDN failure drops a cloud user into offline demo data","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-17","brief":"05","title":"Transient error shows \"Awaiting Farm Access\"; removed member stays on old farm","size":"M","model":"sonnet","deps":["BUG-08"],"owner":false,"status":"todo","note":""},{"id":"BUG-18","brief":"05","title":"Farm switch and superadmin access leave stale screen state","size":"M","model":"sonnet","deps":["BUG-08"],"owner":false,"status":"todo","note":""},{"id":"BUG-19","brief":"05","title":"Two CSV import paths disagree; parser guesses columns by position","size":"L","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-20","brief":"05","title":"Age calculation wrong for some dates","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-21","brief":"05","title":"\"Today\" computed in UTC, a day out between 00:00 and 02:00","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-22","brief":"05","title":"Paddock form: bad boundary wipes the old one, fragile ids, names not unique on edit","size":"M","model":"sonnet","deps":["BUG-03"],"owner":false,"status":"todo","note":""},{"id":"BUG-23","brief":"05","title":"Editing a completed task re-opens it and loses its priority","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-24","brief":"05","title":"Large herds may be silently truncated (needs confirming)","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"BUG-25","brief":"05","title":"In-app manual renderer breaks code blocks","size":"S","model":"haiku","deps":["CODE-01"],"owner":false,"status":"todo","note":""},{"id":"BUG-26","brief":"05","title":"Smaller defects (one pass)","size":"M","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"CODE-01","brief":"05","title":"Add Vite, Vitest, ESLint and Prettier without changing behaviour","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"CODE-02","brief":"05","title":"Turn app.js and db.js into one ES module entry","size":"M","model":"sonnet","deps":["CODE-01","BUG-26"],"owner":false,"status":"todo","note":""},{"id":"CODE-03","brief":"05","title":"Extract pure logic into tested modules","size":"M","model":"sonnet","deps":["CODE-02","BUG-19","BUG-20","BUG-21"],"owner":false,"status":"todo","note":""},{"id":"CODE-04","brief":"05","title":"Split db.js into a storage interface with an injected client","size":"L","model":"opus","deps":["CODE-02","BUG-01","BUG-03","BUG-04","BUG-06","BUG-08","BUG-13"],"owner":false,"status":"todo","note":""},{"id":"CODE-05","brief":"05","title":"Test the Supabase store against a fake client","size":"M","model":"sonnet","deps":["CODE-04"],"owner":false,"status":"todo","note":""},{"id":"CODE-07","brief":"05","title":"Remove inline onclick handlers; delegated one-time listeners","size":"M","model":"sonnet","deps":["CODE-02","BUG-14"],"owner":false,"status":"todo","note":""},{"id":"CODE-08","brief":"05","title":"Split the app by feature into modules","size":"L","model":"sonnet","deps":["CODE-03","UX-02","CODE-07"],"owner":false,"status":"todo","note":""},{"id":"CODE-09","brief":"05","title":"One state store and render pattern","size":"L","model":"opus","deps":["CODE-08"],"owner":false,"status":"todo","note":""},{"id":"CODE-10","brief":"05","title":"Type checking with JSDoc","size":"M","model":"sonnet","deps":["CODE-04"],"owner":false,"status":"todo","note":""},{"id":"CODE-11","brief":"05","title":"Browser-level smoke test of the main flows","size":"M","model":"sonnet","deps":["CODE-08"],"owner":false,"status":"todo","note":""},{"id":"UX-01","brief":"06","title":"Phone navigation: bottom tab bar","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-02","brief":"06","title":"Replace alert() and confirm() with toasts, inline errors and a confirm dialog","size":"M","model":"sonnet","deps":["CODE-02"],"owner":false,"status":"todo","note":""},{"id":"UX-03","brief":"06","title":"Saving, loading and offline feedback; stop double-taps","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-04","brief":"06","title":"Accessible, phone-safe modals","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-05","brief":"06","title":"Touch targets, the missing .btn-sm rule and input zoom","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-06","brief":"06","title":"Phone layout for dashboard, herd, tasks and profile","size":"L","model":"sonnet","deps":["UX-01"],"owner":false,"status":"todo","note":""},{"id":"UX-07","brief":"06","title":"Pasture map on a phone","size":"M","model":"sonnet","deps":["UX-04","UX-05"],"owner":false,"status":"todo","note":""},{"id":"UX-08","brief":"06","title":"Form inputs: types, keyboards, autocomplete","size":"M","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-09","brief":"06","title":"Undo for deletes and task completion","size":"M","model":"sonnet","deps":["UX-02"],"owner":false,"status":"todo","note":""},{"id":"UX-10","brief":"06","title":"Empty states, first-run guidance and auth/onboarding fixes","size":"M","model":"sonnet","deps":["UX-02"],"owner":false,"status":"todo","note":""},{"id":"UX-11","brief":"06","title":"Keyboard and screen reader basics","size":"L","model":"sonnet","deps":["UX-01"],"owner":false,"status":"todo","note":""},{"id":"UX-12","brief":"06","title":"Colour contrast and outdoor readability","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-13","brief":"06","title":"Wording clean-up: Glenthorpe, Telemetries and jargon","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-14","brief":"06","title":"Settings screen: safer, clearer actions","size":"S","model":"sonnet","deps":["UX-02"],"owner":false,"status":"todo","note":""},{"id":"UX-15","brief":"06","title":"Front-end hygiene: CDN pinning, fonts, head tags, images, inline code","size":"L","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-16","brief":"06","title":"Fix the in-app user manual","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-17","brief":"06","title":"Breed and option lists for Southern African farms","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"UX-18","brief":"06","title":"Small fixes (batch)","size":"S","model":"haiku","deps":["UX-11"],"owner":false,"status":"todo","note":""},{"id":"FEAT-01","brief":"07","title":"Talk to two or three farmers first","size":"M","model":"owner","deps":[],"owner":true,"status":"todo","note":""},{"id":"FEAT-02","brief":"07","title":"Bulk actions","size":"M","model":"sonnet","deps":["DATA-05"],"owner":false,"status":"todo","note":""},{"id":"FEAT-03","brief":"07","title":"Weights and growth","size":"L","model":"sonnet","deps":["DATA-02"],"owner":false,"status":"todo","note":""},{"id":"FEAT-04","brief":"07","title":"Calving as an event","size":"L","model":"sonnet","deps":["DATA-02"],"owner":false,"status":"todo","note":""},{"id":"FEAT-05","brief":"07","title":"Treatments and withdrawal periods","size":"L","model":"sonnet","deps":["DATA-02"],"owner":false,"status":"todo","note":""},{"id":"FEAT-06","brief":"07","title":"Grazing and rest","size":"M","model":"sonnet","deps":["DATA-02","FEAT-02"],"owner":false,"status":"todo","note":""},{"id":"FEAT-07","brief":"07","title":"Reminders","size":"L","model":"sonnet","deps":["TOOL-03"],"owner":true,"status":"todo","note":""},{"id":"FEAT-08","brief":"07","title":"Reports and printouts","size":"M","model":"sonnet","deps":["FEAT-03","FEAT-04"],"owner":false,"status":"todo","note":""},{"id":"FEAT-09","brief":"07","title":"Deaths, losses and reasons","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"FEAT-10","brief":"07","title":"Languages","size":"L","model":"haiku","deps":["CODE-08"],"owner":false,"status":"todo","note":""},{"id":"DOC-01","brief":"08","title":"Style guide and page template","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"DOC-02","brief":"08","title":"Screenshot pipeline","size":"M","model":"sonnet","deps":["REPO-04"],"owner":false,"status":"todo","note":""},{"id":"DOC-03","brief":"08","title":"Quick start","size":"M","model":"sonnet","deps":["REL-04","DOC-01"],"owner":false,"status":"todo","note":""},{"id":"DOC-04","brief":"08","title":"Feature how-to pages","size":"L","model":"sonnet","deps":["DOC-01","DOC-02"],"owner":false,"status":"todo","note":""},{"id":"DOC-05","brief":"08","title":"Moving from a spreadsheet (CSV guide)","size":"M","model":"sonnet","deps":["DOC-01","BUG-19"],"owner":false,"status":"todo","note":""},{"id":"DOC-06","brief":"08","title":"\"Making it useful\" guides","size":"L","model":"opus","deps":["FEAT-01"],"owner":true,"status":"todo","note":""},{"id":"DOC-07","brief":"08","title":"Troubleshooting, FAQ, glossary","size":"M","model":"sonnet","deps":["DOC-01"],"owner":false,"status":"todo","note":""},{"id":"DOC-08","brief":"08","title":"Privacy notice and terms","size":"M","model":"opus","deps":["DATA-09"],"owner":true,"status":"todo","note":""},{"id":"DOC-09","brief":"08","title":"Publish the docs and wire them into the app","size":"M","model":"sonnet","deps":["DOC-03","CODE-01"],"owner":false,"status":"todo","note":""},{"id":"DOC-10","brief":"08","title":"Printable one-pager","size":"S","model":"sonnet","deps":["DOC-06"],"owner":false,"status":"todo","note":""},{"id":"REPO-01","brief":"09","title":"Add a LICENSE file","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"REPO-02","brief":"09","title":"Fix package.json","size":"S","model":"haiku","deps":["REPO-01"],"owner":false,"status":"todo","note":""},{"id":"REPO-03","brief":"09","title":"Decide on and replace the real farm data in data/","size":"M","model":"sonnet","deps":[],"owner":true,"status":"todo","note":""},{"id":"REPO-04","brief":"09","title":"Replace the built-in demo herd and paddock coordinates","size":"S","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"REPO-05","brief":"09","title":"Shrink and convert the images","size":"M","model":"sonnet","deps":["REPO-03"],"owner":false,"status":"todo","note":""},{"id":"REPO-06","brief":"09","title":"Remove Glenthorpe and single-farm branding","size":"S","model":"sonnet","deps":["REPO-03","REPO-04"],"owner":false,"status":"todo","note":""},{"id":"REPO-07","brief":"09","title":"Harden server.js (interim)","size":"M","model":"sonnet","deps":[],"owner":false,"status":"todo","note":""},{"id":"REPO-08","brief":"09","title":"Decide the future of local-server mode","size":"M","model":"opus","deps":["REPO-07"],"owner":true,"status":"todo","note":""},{"id":"REPO-09","brief":"09","title":"Add .gitattributes, .editorconfig and housekeeping","size":"S","model":"haiku","deps":[],"owner":false,"status":"todo","note":""},{"id":"REPO-10","brief":"09","title":"Add a basic GitHub Actions check","size":"S","model":"haiku","deps":["REPO-02","REPO-06","REPO-09"],"owner":false,"status":"todo","note":""},{"id":"REPO-11","brief":"09","title":"Correct the README","size":"M","model":"sonnet","deps":["REPO-01","REPO-03","REPO-06"],"owner":false,"status":"todo","note":""},{"id":"REPO-12","brief":"09","title":"Add SECURITY.md and CONTRIBUTING.md","size":"S","model":"sonnet","deps":["REPO-01","REPO-07","REPO-11"],"owner":false,"status":"todo","note":""},{"id":"WEB-01","brief":"10","title":"Correct the page after the release","size":"S","model":"sonnet","deps":["REL-04"],"owner":false,"status":"todo","note":""},{"id":"WEB-02","brief":"10","title":"Write a blog post about the review (optional)","size":"M","model":"opus","deps":["REL-04"],"owner":true,"status":"todo","note":""},{"id":"WEB-03","brief":"10","title":"Refresh screenshots after the UI work","size":"S","model":"haiku","deps":["REPO-04"],"owner":false,"status":"todo","note":""}]}</script><script id="app">(function () {
+  var STATUSES = [['todo', 'To do'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done']];
+  var REPO = 'C:\\Users\\Toast Seagers\\Documents\\Seagers.co.za\\Cattleitics';
+  var LOCAL_KEY = 'cattleitics-tracker-state';
+  var state = JSON.parse(document.getElementById('state').textContent);
+  var root = document.getElementById('root');
+  var artifact = null;        // set when the page can save itself
+  var canSave = null;         // null = unknown, true, false
+  var dirty = false, timer = null, saveMsg = '';
+  var filter = { status: '', model: '', owner: false, q: '' };
+
+  // A browser-only copy, used when the page cannot publish itself.
+  try {
+    var local = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+    if (local && local.base === state.updated && local.tasks) {
+      state.tasks.forEach(function (t) { var l = local.tasks[t.id]; if (l) { t.status = l.status; t.note = l.note; } });
+    }
+  } catch (e) {}
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function byId(id) { return state.tasks.filter(function (t) { return t.id === id; })[0]; }
+  function waitingOn(t) { return (t.deps || []).filter(function (d) { var x = byId(d); return x && x.status !== 'done'; }); }
+  function count(list, s) { return list.filter(function (t) { return t.status === s; }).length; }
+
+  function bar(list) {
+    var n = list.length || 1;
+    return el('div', { class: 'bar', role: 'img', 'aria-label': count(list, 'done') + ' of ' + list.length + ' done' }, ['done', 'doing', 'blocked'].map(function (s) {
+      var i = el('i', { class: 's-' + s }); i.style.width = (100 * count(list, s) / n) + '%'; return i;
+    }));
+  }
+
+  function prompt(t) {
+    var b = state.briefs.filter(function (x) { return x.id === t.brief; })[0];
+    return 'Work on task ' + t.id + ' (' + t.title + ') in the Cattleitics repo at ' + REPO + '.\n' +
+      'First read docs/handoff/00-README.md for the ground rules, then the task itself in docs/handoff/' + b.file + '.\n' +
+      'Do only this task. Meet its "Done when" check and report exactly what you verified and what you did not.' +
+      ((t.deps || []).length ? '\nIt depends on: ' + t.deps.join(', ') + '. Stop and say so if any of those is not done.' : '') +
+      (t.owner ? '\nThis task needs a decision or action from the owner (Toast). Ask before doing anything irreversible.' : '');
+  }
+
+  function changed() {
+    state.updated = new Date().toISOString();
+    dirty = true;
+    try {
+      var m = {}; state.tasks.forEach(function (t) { m[t.id] = { status: t.status, note: t.note }; });
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({ base: state.updated, tasks: m }));
+    } catch (e) {}
+    clearTimeout(timer);
+    if (artifact) { saveMsg = 'Saving…'; timer = setTimeout(save, 1500); }
+    render();
+  }
+
+  function buildDoc() {
+    var css = document.getElementById('css').textContent;
+    var js = document.getElementById('app').textContent;
+    var fonts = document.getElementById('fonts').outerHTML;
+    var json = JSON.stringify(state).replace(/</g, '\\u003c');
+    return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>Cattleitics Project Tracker</title>' + fonts +
+      '<style id="css">' + css + '</style></head><body><div id="root"></div>' +
+      '<script id="state" type="application/json">' + json + '<\/script>' +
+      '<script id="app">' + js + '<\/script></body></html>';
+  }
+
+  function save() {
+    if (!artifact || !dirty) return;
+    dirty = false;
+    artifact.publish(buildDoc()).then(function () { saveMsg = 'Saved'; render(); }, function (err) {
+      var code = String((err && (err.code || err.message)) || err);
+      if (/not_granted|not_writer/.test(code)) { canSave = false; artifact = null; saveMsg = ''; }
+      else if (/conflict/.test(code)) { saveMsg = 'Someone else saved first. Reloading their version.'; }
+      else { saveMsg = 'Could not save: ' + code; dirty = true; }
+      render();
+    });
+  }
+
+  function taskRow(t) {
+    var wait = waitingOn(t);
+    var sel = el('select', { class: 'status', id: 'st-' + t.id, 'aria-label': 'Status of ' + t.id, onchange: function (e) { t.status = e.target.value; changed(); } },
+      STATUSES.map(function (s) { return el('option', { value: s[0], text: s[1], selected: t.status === s[0] ? 'selected' : false }); }));
+    var copy = el('button', { class: 'btn', type: 'button', text: 'Copy agent prompt', onclick: function (e) {
+      var b = e.currentTarget;
+      navigator.clipboard.writeText(prompt(t)).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Copy failed'; });
+      setTimeout(function () { b.textContent = 'Copy agent prompt'; }, 1500);
+    } });
+    var note = el('input', { type: 'text', id: 'note-' + t.id, value: t.note || '', placeholder: 'Note (who has it, PR link, what is blocking)', 'aria-label': 'Note for ' + t.id,
+      onchange: function (e) { t.note = e.target.value; changed(); } });
+    return el('div', { class: 'task s-' + t.status }, [
+      el('div', { class: 'id', text: t.id }),
+      el('div', { class: 'title', text: t.title }),
+      el('div', { class: 'controls' }, [sel, copy]),
+      el('div', { class: 'meta' }, [
+        el('span', { class: 'chip', text: 'Size ' + t.size }),
+        el('span', { class: 'chip', text: t.model }),
+        t.owner ? el('span', { class: 'chip owner', text: 'Needs Toast' }) : null,
+        t.status === 'done' ? null : (wait.length ? el('span', { class: 'chip waiting', text: 'Waiting on ' + wait.join(', ') }) : el('span', { class: 'chip ready', text: 'Ready to start' }))
+      ]),
+      el('div', { class: 'note' }, [note])
+    ]);
+  }
+
+  function visible(t) {
+    if (filter.status && t.status !== filter.status) return false;
+    if (filter.model && t.model !== filter.model) return false;
+    if (filter.owner && !t.owner) return false;
+    if (filter.q && (t.id + ' ' + t.title + ' ' + (t.note || '')).toLowerCase().indexOf(filter.q) < 0) return false;
+    return true;
+  }
+
+  function render() {
+    var focusId = document.activeElement && document.activeElement.id;
+    var all = state.tasks;
+    var ready = all.filter(function (t) { return t.status === 'todo' && waitingOn(t).length === 0; });
+    root.textContent = '';
+
+    root.appendChild(el('header', { class: 'top' }, [
+      el('h1', { text: 'Cattleitics Project Tracker' }),
+      el('p', { class: 'muted', text: 'Every task from the hand-off briefs in docs/handoff. Change a status or add a note and it is saved for everyone who opens this page.' }),
+      el('p', { class: 'muted small', text: 'Last change: ' + new Date(state.updated).toLocaleString() })
+    ]));
+    if (canSave === false) root.appendChild(el('div', { class: 'banner', text: 'This view cannot save to the shared page. Changes are kept in this browser only.' }));
+
+    root.appendChild(el('section', { class: 'summary', 'aria-label': 'Summary' }, [
+      ['done', 'Done'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['todo', 'To do']
+    ].map(function (s) {
+      return el('div', { class: 'tile' }, [el('b', { text: String(count(all, s[0])) }), el('span', { text: s[1] + ' of ' + all.length })]);
+    }).concat([el('div', { class: 'tile' }, [el('b', { text: String(ready.length) }), el('span', { text: 'Ready to start now' })])])));
+    root.appendChild(bar(all));
+
+    root.appendChild(el('section', { class: 'panel' }, [
+      el('h2', { text: 'Ready to start now' }),
+      ready.length ? el('ul', { class: 'next-list' }, ready.slice(0, 12).map(function (t) {
+        return el('li', {}, [el('span', { class: 'id num', text: t.id }), el('span', { text: t.title }), el('span', { class: 'chip small', text: t.model }), t.owner ? el('span', { class: 'chip owner small', text: 'Needs Toast' }) : null]);
+      })) : el('p', { class: 'muted', text: 'Nothing is unblocked. Finish something in progress.' }),
+      ready.length > 12 ? el('p', { class: 'muted small', text: 'And ' + (ready.length - 12) + ' more. Filter by status "To do" to see them all.' }) : null
+    ]));
+
+    var models = []; all.forEach(function (t) { if (models.indexOf(t.model) < 0) models.push(t.model); });
+    root.appendChild(el('section', { class: 'filters', 'aria-label': 'Filters' }, [
+      el('label', {}, [document.createTextNode('Status'), el('select', { id: 'f-status', onchange: function (e) { filter.status = e.target.value; render(); } },
+        [el('option', { value: '', text: 'All' })].concat(STATUSES.map(function (s) { return el('option', { value: s[0], text: s[1], selected: filter.status === s[0] ? 'selected' : false }); })))]),
+      el('label', {}, [document.createTextNode('Model'), el('select', { id: 'f-model', onchange: function (e) { filter.model = e.target.value; render(); } },
+        [el('option', { value: '', text: 'All' })].concat(models.sort().map(function (m) { return el('option', { value: m, text: m, selected: filter.model === m ? 'selected' : false }); })))]),
+      el('label', {}, [el('input', { type: 'checkbox', id: 'f-owner', checked: filter.owner ? 'checked' : false, onchange: function (e) { filter.owner = e.target.checked; render(); } }), document.createTextNode('Needs Toast only')]),
+      el('label', {}, [document.createTextNode('Find'), el('input', { type: 'search', id: 'f-q', value: filter.q, placeholder: 'ID or words', oninput: function (e) { filter.q = e.target.value.toLowerCase(); clearTimeout(render.t); render.t = setTimeout(render, 250); } })])
+    ]));
+
+    state.briefs.forEach(function (b) {
+      var mine = all.filter(function (t) { return t.brief === b.id; });
+      var shown = mine.filter(visible);
+      if (!shown.length && (filter.status || filter.model || filter.owner || filter.q)) return;
+      root.appendChild(el('section', { class: 'brief', id: 'brief-' + b.id }, [
+        el('div', { class: 'brief-head' }, [
+          el('h2', { text: b.id + ' · ' + b.title }),
+          el('span', { class: 'file', text: 'docs/handoff/' + b.file }),
+          el('span', { class: 'count num', text: count(mine, 'done') + ' of ' + mine.length + ' done' })
+        ]),
+        el('p', { class: 'muted small', text: b.goal }),
+        bar(mine)
+      ].concat(shown.map(taskRow))));
+    });
+
+    var pill = el('div', { class: 'save', role: 'status', text: saveMsg }); if (!saveMsg) pill.hidden = true;
+    root.appendChild(pill);
+    if (focusId) { var f = document.getElementById(focusId); if (f) { f.focus(); if (f.id === 'f-q') f.setSelectionRange(f.value.length, f.value.length); } }
+  }
+
+  render();
+  if (window.claude && window.claude.use) {
+    window.claude.use('artifact').then(function (a) {
+      if (a) { artifact = a; canSave = true; if (dirty) { saveMsg = 'Saving…'; timer = setTimeout(save, 1500); } }
+      else { canSave = false; }
+      render();
+    }, function () { canSave = false; render(); });
+  } else { canSave = false; render(); }
+})();
+</script></body></html>

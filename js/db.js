@@ -106,7 +106,7 @@ class CattleiticsDB {
         // Get profile with active_farm_id and global_role
         const { data: profile, error } = await this.supabase
             .from('profiles')
-            .select('active_farm_id, global_role')
+            .select('active_farm_id, global_role, owner_name')
             .eq('id', this.user.id)
             .single();
 
@@ -116,6 +116,7 @@ class CattleiticsDB {
         }
 
         this.globalRole = profile.global_role || 'user';
+        this.userName = profile.owner_name || '';
         this.farmId = profile.active_farm_id;
 
         // If no active farm, try to find one they're a member of
@@ -264,32 +265,16 @@ class CattleiticsDB {
                 if (profileErr) console.warn("Profile update error:", profileErr.message);
             }
 
-            // Create farm if name was provided
+            // Create the farm and make this user its owner. Both steps happen
+            // together in the database (see supabase/migrations: create_farm).
             if (farmName) {
-                try {
-                    const { data: newFarm, error: farmErr } = await this.supabase
-                        .from('farms')
-                        .insert({ name: farmName, created_by: this.user.id })
-                        .select()
-                        .single();
-                    
-                    if (farmErr) {
-                        console.error("Farm creation error:", farmErr.message);
-                    } else if (newFarm) {
-                        this.farmId = newFarm.id;
-                        this.farmRole = 'owner';
-
-                        const { error: memberErr } = await this.supabase.from('farm_members')
-                            .insert({ farm_id: newFarm.id, user_id: this.user.id, role: 'owner' });
-                        if (memberErr) console.error("Farm member error:", memberErr.message);
-
-                        const { error: activeFarmErr } = await this.supabase.from('profiles')
-                            .update({ active_farm_id: newFarm.id })
-                            .eq('id', this.user.id);
-                        if (activeFarmErr) console.error("Active farm error:", activeFarmErr.message);
-                    }
-                } catch (e) {
-                    console.error("Farm creation exception:", e);
+                const { data: newFarmId, error: farmErr } = await this.supabase
+                    .rpc('create_farm', { farm_name: farmName });
+                if (farmErr) {
+                    console.error("Farm creation error:", farmErr.message);
+                } else if (newFarmId) {
+                    this.farmId = newFarmId;
+                    this.farmRole = 'owner';
                 }
             }
 
@@ -406,19 +391,10 @@ class CattleiticsDB {
                 .select().single();
             if (error) throw error;
 
-            // Sync history
-            if (cowData.history && cowData.history.length > 0) {
-                await this.supabase.from('cattle_history').delete().eq('cattle_id', upserted.id);
-                const historyRows = cowData.history.map(h => ({
-                    farm_id: this.farmId,
-                    cattle_id: upserted.id,
-                    date: h.date || '',
-                    type: h.type || 'General',
-                    description: h.description || '',
-                    performer: h.performer || ''
-                }));
-                await this.supabase.from('cattle_history').insert(historyRows);
-            }
+            // Add any history entries the database does not have yet.
+            // Existing entries are never deleted or rewritten, so two people
+            // editing the same animal cannot wipe each other's records.
+            await this._appendNewHistory([{ cattleId: upserted.id, history: cowData.history || [] }]);
             return cowData;
         }
         if (this.mode === 'server') {
@@ -462,13 +438,32 @@ class CattleiticsDB {
     async bulkSaveCattle(cattleList) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
-            // Delete existing cattle for this farm
-            await this.supabase.from('cattle').delete().eq('farm_id', this.farmId);
-            for (const cow of cattleList) { await this.saveCow(cow); }
+            // Merge: animals in the list are added or updated by tag.
+            // Animals that are not in the list are left alone.
+            const byTag = new Map();
+            cattleList.forEach(cow => { if (cow && cow.tagId) byTag.set(cow.tagId, cow); });
+            const cows = [...byTag.values()];
+            const saved = [];
+            for (let i = 0; i < cows.length; i += 50) {
+                const rows = cows.slice(i, i + 50).map(c => this._appFormatToDbRow(c));
+                const { data, error } = await this.supabase
+                    .from('cattle')
+                    .upsert(rows, { onConflict: 'farm_id,tag_id' })
+                    .select('id, tag_id');
+                if (error) throw error;
+                saved.push(...data);
+            }
+            await this._appendNewHistory(saved.map(row => ({
+                cattleId: row.id,
+                history: (byTag.get(row.tag_id) || {}).history || []
+            })));
             return true;
         }
         if (this.mode === 'server') {
-            const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cattleList) });
+            // The local server replaces the whole file, so merge with what is there first.
+            const merged = new Map((await this.getAllCattle()).map(c => [c.tagId, c]));
+            cattleList.forEach(cow => { if (cow && cow.tagId) merged.set(cow.tagId, cow); });
+            const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([...merged.values()]) });
             if (!r.ok) throw new Error("Failed to bulk save cattle to server");
             return true;
         }
@@ -509,7 +504,13 @@ class CattleiticsDB {
             const { data, error } = await this.supabase.from('tasks').select('*')
                 .eq('farm_id', this.farmId).order('created_at');
             if (error) throw error;
-            return data.map(t => ({ id: t.id, title: t.title, description: t.description, dueDate: t.due_date, status: t.status, priority: t.priority, cattleTag: t.cattle_tag }));
+            return data.map(t => ({
+                id: t.id, title: t.title, description: t.description, dueDate: t.due_date,
+                status: this._normaliseTaskStatus(t.status),
+                category: t.category || 'General',
+                targetCattle: t.cattle_tag || 'All Active',
+                priority: t.priority
+            }));
         }
         if (this.mode === 'server') {
             const r = await fetch('/api/tasks');
@@ -527,16 +528,34 @@ class CattleiticsDB {
     async saveTask(taskData) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
-            const row = { farm_id: this.farmId, title: taskData.title, description: taskData.description, due_date: taskData.dueDate, status: taskData.status || 'pending', priority: taskData.priority || 'medium', cattle_tag: taskData.cattleTag || null };
-            if (taskData.id && typeof taskData.id === 'string' && taskData.id.includes('-')) {
-                const { data, error } = await this.supabase.from('tasks').update(row).eq('id', taskData.id).select().single();
-                if (error) throw error;
-                taskData.id = data.id;
-            } else {
-                const { data, error } = await this.supabase.from('tasks').insert(row).select().single();
-                if (error) throw error;
-                taskData.id = data.id;
+            const row = {
+                farm_id: this.farmId, title: taskData.title, description: taskData.description,
+                due_date: taskData.dueDate,
+                status: this._normaliseTaskStatus(taskData.status),
+                priority: taskData.priority || 'medium',
+                cattle_tag: taskData.targetCattle || taskData.cattleTag || null,
+                category: taskData.category || null
+            };
+            const isExisting = taskData.id && typeof taskData.id === 'string' && taskData.id.includes('-');
+            const write = async (r) => {
+                if (isExisting) {
+                    const res = await this.supabase.from('tasks').update(r)
+                        .eq('id', taskData.id).eq('farm_id', this.farmId).select();
+                    if (res.error) return res;
+                    if (res.data.length > 0) return { data: res.data[0], error: null };
+                    // Not in this farm (for example a task restored from a backup): add it.
+                }
+                return this.supabase.from('tasks').insert(r).select().single();
+            };
+            let { data, error } = await write(row);
+            if (error && error.code === 'PGRST204') {
+                // The tasks.category column has not been added yet (see supabase/migrations).
+                // Save without it rather than failing.
+                const { category, ...withoutCategory } = row;
+                ({ data, error } = await write(withoutCategory));
             }
+            if (error) throw error;
+            taskData.id = data.id;
             return taskData;
         }
         if (this.mode === 'server') {
@@ -557,7 +576,8 @@ class CattleiticsDB {
 
     async deleteTask(taskId) {
         if (this.mode === 'supabase') {
-            const { error } = await this.supabase.from('tasks').delete().eq('id', taskId);
+            if (!this.farmId) throw new Error("No active farm");
+            const { error } = await this.supabase.from('tasks').delete().eq('id', taskId).eq('farm_id', this.farmId);
             if (error) throw error;
             return true;
         }
@@ -660,6 +680,63 @@ class CattleiticsDB {
     }
 
     // ==================== DATA FORMAT HELPERS ====================
+
+    /** The app uses 'Pending' / 'Completed'; older rows were saved as 'pending'. */
+    _normaliseTaskStatus(status) {
+        const s = String(status || 'Pending').trim();
+        return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : 'Pending';
+    }
+
+    _historyKey(h) {
+        return [h.date || '', h.type || 'General', h.description || ''].join('|');
+    }
+
+    /**
+     * Inserts history entries that are not in the database yet.
+     * entries: [{ cattleId, history: [...] }]. Nothing is ever deleted here.
+     */
+    async _appendNewHistory(entries) {
+        const wanted = entries.filter(e => e.cattleId && e.history && e.history.length > 0);
+        if (wanted.length === 0) return;
+
+        const existing = [];
+        const ids = wanted.map(e => e.cattleId);
+        for (let i = 0; i < ids.length; i += 100) {
+            const { data, error } = await this.supabase
+                .from('cattle_history')
+                .select('id, cattle_id, date, type, description')
+                .in('cattle_id', ids.slice(i, i + 100));
+            if (error) throw error;
+            existing.push(...data);
+        }
+        const knownIds = new Set(existing.map(h => String(h.id)));
+        const knownKeys = new Set(existing.map(h => h.cattle_id + '|' + this._historyKey(h)));
+
+        const fresh = [];
+        wanted.forEach(e => e.history.forEach(h => {
+            if (knownIds.has(String(h.id))) return;
+            if (knownKeys.has(e.cattleId + '|' + this._historyKey(h))) return;
+            fresh.push({ source: h, row: {
+                farm_id: this.farmId,
+                cattle_id: e.cattleId,
+                date: h.date || '',
+                type: h.type || 'General',
+                description: h.description || '',
+                performer: h.performer || ''
+            } });
+        }));
+
+        for (let i = 0; i < fresh.length; i += 200) {
+            const chunk = fresh.slice(i, i + 200);
+            const { data, error } = await this.supabase
+                .from('cattle_history')
+                .insert(chunk.map(f => f.row))
+                .select('id');
+            if (error) throw error;
+            // Remember the database ids so a second save does not insert them again.
+            if (data && data.length === chunk.length) chunk.forEach((f, n) => { f.source.id = data[n].id; });
+        }
+    }
 
     _dbRowToAppFormat(row, historyRows = []) {
         return {
