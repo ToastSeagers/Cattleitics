@@ -33,6 +33,8 @@ let passwordRecoveryPending = /[#&?]type=recovery/.test(window.location.hash + w
 
 // Page load initialization
 document.addEventListener('DOMContentLoaded', async () => {
+    bindConfirmDialog();
+    bindModalKeys();
     try {
         await db.init();
 
@@ -129,7 +131,7 @@ function resetViewState() {
     selectedPaddockId = null;
     activeTargetCowTag = null;
     if (drawingMode) stopPaddockDrawingMode();
-    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+    closeAllModals();
     const panel = document.getElementById('pasture-details-panel');
     if (panel) panel.style.display = 'none';
     const drawer = document.getElementById('mini-paddock-drawer');
@@ -2255,7 +2257,7 @@ function bindFormHandlers() {
         if (!saved) return;
 
         // Hide Modal
-        document.getElementById('cow-form-modal').classList.remove('active');
+        closeModal('cow-form-modal');
 
         // Refresh views
         renderCattleHerd();
@@ -2305,7 +2307,7 @@ function bindFormHandlers() {
             if (!saved) return;
 
             // Refresh modal tabs and UI
-            document.getElementById('event-form-modal').classList.remove('active');
+            closeModal('event-form-modal');
             openCattleDetailsModal(cowTag);
             renderDashboard();
         }
@@ -2353,7 +2355,7 @@ function bindFormHandlers() {
         }, 'Could not save this task');
         if (!saved) return;
 
-        document.getElementById('task-form-modal').classList.remove('active');
+        closeModal('task-form-modal');
         renderTasks();
         renderDashboard();
     });
@@ -2389,7 +2391,7 @@ function bindFormHandlers() {
             }, 'Could not move this animal');
             if (!saved) return;
 
-            document.getElementById('movement-form-modal').classList.remove('active');
+            closeModal('movement-form-modal');
             
             // Reload context details if details modal is active
             const detailModal = document.getElementById('cow-details-modal');
@@ -2522,7 +2524,7 @@ function bindFormHandlers() {
         }, 'Could not save this paddock');
         if (!savedPaddock) return;
 
-        document.getElementById('paddock-form-modal').classList.remove('active');
+        closeModal('paddock-form-modal');
         
         // Refresh views
         renderDashboard();
@@ -2612,54 +2614,56 @@ function bindModals() {
     // 2. Modals Close triggers
     const overlays = document.querySelectorAll('.modal-overlay');
     overlays.forEach(overlay => {
+        // Only a tap that starts and ends on the backdrop closes it (not a text selection dragged outside the card).
+        let pressedBackdrop = false;
+        overlay.addEventListener('pointerdown', (e) => { pressedBackdrop = (e.target === overlay); });
         overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) {
-                if (overlay.id === 'confirm-dialog') settleConfirm(false);
-                else overlay.classList.remove('active');
-            }
+            if (e.target === overlay && pressedBackdrop) requestCloseModal(overlay.id);
+            pressedBackdrop = false;
         });
     });
 
     document.getElementById('btn-close-details').addEventListener('click', () => {
-        document.getElementById('cow-details-modal').classList.remove('active');
+        closeModal('cow-details-modal');
     });
 
     document.getElementById('btn-close-form').addEventListener('click', () => {
-        document.getElementById('cow-form-modal').classList.remove('active');
+        closeModal('cow-form-modal');
     });
 
     document.getElementById('btn-cancel-form').addEventListener('click', () => {
-        document.getElementById('cow-form-modal').classList.remove('active');
+        closeModal('cow-form-modal');
     });
 
     document.getElementById('btn-close-event-form').addEventListener('click', () => {
-        document.getElementById('event-form-modal').classList.remove('active');
+        closeModal('event-form-modal');
     });
 
     document.getElementById('btn-cancel-event-form').addEventListener('click', () => {
-        document.getElementById('event-form-modal').classList.remove('active');
+        closeModal('event-form-modal');
     });
 
     document.getElementById('btn-close-task-modal').addEventListener('click', () => {
-        document.getElementById('task-form-modal').classList.remove('active');
+        closeModal('task-form-modal');
     });
 
     document.getElementById('btn-cancel-task-form').addEventListener('click', () => {
-        document.getElementById('task-form-modal').classList.remove('active');
+        closeModal('task-form-modal');
     });
 
     document.getElementById('btn-close-movement-form').addEventListener('click', () => {
-        document.getElementById('movement-form-modal').classList.remove('active');
+        closeModal('movement-form-modal');
     });
 
     document.getElementById('btn-cancel-movement-form').addEventListener('click', () => {
-        document.getElementById('movement-form-modal').classList.remove('active');
+        closeModal('movement-form-modal');
     });
 
     // Profile detail shortcuts
     document.getElementById('btn-profile-edit').addEventListener('click', () => {
         if (activeTargetCowTag) {
-            document.getElementById('cow-details-modal').classList.remove('active');
+            pendingOpener = getModalOpener('cow-details-modal');
+            closeModal('cow-details-modal', { restoreFocus: false });
             openCattleFormModal(activeTargetCowTag);
         }
     });
@@ -2703,7 +2707,7 @@ function bindModals() {
                     await loadAppState();
                 }, 'Could not delete this animal');
                 if (!deleted) return;
-                document.getElementById('cow-details-modal').classList.remove('active');
+                closeModal('cow-details-modal');
                 renderCattleHerd();
                 renderDashboard();
                 renderPasturesView();
@@ -2719,17 +2723,17 @@ function bindModals() {
     document.getElementById('btn-add-paddock').addEventListener('click', () => openPaddockFormModal());
     
     document.getElementById('btn-close-paddock-modal').addEventListener('click', () => {
-        document.getElementById('paddock-form-modal').classList.remove('active');
+        closeModal('paddock-form-modal');
     });
     
     document.getElementById('btn-cancel-paddock-form').addEventListener('click', () => {
-        document.getElementById('paddock-form-modal').classList.remove('active');
+        closeModal('paddock-form-modal');
     });
 
     // Paddock Boundaries visual drawer click
     document.getElementById('btn-draw-paddock-boundaries').addEventListener('click', () => {
-        // Hide the paddock form modal temporarily
-        document.getElementById('paddock-form-modal').classList.remove('active');
+        // Hide the paddock form modal temporarily (it comes back, with what was typed, when drawing ends)
+        closeModal('paddock-form-modal', { suspend: true });
         
         // Start visual drawing mode
         const idField = document.getElementById('paddock-id-field').value;
@@ -2932,7 +2936,7 @@ function openCattleDetailsModal(tagId) {
     }
 
     // Toggle display details overlay
-    document.getElementById('cow-details-modal').classList.add('active');
+    openModal('cow-details-modal');
 }
 
 /**
@@ -3141,7 +3145,7 @@ function openCattleFormModal(tagId = null) {
         document.getElementById('form-dob').value = '';
     }
 
-    document.getElementById('cow-form-modal').classList.add('active');
+    openModal('cow-form-modal');
 }
 
 /**
@@ -3153,7 +3157,7 @@ function openEventLoggerModal(tagId) {
     document.getElementById('event-date').value = todayLocal();
     document.getElementById('event-performer').value = currentPerformer();
 
-    document.getElementById('event-form-modal').classList.add('active');
+    openModal('event-form-modal');
 }
 
 /**
@@ -3194,7 +3198,7 @@ function openTaskFormModal(taskId = null) {
         document.getElementById('task-category-field').value = 'Vaccination';
     }
 
-    document.getElementById('task-form-modal').classList.add('active');
+    openModal('task-form-modal');
 }
 
 /**
@@ -3212,7 +3216,7 @@ function openRelocationModal(tagId) {
     document.getElementById('move-target-pasture').value = cow.pasture;
     document.getElementById('move-reason').value = 'Paddock rotation';
 
-    document.getElementById('movement-form-modal').classList.add('active');
+    openModal('movement-form-modal');
 }
 
 /**
@@ -3831,18 +3835,171 @@ function bindConfirmDialog() {
     });
 }
 
-/** Opens a modal (the shared helper is finished in the accessibility step). */
+/**
+ * ==================== MODALS (one open/close helper for every dialog) ====================
+ * openModal/closeModal give every modal the same behaviour: focus moves in on
+ * open and returns to whatever opened it, Tab stays inside, Escape and a tap
+ * on the backdrop ask to close (and ask "Discard changes?" when a form was
+ * edited), and the page behind does not scroll.
+ */
+const modalStack = [];          // open modals, the last one is on top: { id, opener, snapshot }
+const suspendedModals = {};     // a form hidden on purpose (drawing a boundary) that will come back
+let pendingOpener = null;       // set when one modal hands over to another
+
+const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isShown(el) {
+    return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+}
+
+function modalFocusables(overlay) {
+    return [...overlay.querySelectorAll(FOCUSABLE_SELECTOR)].filter(isShown);
+}
+
+/** A text fingerprint of the form inside a modal, to tell whether anything was typed since it opened. */
+function modalFormSnapshot(overlay) {
+    const form = overlay.querySelector('form');
+    if (!form) return null;
+    let snap = [...form.elements].map(el => (el.id || el.name || el.tagName) + '=' + ((el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value)).join('|');
+    const photo = overlay.querySelector('#form-photo-preview');
+    if (photo) snap += '|photo=' + (photo.style.backgroundImage || '').length;
+    return snap;
+}
+
+function getModalOpener(id) {
+    const entry = modalStack.find(m => m.id === id);
+    return entry ? entry.opener : null;
+}
+
+/**
+ * Opens a modal. options: focusEl (what gets focus), opener (what gets focus
+ * again on close), resume (bring back a form hidden with suspend).
+ */
 function openModal(id, options) {
+    options = options || {};
     const overlay = document.getElementById(id);
-    if (!overlay) return;
+    if (!overlay || modalStack.some(m => m.id === id)) return;
+
+    let entry = options.resume ? suspendedModals[id] : null;
+    delete suspendedModals[id];
+    if (!entry) {
+        entry = { id, opener: options.opener || pendingOpener || document.activeElement, snapshot: modalFormSnapshot(overlay) };
+    }
+    pendingOpener = null;
+
+    modalStack.forEach(m => { const lower = document.getElementById(m.id); if (lower) lower.inert = true; });
+    modalStack.push(entry);
     overlay.classList.add('active');
-    const target = options && options.focusEl;
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
+
+    const card = overlay.querySelector('.modal-card');
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    let target = options.focusEl;
+    if (!target && !coarse) {
+        // On a phone the keyboard would cover the form, so the dialog itself gets focus there.
+        target = overlay.querySelector('form input:not([type="hidden"]):not([disabled]), form select:not([disabled]), form textarea:not([disabled])');
+        if (!isShown(target)) target = null;
+    }
+    target = target || card;
     if (target && typeof target.focus === 'function') target.focus();
 }
 
-function closeModal(id) {
+/**
+ * Closes a modal and gives focus back to what opened it. options.suspend keeps
+ * the form's state so openModal(id, { resume: true }) can bring it back.
+ */
+function closeModal(id, options) {
+    options = options || {};
     const overlay = document.getElementById(id);
-    if (overlay) overlay.classList.remove('active');
+    if (overlay) {
+        overlay.classList.remove('active');
+        overlay.inert = false;
+    }
+    const index = modalStack.findIndex(m => m.id === id);
+    if (index === -1) return;
+    const entry = modalStack.splice(index, 1)[0];
+    if (options.suspend) suspendedModals[id] = entry;
+
+    const top = modalStack[modalStack.length - 1];
+    if (top) {
+        const topOverlay = document.getElementById(top.id);
+        if (topOverlay) topOverlay.inert = false;
+    } else {
+        document.documentElement.classList.remove('modal-open');
+        document.body.classList.remove('modal-open');
+    }
+
+    if (options.suspend || options.restoreFocus === false) return;
+    const opener = entry.opener;
+    if (opener && opener.isConnected && isShown(opener) && typeof opener.focus === 'function') {
+        opener.focus();
+    } else if (top) {
+        const topCard = document.querySelector('#' + top.id + ' .modal-card');
+        if (topCard) topCard.focus();
+    }
+}
+
+/** Closes every open modal (after sign-out or a change of farm). */
+function closeAllModals() {
+    if (confirmResolver) settleConfirm(false);
+    [...modalStack].reverse().forEach(m => closeModal(m.id, { restoreFocus: false }));
+    document.querySelectorAll('.modal-overlay.active').forEach(m => { m.classList.remove('active'); m.inert = false; });
+    Object.keys(suspendedModals).forEach(k => delete suspendedModals[k]);
+    document.documentElement.classList.remove('modal-open');
+    document.body.classList.remove('modal-open');
+}
+
+/** A request to close (Escape, tap outside): asks first when a form has unsaved changes. */
+async function requestCloseModal(id) {
+    if (id === 'confirm-dialog') { settleConfirm(false); return; }
+    const entry = modalStack.find(m => m.id === id);
+    const overlay = document.getElementById(id);
+    if (entry && overlay && entry.snapshot !== null && modalFormSnapshot(overlay) !== entry.snapshot) {
+        const discard = await confirmDialog({
+            title: 'Discard changes?',
+            message: 'You have unsaved changes in this form. If you close it now, they will be lost.',
+            confirmLabel: 'Discard',
+            cancelLabel: 'Keep editing',
+            danger: true
+        });
+        if (!discard) return;
+    }
+    closeModal(id);
+}
+
+let modalKeysBound = false;
+function bindModalKeys() {
+    if (modalKeysBound) return;
+    modalKeysBound = true;
+    document.addEventListener('keydown', (e) => {
+        const top = modalStack[modalStack.length - 1];
+        if (!top) return;
+        const overlay = document.getElementById(top.id);
+        if (!overlay) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            requestCloseModal(top.id);
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        const card = overlay.querySelector('.modal-card');
+        const items = modalFocusables(overlay);
+        if (items.length === 0) { e.preventDefault(); if (card) card.focus(); return; }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (!overlay.contains(active)) {
+            e.preventDefault();
+            first.focus();
+        } else if (e.shiftKey && (active === first || active === card)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
 }
 
 /**
@@ -4027,7 +4184,7 @@ function openPaddockFormModal(paddockId = null) {
         document.getElementById('paddock-category-field').value = 'Grassland';
     }
 
-    document.getElementById('paddock-form-modal').classList.add('active');
+    openModal('paddock-form-modal');
 }
 
 /**
@@ -4162,12 +4319,12 @@ function finishPaddockDrawing() {
     stopPaddockDrawingMode();
     
     // Show paddock form modal again
-    document.getElementById('paddock-form-modal').classList.add('active');
+    openModal('paddock-form-modal', { resume: true });
 }
 
 function cancelPaddockDrawing() {
     stopPaddockDrawingMode();
-    document.getElementById('paddock-form-modal').classList.add('active');
+    openModal('paddock-form-modal', { resume: true });
 }
 
 function stopPaddockDrawingMode() {

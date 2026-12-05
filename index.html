@@ -597,8 +597,8 @@
 
     <!-- ==================== MODAL: CATTLE DETAILS PROFILER ==================== -->
     <div class="modal-overlay" id="cow-details-modal">
-        <div class="modal-card">
-            <button class="modal-close-btn" id="btn-close-details"><i class="fa-solid fa-xmark"></i></button>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-tag-id profile-cow-name" tabindex="-1">
+            <button type="button" class="modal-close-btn" id="btn-close-details" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             <div class="modal-body">
                 
                 <div class="profile-grid">
@@ -729,10 +729,10 @@
 
     <!-- ==================== MODAL: ADD / EDIT CATTLE FORM ==================== -->
     <div class="modal-overlay" id="cow-form-modal">
-        <div class="modal-card" style="max-width: 700px;">
+        <div class="modal-card" style="max-width: 700px;" role="dialog" aria-modal="true" aria-labelledby="form-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.5rem; background-color: var(--bg-sidebar);">
                 <h3 id="form-modal-title"><i class="fa-solid fa-cow"></i> Add Cattle Record</h3>
-                <button class="modal-close-btn" id="btn-close-form" style="top: 1.25rem;"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-form" style="top: 1.25rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             
             <form id="cattle-add-edit-form" class="modal-body" style="background-color: var(--bg-main);">
@@ -895,13 +895,13 @@
 
     <!-- ==================== MODAL: ADD TIMELINE / EVENT RECORD ==================== -->
     <div class="modal-overlay" id="event-form-modal">
-        <div class="modal-card" style="max-width: 450px;">
+        <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="event-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
-                <h3><i class="fa-solid fa-notes-medical"></i> Log Veterinary or Farm Event</h3>
-                <button class="modal-close-btn" id="btn-close-event-form" style="top: 1rem;"><i class="fa-solid fa-xmark"></i></button>
+                <h3 id="event-modal-title"><i class="fa-solid fa-notes-medical"></i> Log Veterinary or Farm Event</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-event-form" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             
-            <form id="timeline-event-form" class="modal-body" style="background-color: var(--bg-main); padding: 1.25rem; gap: 1rem;">
+            <form id="timeline-event-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
                 <input type="hidden" id="event-cow-tag">
                 
                 <div class="form-group">
@@ -930,7 +930,7 @@
                     <input type="text" class="form-control" id="event-performer" placeholder="e.g. Vet name or farm worker">
                 </div>
 
-                <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
+                <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-event-form">Cancel</button>
                     <button type="submit" class="btn btn-gold">Log Event</button>
                 </div>
@@ -940,13 +940,13 @@
 
     <!-- ==================== MODAL: ADD / EDIT TASK ==================== -->
     <div class="modal-overlay" id="task-form-modal">
-        <div class="modal-card" style="max-width: 450px;">
+        <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
                 <h3 id="task-modal-title"><i class="fa-solid fa-list-check"></i> Add Schedule Task</h3>
-                <button class="modal-close-btn" id="btn-close-task-modal" style="top: 1rem;"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-task-modal" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             
-            <form id="task-add-edit-form" class="modal-body" style="background-color: var(--bg-main); padding: 1.25rem; gap: 1rem;">
+            <form id="task-add-edit-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
                 <input type="hidden" id="task-id-field">
                 
                 <div class="form-group">
@@ -988,7 +988,7 @@
                     </select>
                 </div>
 
-                <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
+                <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-task-form">Cancel</button>
                     <button type="submit" class="btn btn-gold">Save Task</button>
                 </div>
@@ -998,13 +998,13 @@
 
     <!-- ==================== MOVE TO ANOTHER PADDOCK ==================== -->
     <div class="modal-overlay" id="movement-form-modal">
-        <div class="modal-card" style="max-width: 400px;">
+        <div class="modal-card" style="max-width: 400px;" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
-                <h3><i class="fa-solid fa-person-walking-arrow-right"></i> Move to another paddock</h3>
-                <button class="modal-close-btn" id="btn-close-movement-form" style="top: 1rem;"><i class="fa-solid fa-xmark"></i></button>
+                <h3 id="movement-modal-title"><i class="fa-solid fa-person-walking-arrow-right"></i> Move to another paddock</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-movement-form" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             
-            <form id="pasture-movement-form" class="modal-body" style="background-color: var(--bg-main); padding: 1.25rem; gap: 1.25rem;">
+            <form id="pasture-movement-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
                 <input type="hidden" id="move-cow-tag">
                 
                 <div>
@@ -1023,7 +1023,7 @@
                     <input type="text" class="form-control" id="move-reason" placeholder="e.g. Seasonal paddock rotation">
                 </div>
 
-                <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
+                <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-movement-form">Cancel</button>
                     <button type="submit" class="btn btn-gold">Confirm Move</button>
                 </div>
@@ -1033,13 +1033,13 @@
 
     <!-- ==================== MODAL: ADD / EDIT PADDOCK FORM ==================== -->
     <div class="modal-overlay" id="paddock-form-modal">
-        <div class="modal-card" style="max-width: 450px;">
+        <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="paddock-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
                 <h3 id="paddock-modal-title"><i class="fa-solid fa-map-location-dot"></i> Add Paddock</h3>
-                <button class="modal-close-btn" id="btn-close-paddock-modal" style="top: 1rem;"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="modal-close-btn" id="btn-close-paddock-modal" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             
-            <form id="paddock-add-edit-form" class="modal-body" style="background-color: var(--bg-main); padding: 1.25rem; gap: 1rem;">
+            <form id="paddock-add-edit-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
                 <input type="hidden" id="paddock-id-field">
                 
                 <div class="form-group">
@@ -1092,7 +1092,7 @@
                     <textarea class="form-control" id="paddock-desc-field" rows="3" placeholder="Water source, fencing, grazing notes..."></textarea>
                 </div>
 
-                <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
+                <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-paddock-form">Cancel</button>
                     <button type="submit" class="btn btn-gold">Save Paddock</button>
                 </div>
@@ -1108,7 +1108,7 @@
 
     <!-- ==================== CONFIRM DIALOG (one dialog for every "are you sure?") ==================== -->
     <div class="modal-overlay modal-confirm" id="confirm-dialog">
-        <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
                 <h3 id="confirm-title">Are you sure?</h3>
             </div>
