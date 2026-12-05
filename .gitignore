@@ -3,3 +3,6 @@ package-lock.json
 *.log
 *.zip
 .env*
+
+# Claude Code working files
+.claude/
