@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch (err) {
         console.error("Critical error starting Cattleitics:", err);
-        alert("Failed to initialize database. Please reload the browser.");
+        showBlockingScreen('fa-triangle-exclamation', 'Cattleitics could not start', 'Something went wrong while starting the app. Please reload the page. If it keeps happening, check your internet connection.');
     }
 });
 
@@ -173,7 +173,7 @@ function showBlockingScreen(icon, title, message) {
     const onboarding = document.getElementById('onboarding-screen');
     if (onboarding) onboarding.style.display = 'none';
     const authScreen = document.getElementById('auth-screen');
-    if (!authScreen) { alert(title + '. ' + message); return; }
+    if (!authScreen) { showToast(title + '. ' + message, 'error'); return; }
     authScreen.style.display = 'flex';
     authScreen.querySelector('.auth-container').innerHTML = `
         <div class="auth-logo">
@@ -213,7 +213,7 @@ async function exitSupportMode() {
         await db.exitSupportMode();
         await afterFarmChange();
     } catch (err) {
-        alert('Could not leave support mode: ' + err.message);
+        showToast('Could not leave support mode: ' + err.message, 'error');
     }
 }
 
@@ -283,7 +283,7 @@ function showPasswordRecoveryForm() {
             if (pw !== again) throw new Error('The two passwords do not match.');
             await db.updatePassword(pw);
             overlay.remove();
-            alert('Your password has been changed.');
+            showToast('Your password has been changed.', 'success');
         } catch (err) {
             message.textContent = err.message || 'Could not change the password.';
             message.style.display = 'block';
@@ -766,7 +766,7 @@ function bindOnboardingHandlers() {
             await finishOnboarding();
         } catch (err) {
             console.error('Could not finish setup:', err);
-            alert('Could not finish setup: ' + (err.message || err));
+            showToast('Could not finish setup: ' + (err.message || err), 'error');
         } finally {
             btn.disabled = false;
         }
@@ -1008,7 +1008,7 @@ async function initFarmSwitcher() {
             // Reset the previous farm's screen state, then reload for the new farm
             await afterFarmChange();
         } catch (err) {
-            alert('Could not switch farm: ' + (err.message || err));
+            showToast('Could not switch farm: ' + (err.message || err), 'error');
             select.value = previousFarmId || select.value;
         }
     };
@@ -1100,13 +1100,18 @@ async function renderAdminPanel() {
  * Admin: access a specific farm.
  */
 async function adminAccessFarm(farmId, farmName) {
-    if (!confirm(`Switch to farm "${farmName}" for support access? This is only for this visit; the next time you sign in you will be back in your own farm.`)) return;
+    const proceed = await confirmDialog({
+        title: 'Open this farm for support?',
+        message: `Switch to farm "${farmName}" for support access? This is only for this visit; the next time you sign in you will be back in your own farm.`,
+        confirmLabel: 'Open farm'
+    });
+    if (!proceed) return;
     try {
         await db.adminAccessFarm(farmId);
         await afterFarmChange();
-        alert(`Now viewing: ${farmName}`);
+        showToast(`Now viewing: ${farmName}`, 'info');
     } catch (err) {
-        alert('Could not open that farm: ' + (err.message || err));
+        showToast('Could not open that farm: ' + (err.message || err), 'error');
     }
 }
 
@@ -1339,7 +1344,7 @@ async function renderTeamMembers() {
  * Remove a member from the farm.
  */
 async function removeFarmMember(userId) {
-    if (!confirm('Remove this member from your farm?')) return;
+    if (!(await confirmDialog({ title: 'Remove member', message: 'Remove this member from your farm?', confirmLabel: 'Remove', danger: true }))) return;
     showTeamStatus(true, '');
     try {
         await db.removeFarmMember(userId);
@@ -2094,7 +2099,7 @@ function renderTasks() {
         // Delete button click
         item.querySelector('.delete-task-btn').addEventListener('click', async (e) => {
             e.stopPropagation();
-            if (confirm(`Delete chore task: "${task.title}"?`)) {
+            if (await confirmDialog({ title: 'Delete task', message: `Delete chore task: "${task.title}"?`, confirmLabel: 'Delete', danger: true })) {
                 const deleted = await runSave(e.currentTarget, async () => {
                     await db.deleteTask(task.id);
                     await loadAppState();
@@ -2173,18 +2178,19 @@ function bindFormHandlers() {
     // 1. Cattle Profile Add/Edit Submit
     cowForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFormError(cowForm);
 
         const tagId = normaliseTag(document.getElementById('form-tag-id').value);
         const originalTag = cowForm.dataset.editingTag;
 
         if (!tagId) {
-            alert('Please enter an ear tag.');
+            showFormError(cowForm, 'Please enter an ear tag.', document.getElementById('form-tag-id'));
             return;
         }
 
         // Validation: Unique tag ID checking (new animals, and renamed ones)
         if ((!originalTag || tagId !== originalTag) && currentCattleList.some(c => c.tagId === tagId)) {
-            alert(`Cattle record with Tag ID "${tagId}" already exists! Please use a unique ear tag.`);
+            showFormError(cowForm, `Cattle record with Tag ID "${tagId}" already exists! Please use a unique ear tag.`, document.getElementById('form-tag-id'));
             return;
         }
 
@@ -2204,8 +2210,7 @@ function bindFormHandlers() {
         if (chosenBreed === 'Other') {
             chosenBreed = document.getElementById('form-breed-other').value.trim();
             if (!chosenBreed) {
-                alert('Please type the breed, or pick one from the list.');
-                document.getElementById('form-breed-other').focus();
+                showFormError(cowForm, 'Please type the breed, or pick one from the list.', document.getElementById('form-breed-other'));
                 return;
             }
         }
@@ -2258,7 +2263,7 @@ function bindFormHandlers() {
         renderPasturesView();
         renderTasks();
 
-        alert(`Cattle "${tagId}" saved successfully.`);
+        showToast(`Cattle "${tagId}" saved successfully.`, 'success');
     });
 
     // 2. Timeline Vet/Health Event logging submit
@@ -2309,6 +2314,7 @@ function bindFormHandlers() {
     // 3. Task schedule creation/edit submit
     taskForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearFormError(taskForm);
 
         const taskId = document.getElementById('task-id-field').value;
         const taskData = {
@@ -2326,7 +2332,7 @@ function bindFormHandlers() {
         } else {
             const targetTag = normaliseTag(taskData.targetCattle);
             if (!currentCattleList.some(c => normaliseTag(c.tagId) === targetTag)) {
-                alert(`There is no animal with the tag "${taskData.targetCattle}". Type an ear tag from your herd, or leave it as "All Active".`);
+                showFormError(taskForm, `There is no animal with the tag "${taskData.targetCattle}". Pick an ear tag from your herd, or leave it as "All Active".`, document.getElementById('task-cattle-field'));
                 return;
             }
             taskData.targetCattle = currentCattleList.find(c => normaliseTag(c.tagId) === targetTag).tagId;
@@ -2410,7 +2416,7 @@ function bindFormHandlers() {
                 previewBox.innerHTML = ''; // Clear icon
             } catch (err) {
                 console.error("Image compression error:", err);
-                alert((err && err.message) ? err.message : "Failed to process image. Try a smaller file.");
+                showToast((err && err.message) ? err.message : "Failed to process image. Try a smaller file.", 'error');
             }
         }
     });
@@ -2454,6 +2460,8 @@ function bindFormHandlers() {
 
     document.getElementById('paddock-add-edit-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const paddockForm = document.getElementById('paddock-add-edit-form');
+        clearFormError(paddockForm);
 
         const idField = document.getElementById('paddock-id-field').value;
         const nameVal = document.getElementById('paddock-name-field').value.trim();
@@ -2469,7 +2477,7 @@ function bindFormHandlers() {
                 coordsParsed = JSON.parse(coordsFieldVal);
             } catch (err) {
                 console.error("Error parsing paddock coordinates:", err);
-                alert('The drawn boundary could not be read, so nothing was saved. Draw the boundary again.');
+                showFormError(paddockForm, 'The drawn boundary could not be read, so nothing was saved. Draw the boundary again.', null);
                 return;
             }
         }
@@ -2477,23 +2485,23 @@ function bindFormHandlers() {
         // Size: stored as a number of hectares ("12.5ha"), so sizes can be compared and added up.
         const sizeNumber = Number(sizeVal.replace(/\s*ha\s*$/i, '').replace(/\s/g, '').replace(',', '.'));
         if (!sizeVal || !Number.isFinite(sizeNumber) || sizeNumber <= 0) {
-            alert('Please enter the paddock size as a number of hectares, for example 12 or 12.5.');
+            showFormError(paddockForm, 'Please enter the paddock size as a number of hectares, for example 12 or 12.5.', document.getElementById('paddock-size-field'));
             return;
         }
         const sizeFormatted = `${sizeNumber}ha`;
 
         if (!nameVal) {
-            alert('Please give the paddock a name.');
+            showFormError(paddockForm, 'Please give the paddock a name.', document.getElementById('paddock-name-field'));
             return;
         }
         // The id never comes from the name (names can be all accents or symbols); only new paddocks get one.
         const newPaddockId = () => (nameVal.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '').slice(0, 24) || 'paddock') + '-' + newId().slice(0, 8);
         if (idField && !currentPaddockList.some(p => p.id === idField)) {
-            alert('This paddock no longer exists (someone may have deleted it), so nothing was saved.');
+            showFormError(paddockForm, 'This paddock no longer exists (someone may have deleted it), so nothing was saved.', null);
             return;
         }
         if (currentPaddockList.some(p => p.id !== idField && String(p.name || '').trim().toLowerCase() === nameVal.toLowerCase())) {
-            alert(`A paddock called "${nameVal}" already exists. Please choose a different name.`);
+            showFormError(paddockForm, `A paddock called "${nameVal}" already exists. Please choose a different name.`, document.getElementById('paddock-name-field'));
             return;
         }
 
@@ -2524,7 +2532,7 @@ function bindFormHandlers() {
         const newlyCreatedCell = document.querySelector(`#map-pasture-grid .paddock-cell[data-id="${CSS.escape(paddockData.id)}"]`);
         if (newlyCreatedCell) newlyCreatedCell.click();
 
-        alert(`Paddock "${nameVal}" saved successfully.`);
+        showToast(`Paddock "${nameVal}" saved successfully.`, 'success');
     });
 }
 
@@ -2606,7 +2614,8 @@ function bindModals() {
     overlays.forEach(overlay => {
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) {
-                overlay.classList.remove('active');
+                if (overlay.id === 'confirm-dialog') settleConfirm(false);
+                else overlay.classList.remove('active');
             }
         });
     });
@@ -2687,7 +2696,7 @@ function bindModals() {
             if (linkedTasks.length > 0) {
                 warning += `\n\n${linkedTasks.length} task${linkedTasks.length > 1 ? 's are' : ' is'} set for this animal and will be changed to "All Active".`;
             }
-            if (confirm(`Permanently delete cattle record: "${tag}" from your herd register?${warning}`)) {
+            if (await confirmDialog({ title: `Delete ${tag}?`, message: `Permanently delete cattle record: "${tag}" from your herd register?${warning}`, confirmLabel: 'Delete', danger: true })) {
                 const deleted = await runSave(btn, async () => {
                     await db.deleteCow(tag);
                     await db.replaceTagReferences(tag, '', 'All Active');
@@ -2751,13 +2760,13 @@ function bindModals() {
         // Safeguard: Check if any active cattle are grazing here!
         const activeCattle = currentCattleList.filter(c => c.status === 'Active' && c.pasture === paddockId);
         if (activeCattle.length > 0) {
-            alert(`BLOCKED: There are currently ${activeCattle.length} cattle grazing in this paddock! You must transfer/rotate them to another paddock before deleting this paddock.`);
+            showToast(`This paddock cannot be deleted yet: ${activeCattle.length} cattle are grazing in it. Move them to another paddock first.`, 'error');
             return;
         }
         // Sold and deceased animals keep a pasture reference too; do not orphan them.
         const otherCattle = currentCattleList.filter(c => c.pasture === paddockId);
         if (otherCattle.length > 0) {
-            alert(`BLOCKED: ${otherCattle.length} sold or deceased animal${otherCattle.length > 1 ? 's' : ''} (${otherCattle.slice(0, 5).map(c => c.tagId).join(', ')}${otherCattle.length > 5 ? ', ...' : ''}) still ${otherCattle.length > 1 ? 'have' : 'has'} this paddock on record. Edit ${otherCattle.length > 1 ? 'them' : 'it'} and pick another paddock before deleting this one.`);
+            showToast(`This paddock cannot be deleted yet: ${otherCattle.length} sold or deceased animal${otherCattle.length > 1 ? 's' : ''} (${otherCattle.slice(0, 5).map(c => c.tagId).join(', ')}${otherCattle.length > 5 ? ', ...' : ''}) still ${otherCattle.length > 1 ? 'have' : 'has'} this paddock on record. Edit ${otherCattle.length > 1 ? 'them' : 'it'} and pick another paddock before deleting this one.`, 'error');
             return;
         }
 
@@ -2767,7 +2776,7 @@ function bindModals() {
             selectedPaddockId = null;
             return;
         }
-        if (confirm(`Are you absolutely sure you want to permanently delete the paddock: "${paddock.name}"? This cannot be undone.`)) {
+        if (await confirmDialog({ title: `Delete ${paddock.name}?`, message: `Are you absolutely sure you want to permanently delete the paddock: "${paddock.name}"? This cannot be undone.`, confirmLabel: 'Delete paddock', danger: true })) {
             const deleted = await runSave(e.currentTarget, async () => {
                 await db.deletePaddock(paddockId);
                 await loadAppState();
@@ -2781,7 +2790,7 @@ function bindModals() {
             // Refresh views
             renderDashboard();
             renderPasturesView();
-            alert("Paddock deleted successfully.");
+            showToast("Paddock deleted successfully.", 'success');
         }
     });
 
@@ -2798,7 +2807,7 @@ function bindModals() {
         if (db.mode === 'server') {
             shutdownBtn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                if (confirm("Are you sure you want to save all data and shutdown the Cattleitics server? This browser tab will be closed automatically.")) {
+                if (await confirmDialog({ title: 'Shut down the server?', message: 'Are you sure you want to save all data and shutdown the Cattleitics server? This browser tab will be closed automatically.', confirmLabel: 'Shut down', danger: true })) {
                     try {
                         const response = await fetch('/api/shutdown', { method: 'POST' });
                         if (response.ok) {
@@ -2815,11 +2824,11 @@ function bindModals() {
                                 window.close();
                             }, 3000);
                         } else {
-                            alert("Failed to send shutdown command to server.");
+                            showToast("Failed to send shutdown command to server.", 'error');
                         }
                     } catch (err) {
                         console.error("Shutdown failed:", err);
-                        alert("Failed to communicate with server. It may have already been shut down.");
+                        showToast("Failed to communicate with server. It may have already been shut down.", 'error');
                     }
                 }
             });
@@ -3247,9 +3256,9 @@ function bindDataOperations() {
                 }
                 await db.saveSetting('farm_name', farmName);
                 await loadAppState();
-                alert(`Farm name changed successfully to: ${farmName}`);
+                showToast(`Farm name changed successfully to: ${farmName}`, 'success');
             } catch (err) {
-                alert('Error saving farm name: ' + err.message);
+                showToast('Error saving farm name: ' + err.message, 'error');
             }
         }
     });
@@ -3258,26 +3267,25 @@ function bindDataOperations() {
     document.getElementById('btn-clear-db').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         if (db.mode === 'supabase' && (!db.isFarmAdmin() || db.supportMode)) {
-            alert('Only a farm owner or admin can wipe the herd.');
+            showToast('Only a farm owner or admin can wipe the herd.', 'error');
             return;
         }
         const farmName = (document.querySelector('.logo-text span').textContent || '').trim();
         const count = currentCattleList.length;
         if (count === 0) {
-            alert('There are no animals to delete.');
+            showToast('There are no animals to delete.', 'info');
             return;
         }
-        if (confirm('Download a backup of your herd before wiping it?\n\nPress OK to download a backup now (recommended). You can still cancel the wipe afterwards.')) {
-            await exportHerdToJSON();
-        }
-        const typed = prompt(
-            `This permanently deletes all ${count} animals and their history in "${farmName}". Tasks, paddocks and settings are kept. It cannot be undone.\n\nType the farm name exactly to continue:`
-        );
-        if (typed === null) return;
-        if (typed.trim() !== farmName) {
-            alert('The name did not match. Nothing was deleted.');
-            return;
-        }
+        const confirmed = await confirmDialog({
+            title: 'Delete all herd data?',
+            message: `This permanently deletes all ${count} animals and their history in "${farmName}". Tasks, paddocks and settings are kept. It cannot be undone. Download a backup first.`,
+            confirmLabel: 'Delete all animals',
+            danger: true,
+            requireText: farmName,
+            extraLabel: 'Download backup first',
+            onExtra: () => exportHerdToJSON()
+        });
+        if (!confirmed) return;
         const done = await runSave(btn, async () => {
             await db.clearAllCattle();
             await loadAppState();
@@ -3285,17 +3293,17 @@ function bindDataOperations() {
             renderCattleHerd();
             renderPasturesView();
         }, 'Could not wipe the herd');
-        if (done) alert('All animals and their history were deleted.');
+        if (done) showToast('All animals and their history were deleted.', 'success');
     });
 
     // 6. Reload Mock data (demo and offline use only, never in cloud mode)
     document.getElementById('btn-reload-mocks').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         if (db.mode === 'supabase') {
-            alert('Demo data is not available for cloud farms.');
+            showToast('Demo data is not available for cloud farms.', 'info');
             return;
         }
-        if (!confirm("WARNING: This DELETES all your current cattle, history, tasks and paddocks, and replaces them with demo data. This cannot be undone. Export a backup first. Proceed?")) return;
+        if (!(await confirmDialog({ title: 'Replace everything with demo data?', message: 'This DELETES all your current cattle, history, tasks and paddocks, and replaces them with demo data. This cannot be undone. Export a backup first.', confirmLabel: 'Replace with demo data', danger: true }))) return;
 
         await runSave(btn, async () => {
             // Keep a copy so a failure part-way can be put back.
@@ -3330,7 +3338,7 @@ function bindDataOperations() {
             renderCattleHerd();
             renderPasturesView();
             renderTasks();
-            alert("Demo data loaded successfully (" + MOCK_CATTLE.length + " cattle records).");
+            showToast("Demo data loaded successfully (" + MOCK_CATTLE.length + " cattle records).", 'success');
         }, 'Could not load demo data');
     });
 
@@ -3368,7 +3376,7 @@ function applyEmergencyCard() {
  */
 function exportHerdToCSV() {
     if (currentCattleList.length === 0) {
-        alert("No cattle records found to export!");
+        showToast("No cattle records found to export.", 'info');
         return;
     }
 
@@ -3423,7 +3431,7 @@ const BACKUP_SCHEMA_VERSION = 2;
 
 async function exportHerdToJSON() {
     if (currentCattleList.length === 0 && currentPaddockList.length === 0 && currentTaskList.length === 0) {
-        alert("No records found to export!");
+        showToast("No records found to export.", 'info');
         return;
     }
 
@@ -3495,13 +3503,13 @@ function importDataFile(file) {
                 parsed = JSON.parse(event.target.result);
             } catch (err) {
                 console.error("JSON Import Error:", err);
-                alert("Failed to read this file. Ensure it is a valid Cattleitics backup (.json).");
+                showToast("Failed to read this file. Ensure it is a valid Cattleitics backup (.json).", 'error');
                 return;
             }
             // Check the whole file before anything is written.
             const problem = validateBackupFile(parsed);
             if (problem) {
-                alert("This file is not a usable backup: " + problem + "\n\nNothing was changed.");
+                showToast("This file is not a usable backup: " + problem + "\n\nNothing was changed.", 'error');
                 return;
             }
 
@@ -3520,13 +3528,18 @@ function importDataFile(file) {
 
             const preview = `This backup has ${parsed.cattle.length} animals (${newAnimals} new, ${parsed.cattle.length - newAnimals} already here and will be updated), `
                 + `${backupPaddocks.length} paddocks (${newPaddocks.length} new) and ${(parsed.tasks || []).length} tasks (${newTasks.length} new).\n\n`
-                + 'Nothing is deleted. Animals not in the file are left as they are.\n\nRestore it?';
-            if (!confirm(preview)) return;
+                + 'Nothing is deleted. Animals not in the file are left as they are.';
+            if (!(await confirmDialog({ title: 'Restore this backup?', message: preview, confirmLabel: 'Restore' }))) return;
 
             const currentName = (document.querySelector('.logo-text span').textContent || '').trim();
             let renameFarm = false;
             if (parsed.farmName && String(parsed.farmName).trim() && String(parsed.farmName).trim() !== currentName) {
-                renameFarm = confirm(`The backup is from a farm called "${parsed.farmName}". Your farm is called "${currentName}".\n\nPress OK to also rename your farm to "${parsed.farmName}", or Cancel to keep "${currentName}".`);
+                renameFarm = await confirmDialog({
+                    title: 'Rename your farm?',
+                    message: `The backup is from a farm called "${parsed.farmName}". Your farm is called "${currentName}".`,
+                    confirmLabel: `Rename to "${parsed.farmName}"`,
+                    cancelLabel: `Keep "${currentName}"`
+                });
             }
 
             let result = null;
@@ -3556,7 +3569,7 @@ function importDataFile(file) {
             }, 'Could not restore this backup');
 
             if (done) {
-                alert(`Restored: ${result.added} animals added, ${result.updated} updated, ${newPaddocks.length} paddocks added, ${newTasks.length} tasks added. Cattle that were not in the file were left as they are.`);
+                showToast(`Restored: ${result.added} animals added, ${result.updated} updated, ${newPaddocks.length} paddocks added, ${newTasks.length} tasks added. Cattle that were not in the file were left as they are.`, 'success');
             }
         };
         reader.readAsText(file);
@@ -3568,7 +3581,7 @@ function importDataFile(file) {
                 outcome = await importCsvText(String(event.target.result || ''));
             } catch (err) {
                 console.error("CSV Import Error:", err);
-                alert(`The spreadsheet could not be saved: ${(err && err.message) || err}`);
+                showToast(`The spreadsheet could not be saved: ${(err && err.message) || err}`, 'error');
                 try { await loadAppState(); } catch (e2) { /* keep what we have */ }
                 return;
             }
@@ -3579,14 +3592,14 @@ function importDataFile(file) {
                 renderDashboard();
                 renderCattleHerd();
                 renderPasturesView();
-                alert(`Imported from CSV: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` + (problems ? '\n\n' + problems : ''));
+                showToast(`Imported from CSV: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` + (problems ? '\n\n' + problems : ''), 'success');
             } else {
-                alert('No animals were imported.\n\n' + problems);
+                showToast('No animals were imported.\n\n' + problems, 'error');
             }
         };
         reader.readAsText(file);
     } else {
-        alert('Please choose a .csv or .json file.');
+        showToast('Please choose a .csv or .json file.', 'error');
     }
 }
 
@@ -3670,6 +3683,169 @@ function formatAgeString(dobString) {
 }
 
 /**
+ * ==================== MESSAGES AND DIALOGS (no alert, confirm or prompt) ====================
+ */
+
+/**
+ * Shows a short message. "success" and "info" announce politely and go away after
+ * about four seconds; "error" stays until dismissed and is announced at once.
+ * Returns a function that removes the message.
+ */
+function showToast(message, type) {
+    type = type || 'success';
+    const isError = type === 'error';
+    const region = document.getElementById(isError ? 'toast-alert' : 'toast-status');
+    const text = String(message === null || message === undefined ? '' : message);
+    if (!region) { console.warn(text); return function () {}; }
+
+    // The same message twice in a row is shown once.
+    const existing = [...region.querySelectorAll('.toast-message')].find(el => el.textContent === text);
+    if (existing) return function () {};
+
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-' + type;
+    const body = document.createElement('span');
+    body.className = 'toast-message';
+    body.textContent = text;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast-close';
+    close.setAttribute('aria-label', 'Dismiss message');
+    close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    toast.appendChild(body);
+    toast.appendChild(close);
+    region.appendChild(toast);
+    while (region.children.length > 4) region.removeChild(region.firstChild);
+
+    let timer = null;
+    const dismiss = function () {
+        if (timer) clearTimeout(timer);
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+    };
+    close.addEventListener('click', dismiss);
+    if (!isError) timer = setTimeout(dismiss, Math.min(10000, 4000 + Math.max(0, text.length - 80) * 40));
+    return dismiss;
+}
+
+/** Removes the inline messages from a form (or any container) and the invalid marks on its fields. */
+function clearFormError(form) {
+    if (!form) return;
+    form.querySelectorAll('.field-error').forEach(el => el.remove());
+    form.querySelectorAll('[aria-invalid="true"]').forEach(el => {
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+    });
+}
+
+/**
+ * Shows a validation message next to the field (or at the top of the form when
+ * no field is given), marks the field invalid and moves focus to it.
+ */
+function showFormError(form, message, field) {
+    if (!form) { showToast(message, 'error'); return; }
+    clearFormError(form);
+    const box = document.createElement('div');
+    box.className = 'field-error';
+    box.setAttribute('role', 'alert');
+    box.id = (form.id || 'form') + '-error';
+    box.textContent = message;
+    if (field && field.parentNode) {
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', box.id);
+        field.parentNode.insertBefore(box, field.nextSibling);
+        const clear = () => { clearFormError(form); field.removeEventListener('input', clear); field.removeEventListener('change', clear); };
+        field.addEventListener('input', clear);
+        field.addEventListener('change', clear);
+        if (typeof field.focus === 'function') field.focus();
+    } else {
+        form.insertBefore(box, form.firstChild);
+    }
+    if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ block: 'nearest' });
+}
+
+let confirmResolver = null;
+let confirmDialogBound = false;
+
+/**
+ * One styled "are you sure?" dialog for the whole app.
+ *   const ok = await confirmDialog({ title, message, confirmLabel, cancelLabel, danger, requireText, extraLabel, onExtra });
+ * Resolves true on confirm and false on Cancel, Escape or a tap outside.
+ * requireText: the confirm button stays disabled until that exact text is typed.
+ * extraLabel/onExtra: an optional third button that runs onExtra and leaves the dialog open.
+ */
+function confirmDialog(options) {
+    const o = options || {};
+    bindConfirmDialog();
+    if (confirmResolver) settleConfirm(false);
+
+    document.getElementById('confirm-title').textContent = o.title || 'Are you sure?';
+    document.getElementById('confirm-message').textContent = o.message || '';
+    const ok = document.getElementById('confirm-ok');
+    const cancel = document.getElementById('confirm-cancel');
+    const extra = document.getElementById('confirm-extra');
+    const group = document.getElementById('confirm-require-group');
+    const input = document.getElementById('confirm-require-input');
+
+    ok.textContent = o.confirmLabel || 'OK';
+    ok.className = 'btn ' + (o.danger ? 'btn-danger' : 'btn-gold');
+    cancel.textContent = o.cancelLabel || 'Cancel';
+    extra.hidden = !o.extraLabel;
+    extra.textContent = o.extraLabel || '';
+    extra.onclick = o.onExtra ? async () => {
+        extra.disabled = true;
+        try { await o.onExtra(); } finally { extra.disabled = false; }
+    } : null;
+
+    const required = o.requireText ? String(o.requireText).trim() : '';
+    group.hidden = !required;
+    input.value = '';
+    document.getElementById('confirm-require-label').textContent = required ? `Type "${required}" to confirm` : '';
+    ok.disabled = !!required;
+    input.oninput = () => { ok.disabled = input.value.trim() !== required; };
+
+    return new Promise(resolve => {
+        confirmResolver = resolve;
+        openModal('confirm-dialog', { focusEl: required ? input : (o.danger ? cancel : ok) });
+    });
+}
+
+function settleConfirm(result) {
+    const resolve = confirmResolver;
+    confirmResolver = null;
+    closeModal('confirm-dialog');
+    if (resolve) resolve(result);
+}
+
+function bindConfirmDialog() {
+    if (confirmDialogBound) return;
+    confirmDialogBound = true;
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+        if (!document.getElementById('confirm-ok').disabled) settleConfirm(true);
+    });
+    document.getElementById('confirm-cancel').addEventListener('click', () => settleConfirm(false));
+    document.getElementById('confirm-require-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (!document.getElementById('confirm-ok').disabled) settleConfirm(true);
+        }
+    });
+}
+
+/** Opens a modal (the shared helper is finished in the accessibility step). */
+function openModal(id, options) {
+    const overlay = document.getElementById(id);
+    if (!overlay) return;
+    overlay.classList.add('active');
+    const target = options && options.focusEl;
+    if (target && typeof target.focus === 'function') target.focus();
+}
+
+function closeModal(id) {
+    const overlay = document.getElementById(id);
+    if (overlay) overlay.classList.remove('active');
+}
+
+/**
  * Escapes text before it is placed into HTML, so names and notes typed by a
  * user can never run as code in someone else's browser.
  */
@@ -3736,7 +3912,7 @@ async function runSave(el, action, errorLabel = 'Could not save') {
         return true;
     } catch (err) {
         console.error(errorLabel, err);
-        alert(`${errorLabel}: ${(err && err.message) ? err.message : err}`);
+        showToast(`${errorLabel}: ${(err && err.message) ? err.message : err}`, 'error');
         // Show what is really stored, in case part of the action did go through.
         try { await loadAppState(); } catch (e) { /* offline: keep what we have */ }
         return false;
@@ -3971,7 +4147,7 @@ function clearPaddockDrawing() {
 
 function finishPaddockDrawing() {
     if (currentDrawingCoords.length < 3) {
-        alert("A paddock boundary must have at least 3 points! Please click on the map to define the field nodes.");
+        showToast("A paddock boundary must have at least 3 points. Tap the map to place the corners of the field.", 'error');
         return;
     }
 

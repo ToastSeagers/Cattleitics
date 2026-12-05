@@ -2604,3 +2604,117 @@ textarea.form-control {
         flex-wrap: wrap;
     }
 }
+
+
+/* ==================== TOASTS, CONFIRM DIALOG, INLINE ERRORS (UX-02) ==================== */
+.toast-container {
+    position: fixed;
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 5000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+.toast-region {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-end;
+    width: 100%;
+}
+
+.toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 440px;
+    padding: 0.75rem 0.5rem 0.75rem 1rem;
+    background: var(--bg-sidebar);
+    color: var(--text-main);
+    border: 1px solid var(--card-border);
+    border-left: 4px solid var(--success);
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--shadow);
+    font-size: 0.95rem;
+    line-height: 1.45;
+    animation: toastIn 0.25s ease-out;
+}
+
+.toast-info { border-left-color: var(--info); }
+.toast-error { border-left-color: var(--danger); }
+
+.toast-message {
+    flex: 1;
+    min-width: 0;
+    padding-top: 0.6rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.toast-close {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    margin-top: -0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.toast-close:hover { color: var(--text-main); background: rgba(255,255,255,0.08); }
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* The confirm dialog sits above every other modal */
+.modal-overlay.modal-confirm { z-index: 3500; }
+.modal-confirm .modal-card { max-width: 460px; }
+
+.confirm-body {
+    padding: 1.25rem;
+    gap: 1rem;
+    background-color: var(--bg-main);
+}
+
+.confirm-message {
+    color: var(--text-main);
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.confirm-footer {
+    flex-wrap: wrap;
+    padding: 1rem 0 0 0;
+    background: none;
+}
+
+/* Inline validation messages */
+.field-error {
+    margin-top: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--danger);
+    background: rgba(217, 4, 41, 0.12);
+    color: var(--danger-text);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.form-control[aria-invalid="true"] {
+    border-color: var(--danger);
+}

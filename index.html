@@ -1100,6 +1100,33 @@
         </div>
     </div>
 
+    <!-- ==================== TOASTS (messages that do not need a click) ==================== -->
+    <div class="toast-container" id="toast-container">
+        <div id="toast-status" class="toast-region" role="status" aria-live="polite"></div>
+        <div id="toast-alert" class="toast-region" role="alert"></div>
+    </div>
+
+    <!-- ==================== CONFIRM DIALOG (one dialog for every "are you sure?") ==================== -->
+    <div class="modal-overlay modal-confirm" id="confirm-dialog">
+        <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="confirm-title">Are you sure?</h3>
+            </div>
+            <div class="modal-body confirm-body">
+                <p id="confirm-message" class="confirm-message"></p>
+                <div class="form-group" id="confirm-require-group" hidden>
+                    <label for="confirm-require-input" id="confirm-require-label">Type to confirm</label>
+                    <input type="text" class="form-control" id="confirm-require-input" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="form-footer confirm-footer">
+                    <button type="button" class="btn btn-secondary" id="confirm-extra" hidden></button>
+                    <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+                    <button type="button" class="btn btn-gold" id="confirm-ok">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Small form helpers (no data logic): show/hide password, camera button, "not in the future" dates -->
     <script>
     (function () {
