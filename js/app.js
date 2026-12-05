@@ -451,7 +451,8 @@ function bindOnboardingHandlers() {
                 return;
             }
 
-            await db.bulkSaveCattle(cattleList);
+            if (!Array.isArray(cattleList)) cattleList = cattleList.cattle || [];
+            await importCattle(cattleList);
             statusEl.style.color = 'var(--success)';
             statusEl.innerHTML = `<i class="fa-solid fa-check-circle"></i> Successfully imported ${cattleList.length} cattle records!`;
         } catch (err) {
@@ -560,7 +561,7 @@ async function initFarmSwitcher() {
 
     switcher.style.display = 'block';
     select.innerHTML = farms.map(f => 
-        `<option value="${f.id}" ${f.id === db.farmId ? 'selected' : ''}>${f.name} (${f.role})</option>`
+        `<option value="${esc(f.id)}" ${esc(f.id === db.farmId ? 'selected' : '')}>${esc(f.name)} (${esc(f.role)})</option>`
     ).join('');
 
     select.addEventListener('change', async () => {
@@ -603,10 +604,10 @@ async function renderAdminPanel() {
                     return `
                         <div class="admin-item">
                             <div class="admin-item-info">
-                                <strong>${f.name || 'Unnamed Farm'}</strong>
+                                <strong>${esc(f.name || 'Unnamed Farm')}</strong>
                                 <span>${memberCount} member${memberCount !== 1 ? 's' : ''}</span>
                             </div>
-                            <button class="btn btn-secondary btn-sm" onclick="adminAccessFarm('${f.id}', '${(f.name || '').replace(/'/g, '')}')">
+                            <button class="btn btn-secondary btn-sm" data-farm-id="${esc(f.id)}" data-farm-name="${esc(f.name || '')}" onclick="adminAccessFarm(this.dataset.farmId, this.dataset.farmName)">
                                 <i class="fa-solid fa-right-to-bracket"></i> Access
                             </button>
                         </div>
@@ -614,7 +615,7 @@ async function renderAdminPanel() {
                 }).join('');
             }
         } catch (err) {
-            farmsContainer.innerHTML = `<p style="color: var(--danger);">${err.message}</p>`;
+            farmsContainer.innerHTML = `<p style="color: var(--danger);">${esc(err.message)}</p>`;
         }
     }
 
@@ -628,7 +629,7 @@ async function renderAdminPanel() {
             } else {
                 usersContainer.innerHTML = users.map(u => {
                     const farmsList = u.memberships.map(m => 
-                        `<span style="display: inline-block; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; margin: 0.15rem;">${m.farm_name} <em style="color: var(--text-muted);">(${m.role})</em></span>`
+                        `<span style="display: inline-block; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; margin: 0.15rem;">${esc(m.farm_name)} <em style="color: var(--text-muted);">(${esc(m.role)})</em></span>`
                     ).join(' ') || '<em style="color: var(--text-muted); font-size: 0.8rem;">No farm assigned</em>';
                     const createdDate = u.created_at ? new Date(u.created_at).toLocaleDateString() : 'Unknown';
 
@@ -636,13 +637,13 @@ async function renderAdminPanel() {
                         <div class="admin-item" style="flex-direction: column; align-items: stretch; cursor: pointer;" onclick="this.querySelector('.admin-detail').style.display = this.querySelector('.admin-detail').style.display === 'none' ? 'block' : 'none'">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <div class="admin-item-info">
-                                    <strong>${u.owner_name || 'No name set'}</strong>
-                                    <span>${u.global_role || 'user'} · Joined ${createdDate}</span>
+                                    <strong>${esc(u.owner_name || 'No name set')}</strong>
+                                    <span>${esc(u.global_role || 'user')} · Joined ${esc(createdDate)}</span>
                                 </div>
                                 <i class="fa-solid fa-chevron-down" style="color: var(--text-muted); font-size: 0.75rem;"></i>
                             </div>
                             <div class="admin-detail" style="display: none; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
-                                <p style="margin-bottom: 0.3rem;"><strong style="color: var(--text-muted);">User ID:</strong> <code style="font-size: 0.75rem;">${u.id}</code></p>
+                                <p style="margin-bottom: 0.3rem;"><strong style="color: var(--text-muted);">User ID:</strong> <code style="font-size: 0.75rem;">${esc(u.id)}</code></p>
                                 <p style="margin-bottom: 0.3rem;"><strong style="color: var(--text-muted);">Email:</strong> (see Auth panel in Supabase)</p>
                                 <p style="margin-bottom: 0.5rem;"><strong style="color: var(--text-muted);">Farms:</strong></p>
                                 <div>${farmsList}</div>
@@ -652,7 +653,7 @@ async function renderAdminPanel() {
                 }).join('');
             }
         } catch (err) {
-            usersContainer.innerHTML = `<p style="color: var(--danger);">${err.message}</p>`;
+            usersContainer.innerHTML = `<p style="color: var(--danger);">${esc(err.message)}</p>`;
         }
     }
 }
@@ -820,20 +821,20 @@ async function renderTeamMembers() {
             const displayName = m.profiles?.farm_name || m.profiles?.owner_name || m.user_id.substring(0, 8) + '...';
             const roleColor = m.role === 'owner' ? 'var(--gold)' : m.role === 'admin' ? 'var(--info)' : 'var(--text-muted)';
             const removeBtn = (!isCurrentUser && db.isFarmAdmin()) 
-                ? `<button class="btn btn-sm" style="color: var(--danger); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="removeFarmMember('${m.user_id}')"><i class="fa-solid fa-xmark"></i></button>`
+                ? `<button class="btn btn-sm" style="color: var(--danger); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="removeFarmMember('${esc(m.user_id)}')"><i class="fa-solid fa-xmark"></i></button>`
                 : '';
             return `
                 <div class="admin-item" style="padding: 0.5rem 0; border-bottom: 1px dashed var(--border-color);">
                     <div class="admin-item-info">
-                        <strong>${displayName}${isCurrentUser ? ' (you)' : ''}</strong>
-                        <span style="color: ${roleColor}; font-size: 0.8rem; text-transform: capitalize;">${m.role}</span>
+                        <strong>${esc(displayName)}${esc(isCurrentUser ? ' (you)' : '')}</strong>
+                        <span style="color: ${esc(roleColor)}; font-size: 0.8rem; text-transform: capitalize;">${esc(m.role)}</span>
                     </div>
                     ${removeBtn}
                 </div>
             `;
         }).join('');
     } catch (err) {
-        container.innerHTML = `<p style="color: var(--danger); font-size: 0.85rem;">${err.message}</p>`;
+        container.innerHTML = `<p style="color: var(--danger); font-size: 0.85rem;">${esc(err.message)}</p>`;
     }
 }
 
@@ -998,7 +999,7 @@ function renderDashboard() {
         if (count > 0) {
             thumbsHTML = '<div class="paddock-thumbs-scroll">';
             paddockCows.slice(0, 5).forEach(cow => {
-                thumbsHTML += `<img src="${cow.image || 'assets/images/nguni_cow.png'}" class="paddock-mini-thumb" title="${cow.tagId} - ${cow.name || 'Unnamed'}" onclick="event.stopPropagation(); openCattleDetailsModal('${cow.tagId}');">`;
+                thumbsHTML += `<img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);">`;
             });
             if (count > 5) {
                 thumbsHTML += `<span style="font-size: 0.6rem; color: var(--text-muted); align-self: center; margin-left: 0.15rem;">+${count - 5}</span>`;
@@ -1009,8 +1010,8 @@ function renderDashboard() {
         cell.innerHTML = `
             <div class="paddock-icon"><i class="fa-solid ${getPaddockIcon(paddock.category)}"></i></div>
             <div>
-                <div class="paddock-name">${paddock.name}</div>
-                <div class="paddock-type">${paddock.type} • ${paddock.size}</div>
+                <div class="paddock-name">${esc(paddock.name)}</div>
+                <div class="paddock-type">${esc(paddock.type)} • ${esc(paddock.size)}</div>
                 ${thumbsHTML}
             </div>
             <div class="paddock-count">${count} <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted);">head</span></div>
@@ -1045,10 +1046,10 @@ function renderDashboard() {
             item.className = `task-item ${task.status.toLowerCase()}`;
             item.innerHTML = `
                 <div class="task-content">
-                    <div class="task-title">${task.title}</div>
-                    <div class="task-meta"><i class="fa-regular fa-calendar-days"></i> Due: ${task.dueDate} • Target: ${task.targetCattle}</div>
+                    <div class="task-title">${esc(task.title)}</div>
+                    <div class="task-meta"><i class="fa-regular fa-calendar-days"></i> Due: ${esc(task.dueDate)} • Target: ${esc(task.targetCattle)}</div>
                 </div>
-                <div class="task-checkbox" data-id="${task.id}"></div>
+                <div class="task-checkbox" data-id="${esc(task.id)}"></div>
             `;
 
             // Complete Task Checkmark Handler
@@ -1082,10 +1083,10 @@ function renderMiniPaddockDrawer(paddock) {
             const pill = document.createElement('div');
             pill.className = 'pasture-cow-pill';
             pill.innerHTML = `
-                <img src="${cow.image || 'assets/images/nguni_cow.png'}" class="pasture-cow-thumb" alt="">
+                <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="pasture-cow-thumb" alt="">
                 <div class="pasture-cow-info">
-                    <span class="pasture-cow-tag">${cow.tagId}</span>
-                    <span class="pasture-cow-name">${cow.name || 'Unnamed'}</span>
+                    <span class="pasture-cow-tag">${esc(cow.tagId)}</span>
+                    <span class="pasture-cow-name">${esc(cow.name || 'Unnamed')}</span>
                 </div>
             `;
             pill.addEventListener('click', () => openCattleDetailsModal(cow.tagId));
@@ -1114,7 +1115,7 @@ async function toggleTaskComplete(taskId) {
                     date: new Date().toISOString().split('T')[0],
                     type: 'Health',
                     description: `Completed task: ${task.title}. ${task.description || ''}`,
-                    performer: 'Toast Seagers'
+                    performer: currentPerformer()
                 };
                 cow.history.push(event);
                 await db.saveCow(cow);
@@ -1187,19 +1188,19 @@ function renderCattleHerd() {
         card.className = 'cow-card';
         card.innerHTML = `
             <div class="cow-image-wrapper">
-                <img src="${cow.image || 'assets/images/nguni_cow.png'}" class="cow-image" alt="${cow.name}">
-                <div class="cow-tag-badge">${cow.tagId}</div>
-                <div class="cow-status-badge cow-status-${cow.status.toLowerCase()}">${cow.status}</div>
+                <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="cow-image" alt="${esc(cow.name)}">
+                <div class="cow-tag-badge">${esc(cow.tagId)}</div>
+                <div class="cow-status-badge cow-status-${esc(cow.status.toLowerCase())}">${esc(cow.status)}</div>
             </div>
             <div class="cow-card-content">
                 <div class="cow-card-header">
                     <div>
-                        <div class="cow-name">${cow.name || 'Unnamed'}</div>
-                        <div class="cow-breed">${cow.breed}</div>
+                        <div class="cow-name">${esc(cow.name || 'Unnamed')}</div>
+                        <div class="cow-breed">${esc(cow.breed)}</div>
                     </div>
                     <div class="cow-indicators">
                         ${cow.pregnant ? '<div class="indicator-badge pregnant" title="Pregnant Cow"><i class="fa-solid fa-baby-carriage"></i></div>' : ''}
-                        <div class="indicator-badge" title="${cow.gender}">
+                        <div class="indicator-badge" title="${esc(cow.gender)}">
                             <i class="fa-solid ${cow.gender === 'Bull' ? 'fa-mars' : cow.gender === 'Cow' || cow.gender === 'Heifer' ? 'fa-venus' : 'fa-genderless'}"></i>
                         </div>
                     </div>
@@ -1208,11 +1209,11 @@ function renderCattleHerd() {
                 <div class="cow-details-row">
                     <div class="detail-item">
                         <span class="detail-label">Location</span>
-                        <span class="detail-val">${getPaddockName(cow.pasture)}</span>
+                        <span class="detail-val">${esc(getPaddockName(cow.pasture))}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">Age</span>
-                        <span class="detail-val">${formatAgeString(cow.dob)}</span>
+                        <span class="detail-val">${esc(formatAgeString(cow.dob))}</span>
                     </div>
                 </div>
             </div>
@@ -1298,24 +1299,24 @@ async function renderPasturesView() {
             const count = paddockCattle.length;
 
             // Permanent text tooltips showing pasture names
-            polygon.bindTooltip(`<strong>${paddock.name}</strong>`, {
+            polygon.bindTooltip(`<strong>${esc(paddock.name)}</strong>`, {
                 permanent: true,
                 direction: 'center',
                 className: 'leaflet-tooltip'
             });
 
             // Interactive popup telemetries list
-            let popupHTML = `<h4>${paddock.name} Telemetries</h4>`;
-            popupHTML += `<p style="margin: 0.2rem 0;"><strong>Veld Class:</strong> ${paddock.type}</p>`;
-            popupHTML += `<p style="margin: 0.2rem 0;"><strong>Hectares:</strong> ${paddock.size}</p>`;
+            let popupHTML = `<h4>${esc(paddock.name)} Telemetries</h4>`;
+            popupHTML += `<p style="margin: 0.2rem 0;"><strong>Veld Class:</strong> ${esc(paddock.type)}</p>`;
+            popupHTML += `<p style="margin: 0.2rem 0;"><strong>Hectares:</strong> ${esc(paddock.size)}</p>`;
             popupHTML += `<p style="margin: 0.2rem 0;"><strong>Headcount:</strong> ${count} active stock</p>`;
             if (count > 0) {
                 popupHTML += `<div style="border-top: 1px dashed var(--border-color); padding-top: 0.5rem; margin-top: 0.5rem; max-height: 120px; overflow-y: auto;">`;
                 paddockCattle.forEach(cow => {
                     popupHTML += `
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; cursor: pointer;" onclick="openCattleDetailsModal('${cow.tagId}')">
-                            <img src="${cow.image || 'assets/images/nguni_cow.png'}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;" alt=""/>
-                            <strong style="color: var(--gold);">${cow.tagId}</strong> - ${cow.name || 'Unnamed'}
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; cursor: pointer;" data-tag="${esc(cow.tagId)}" onclick="openCattleDetailsModal(this.dataset.tag)">
+                            <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;" alt=""/>
+                            <strong style="color: var(--gold);">${esc(cow.tagId)}</strong> - ${esc(cow.name || 'Unnamed')}
                         </div>
                     `;
                 });
@@ -1367,7 +1368,7 @@ async function renderPasturesView() {
                 thumbsHTML = '<div class="paddock-thumbs-scroll">';
                 paddockCows = paddockCattle;
                 paddockCows.slice(0, 5).forEach(cow => {
-                    thumbsHTML += `<img src="${cow.image || 'assets/images/nguni_cow.png'}" class="paddock-mini-thumb" title="${cow.tagId} - ${cow.name || 'Unnamed'}" onclick="event.stopPropagation(); openCattleDetailsModal('${cow.tagId}');">`;
+                    thumbsHTML += `<img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);">`;
                 });
                 if (count > 5) {
                     thumbsHTML += `<span style="font-size: 0.6rem; color: var(--text-muted); align-self: center; margin-left: 0.15rem;">+${count - 5}</span>`;
@@ -1384,8 +1385,8 @@ async function renderPasturesView() {
             cell.innerHTML = `
                 <div class="paddock-icon"><i class="fa-solid ${getPaddockIcon(paddock.category)}"></i></div>
                 <div>
-                    <div class="paddock-name">${paddock.name}</div>
-                    <div class="paddock-type">${paddock.type} • ${paddock.size}</div>
+                    <div class="paddock-name">${esc(paddock.name)}</div>
+                    <div class="paddock-type">${esc(paddock.type)} • ${esc(paddock.size)}</div>
                     <div style="margin-bottom: 0.25rem;">${coordStatusHTML}</div>
                     ${thumbsHTML}
                 </div>
@@ -1446,10 +1447,10 @@ function renderPaddockDetailsPanel(paddock, paddockCattle) {
             const pill = document.createElement('div');
             pill.className = 'pasture-cow-pill';
             pill.innerHTML = `
-                <img src="${cow.image || 'assets/images/nguni_cow.png'}" class="pasture-cow-thumb" alt="">
+                <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="pasture-cow-thumb" alt="">
                 <div class="pasture-cow-info">
-                    <span class="pasture-cow-tag">${cow.tagId}</span>
-                    <span class="pasture-cow-name">${cow.name || 'Unnamed'}</span>
+                    <span class="pasture-cow-tag">${esc(cow.tagId)}</span>
+                    <span class="pasture-cow-name">${esc(cow.name || 'Unnamed')}</span>
                 </div>
             `;
             pill.addEventListener('click', () => openCattleDetailsModal(cow.tagId));
@@ -1488,19 +1489,19 @@ function renderTasks() {
         item.className = `task-item ${task.status.toLowerCase()}`;
         item.innerHTML = `
             <div style="display: flex; gap: 1rem; align-items: center; width: 100%;">
-                <div class="task-checkbox ${task.status === 'Completed' ? 'checked' : ''}" data-id="${task.id}"></div>
+                <div class="task-checkbox ${esc(task.status === 'Completed' ? 'checked' : '')}" data-id="${esc(task.id)}"></div>
                 <div class="task-content" style="flex-grow: 1;">
-                    <div class="task-title" style="font-size: 1.1rem;">${task.title}</div>
+                    <div class="task-title" style="font-size: 1.1rem;">${esc(task.title)}</div>
                     <div class="task-meta" style="margin-top: 0.15rem;">
-                        <span style="color: var(--gold); font-weight: 600;">Category:</span> ${task.category} &nbsp;•&nbsp; 
-                        <span style="color: var(--gold); font-weight: 600;">Due:</span> ${task.dueDate} &nbsp;•&nbsp; 
-                        <span style="color: var(--gold); font-weight: 600;">Target:</span> ${task.targetCattle}
+                        <span style="color: var(--gold); font-weight: 600;">Category:</span> ${esc(task.category)} &nbsp;•&nbsp; 
+                        <span style="color: var(--gold); font-weight: 600;">Due:</span> ${esc(task.dueDate)} &nbsp;•&nbsp; 
+                        <span style="color: var(--gold); font-weight: 600;">Target:</span> ${esc(task.targetCattle)}
                     </div>
-                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.3;">${task.description || ''}</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.3;">${esc(task.description || '')}</p>
                 </div>
                 <div style="display: flex; gap: 0.5rem;">
-                    <button class="btn btn-secondary btn-sm edit-task-btn" data-id="${task.id}" style="padding: 0.4rem 0.6rem;"><i class="fa-solid fa-pen"></i></button>
-                    <button class="btn btn-secondary btn-sm delete-task-btn" data-id="${task.id}" style="padding: 0.4rem 0.6rem; color: var(--danger); border-color: rgba(217, 4, 41, 0.2);"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn btn-secondary btn-sm edit-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem;"><i class="fa-solid fa-pen"></i></button>
+                    <button class="btn btn-secondary btn-sm delete-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem; color: var(--danger); border-color: rgba(217, 4, 41, 0.2);"><i class="fa-solid fa-trash"></i></button>
                 </div>
             </div>
         `;
@@ -1566,8 +1567,8 @@ function populateFormSelectors() {
     paddockSelect.innerHTML = '';
     movePastureSelect.innerHTML = '';
     currentPaddockList.forEach(p => {
-        paddockSelect.innerHTML += `<option value="${p.id}">${p.name}</option>`;
-        movePastureSelect.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+        paddockSelect.innerHTML += `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
+        movePastureSelect.innerHTML += `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
     });
 
     damSelect.innerHTML = '<option value="">Unknown / None</option>';
@@ -1576,9 +1577,9 @@ function populateFormSelectors() {
     // Filter dams (female Cows/Heifers) and sires (male Bulls)
     currentCattleList.forEach(c => {
         if (c.gender === 'Cow' || c.gender === 'Heifer') {
-            damSelect.innerHTML += `<option value="${c.tagId}">${c.tagId} - ${c.name || 'Unnamed'}</option>`;
+            damSelect.innerHTML += `<option value="${esc(c.tagId)}">${esc(c.tagId)} - ${esc(c.name || 'Unnamed')}</option>`;
         } else if (c.gender === 'Bull') {
-            sireSelect.innerHTML += `<option value="${c.tagId}">${c.tagId} - ${c.name || 'Unnamed'}</option>`;
+            sireSelect.innerHTML += `<option value="${esc(c.tagId)}">${esc(c.tagId)} - ${esc(c.name || 'Unnamed')}</option>`;
         }
     });
 }
@@ -1674,7 +1675,7 @@ function bindFormHandlers() {
                 date: document.getElementById('event-date').value,
                 type: document.getElementById('event-type').value,
                 description: document.getElementById('event-desc').value.trim(),
-                performer: document.getElementById('event-performer').value.trim() || 'Toast Seagers'
+                performer: document.getElementById('event-performer').value.trim() || currentPerformer()
             };
 
             cow.history.push(event);
@@ -1714,7 +1715,7 @@ function bindFormHandlers() {
         };
 
         if (taskId) {
-            taskData.id = Number(taskId);
+            taskData.id = /^\d+$/.test(taskId) ? Number(taskId) : taskId;
         }
 
         await db.saveTask(taskData);
@@ -1746,7 +1747,7 @@ function bindFormHandlers() {
                 date: new Date().toISOString().split('T')[0],
                 type: 'Move',
                 description: `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,
-                performer: 'Toast Seagers'
+                performer: currentPerformer()
             });
 
             await db.saveCow(cow);
@@ -2210,8 +2211,8 @@ function openCattleDetailsModal(tagId) {
                 </span>
             </p>
             ${cow.pregnant ? `
-                <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Calving Due Date:</strong> <span>${cow.expectedCalvingDate || 'Not specified'}</span></p>
-                <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Insemination:</strong> <span>${cow.inseminationMethod || 'Bull-run'}</span></p>
+                <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Calving Due Date:</strong> <span>${esc(cow.expectedCalvingDate || 'Not specified')}</span></p>
+                <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Insemination:</strong> <span>${esc(cow.inseminationMethod || 'Bull-run')}</span></p>
             ` : ''}
         `;
     } else {
@@ -2244,11 +2245,11 @@ function openCattleDetailsModal(tagId) {
             node.className = `timeline-event event-${event.type.toLowerCase()}`;
             node.innerHTML = `
                 <div class="timeline-meta">
-                    <strong>${event.date}</strong> &nbsp;•&nbsp; 
-                    <span style="color: var(--gold); text-transform: uppercase; font-size: 0.7rem;">${event.type}</span>
+                    <strong>${esc(event.date)}</strong> &nbsp;•&nbsp; 
+                    <span style="color: var(--gold); text-transform: uppercase; font-size: 0.7rem;">${esc(event.type)}</span>
                 </div>
-                <div class="timeline-desc">${event.description}</div>
-                <div class="timeline-perf">Recorded by: ${event.performer}</div>
+                <div class="timeline-desc">${esc(event.description)}</div>
+                <div class="timeline-perf">Recorded by: ${esc(event.performer)}</div>
             `;
             timeline.appendChild(node);
         });
@@ -2280,8 +2281,8 @@ function renderPedigreeTree(cow) {
             <div class="pedigree-node" id="pedigree-node-dam">
                 <span class="pedigree-role">Dam (Mother)</span>
                 ${damObj ? `
-                    <div class="pedigree-tag">${damObj.tagId}</div>
-                    <div class="pedigree-name">${damObj.name || 'Unnamed'}</div>
+                    <div class="pedigree-tag">${esc(damObj.tagId)}</div>
+                    <div class="pedigree-name">${esc(damObj.name || 'Unnamed')}</div>
                 ` : '<div class="pedigree-name" style="color: var(--text-muted);">Not linked</div>'}
             </div>
 
@@ -2289,8 +2290,8 @@ function renderPedigreeTree(cow) {
             <div class="pedigree-node" id="pedigree-node-sire">
                 <span class="pedigree-role">Sire (Father)</span>
                 ${sireObj ? `
-                    <div class="pedigree-tag">${sireObj.tagId}</div>
-                    <div class="pedigree-name">${sireObj.name || 'Unnamed'}</div>
+                    <div class="pedigree-tag">${esc(sireObj.tagId)}</div>
+                    <div class="pedigree-name">${esc(sireObj.name || 'Unnamed')}</div>
                 ` : '<div class="pedigree-name" style="color: var(--text-muted);">Not linked</div>'}
             </div>
         </div>
@@ -2298,8 +2299,8 @@ function renderPedigreeTree(cow) {
         <!-- Focus Node -->
         <div class="pedigree-node active-focus">
             <span class="pedigree-role">Active Focus</span>
-            <div class="pedigree-tag">${cow.tagId}</div>
-            <div class="pedigree-name">${cow.name || 'Unnamed'}</div>
+            <div class="pedigree-tag">${esc(cow.tagId)}</div>
+            <div class="pedigree-name">${esc(cow.name || 'Unnamed')}</div>
         </div>
 
         <!-- Offsprings Row -->
@@ -2327,9 +2328,9 @@ function renderPedigreeTree(cow) {
             const node = document.createElement('div');
             node.className = 'pedigree-node';
             node.innerHTML = `
-                <span class="pedigree-role">${off.gender}</span>
-                <div class="pedigree-tag">${off.tagId}</div>
-                <div class="pedigree-name">${off.name || 'Unnamed'}</div>
+                <span class="pedigree-role">${esc(off.gender)}</span>
+                <div class="pedigree-tag">${esc(off.tagId)}</div>
+                <div class="pedigree-name">${esc(off.name || 'Unnamed')}</div>
             `;
             node.addEventListener('click', () => openCattleDetailsModal(off.tagId));
             offspringContainer.appendChild(node);
@@ -2362,7 +2363,7 @@ function openCattleFormModal(tagId = null) {
         const cow = currentCattleList.find(c => c.tagId === tagId);
         if (!cow) return;
 
-        title.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Cattle Record: ${tagId}`;
+        title.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Cattle Record: ${esc(tagId)}`;
         form.dataset.editingTag = tagId;
         tagInput.value = cow.tagId;
 
@@ -2431,7 +2432,7 @@ function openEventLoggerModal(tagId) {
     document.getElementById('timeline-event-form').reset();
     document.getElementById('event-cow-tag').value = tagId;
     document.getElementById('event-date').value = new Date().toISOString().split('T')[0];
-    document.getElementById('event-performer').value = 'Toast Seagers';
+    document.getElementById('event-performer').value = currentPerformer();
 
     document.getElementById('event-form-modal').classList.add('active');
 }
@@ -2548,7 +2549,7 @@ function bindDataOperations() {
 
     // 6. Reload Mock data
     document.getElementById('btn-reload-mocks').addEventListener('click', async () => {
-        if (confirm("This will load demo cattle data into your account. Proceed?")) {
+        if (confirm("WARNING: This DELETES all your current cattle, history and tasks, and replaces them with demo data. This cannot be undone. Export a backup first. Proceed?")) {
             await db.clearAllCattle();
             // Clear tasks to re-initialize them
             const tasks = await db.getAllTasks();
@@ -2666,7 +2667,7 @@ function importDataFile(file) {
             try {
                 const parsed = JSON.parse(event.target.result);
                 if (parsed.cattle && Array.isArray(parsed.cattle)) {
-                    await db.bulkSaveCattle(parsed.cattle);
+                    const result = await importCattle(parsed.cattle);
                     if (parsed.tasks && Array.isArray(parsed.tasks)) {
                         for (const t of parsed.tasks) {
                             // Ensure task gets written
@@ -2683,7 +2684,7 @@ function importDataFile(file) {
                     renderPasturesView();
                     renderTasks();
 
-                    alert(`Imported successfully: ${parsed.cattle.length} cattle profiles loaded.`);
+                    alert(`Imported successfully: ${result.added} cattle added, ${result.updated} updated. Cattle that were not in the file were left as they are.`);
                 } else {
                     alert("Invalid JSON layout. Missing cattle array.");
                 }
@@ -2736,20 +2737,20 @@ function importDataFile(file) {
                         buyer: cols[17] || null,
                         image: null, // Photos cannot import from flat CSV
                         history: [
-                            { id: Date.now() + i, date: new Date().toISOString().split('T')[0], type: 'Financial', description: 'Profile imported via CSV spreadsheet.', performer: 'Toast Seagers' }
+                            { id: Date.now() + i, date: new Date().toISOString().split('T')[0], type: 'Financial', description: CSV_IMPORT_NOTE, performer: currentPerformer() }
                         ]
                     });
                 }
 
                 if (parsedCattle.length > 0) {
-                    await db.bulkSaveCattle(parsedCattle);
+                    const result = await importCattle(parsedCattle);
                     await loadAppState();
                     
                     renderDashboard();
                     renderCattleHerd();
                     renderPasturesView();
                     
-                    alert(`Imported ${parsedCattle.length} cattle from CSV successfully! Photos have been reset to default profiles.`);
+                    alert(`Imported from CSV: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.`);
                 } else {
                     alert("No valid cattle rows found in CSV.");
                 }
@@ -2815,6 +2816,47 @@ function formatAgeString(dobString) {
     }
 }
 
+/**
+ * Escapes text before it is placed into HTML, so names and notes typed by a
+ * user can never run as code in someone else's browser.
+ */
+function esc(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/** Name recorded against history entries made by the signed-in person. */
+function currentPerformer() {
+    return db.userName || (db.user && db.user.email) || 'Farm staff';
+}
+
+const CSV_IMPORT_NOTE = 'Profile imported via CSV spreadsheet.';
+
+/**
+ * Saves imported cattle without destroying anything: animals are matched by
+ * tag, existing photos and history are kept, and animals that are not in the
+ * file are left untouched.
+ */
+async function importCattle(incoming) {
+    const existing = new Map((await db.getAllCattle()).map(c => [c.tagId, c]));
+    const key = h => [h.date || '', h.type || '', h.description || ''].join('|');
+    const merged = incoming.filter(cow => cow && cow.tagId).map(cow => {
+        const old = existing.get(cow.tagId);
+        if (!old) return { ...cow, history: cow.history || [] };
+        const oldHistory = old.history || [];
+        const seen = new Set(oldHistory.map(key));
+        const extra = (cow.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seen.has(key(h)));
+        return { ...old, ...cow, image: cow.image || old.image || '', history: [...oldHistory, ...extra] };
+    });
+    await db.bulkSaveCattle(merged);
+    return { added: merged.filter(c => !existing.has(c.tagId)).length, updated: merged.filter(c => existing.has(c.tagId)).length };
+}
+
 function escapeCSV(val) {
     if (val === null || val === undefined) return '';
     let stringVal = String(val);
@@ -2864,7 +2906,7 @@ function openPaddockFormModal(paddockId = null) {
         // EDIT MODE
         const paddock = currentPaddockList.find(p => p.id === paddockId);
         if (paddock) {
-            title.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Edit Pasture: ${paddock.name}`;
+            title.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Edit Pasture: ${esc(paddock.name)}`;
             idField.value = paddock.id;
             document.getElementById('paddock-name-field').value = paddock.name;
             document.getElementById('paddock-size-field').value = paddock.size;
@@ -2909,7 +2951,7 @@ function startPaddockDrawingMode(paddockId, existingCoords) {
     banner.innerHTML = `
         <span>
             <i class="fa-solid fa-draw-polygon" style="color: var(--gold); margin-right: 0.5rem;"></i> 
-            Drawing <strong>${document.getElementById('paddock-name-field').value || 'New Pasture'}</strong> boundary
+            Drawing <strong>${esc(document.getElementById('paddock-name-field').value || 'New Pasture')}</strong> boundary
             <span id="map-drawing-size-status" style="margin-left: 0.5rem; color: var(--gold); font-weight: bold;"></span>
         </span>
         <div class="map-drawing-actions">
