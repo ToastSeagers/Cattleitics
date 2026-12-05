@@ -150,13 +150,22 @@ h1, h2, h3, h4, h5, h6 {
 
 .nav-links {
     list-style: none;
+    margin: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
     flex-grow: 1;
 }
 
-.nav-item a {
+.nav-item a, .nav-item .nav-link {
+    width: 100%;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -168,11 +177,24 @@ h1, h2, h3, h4, h5, h6 {
     transition: var(--transition);
 }
 
-.nav-item a i {
+.nav-item a i, .nav-item .nav-link i {
     font-size: 1.1rem;
 }
 
-.nav-item.active a, .nav-item a:hover {
+/* Short labels and the "More" button are phone-only */
+.nav-label-short,
+.nav-more-item {
+    display: none;
+}
+
+.nav-item .nav-link:focus-visible,
+.nav-more-toggle:focus-visible + .nav-more-label {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+}
+
+.nav-item.active a, .nav-item a:hover,
+.nav-item.active .nav-link, .nav-item .nav-link:hover {
     color: var(--text-main);
     background-color: var(--card-bg);
     border-left: 3px solid var(--gold);
@@ -1383,36 +1405,169 @@ textarea.form-control {
     margin-bottom: 0.5rem;
 }
 
-/* Responsive sidebars for tablets and phones */
+/* Phones and small tablets: sidebar becomes a bottom tab bar (UX-01) */
 @media (max-width: 768px) {
     .sidebar {
-        width: 60px;
-        padding: 1.5rem 0.5rem;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        height: auto;
+        max-height: 100vh;
+        max-height: 100dvh;
+        overflow-y: auto;
+        padding: 0 0 env(safe-area-inset-bottom, 0);
+        border-right: none;
+        border-top: 1px solid var(--border-color);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
     }
-    
-    .logo-text, .nav-item span, .sidebar-footer {
+
+    .logo-container,
+    .sidebar-footer {
         display: none;
     }
-    
-    .logo-container {
+
+    .farm-switcher {
+        display: none !important;
+    }
+
+    /* Sheet is open: show the farm switcher too, but only if the app turned it on */
+    .sidebar:has(#nav-more-toggle:checked) .farm-switcher:not([style*="display: none"]) {
+        display: block !important;
+        padding-top: 0.75rem !important;
+    }
+
+    .nav-links {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0;
+        flex-grow: 0;
+    }
+
+    /* Bottom row: Dashboard, Herd, Map, Tasks, More */
+    .nav-links > .nav-item:not(.nav-secondary):not(.signout-item),
+    .nav-more-item {
+        flex: 1 1 20%;
+        min-width: 0;
+        position: relative;
+    }
+
+    .nav-item a, .nav-item .nav-link {
+        flex-direction: column;
         justify-content: center;
-        padding-bottom: 1rem;
-        margin-bottom: 1.5rem;
+        align-items: center;
+        gap: 0.2rem;
+        min-height: 56px;
+        padding: 0.4rem 0.25rem;
+        border-radius: 0;
+        font-size: 0.75rem;
+        line-height: 1.1;
+        text-align: center;
     }
-    
-    .logo-icon {
-        width: 36px;
-        height: 36px;
+
+    .nav-item a i, .nav-item .nav-link i {
+        font-size: 1.25rem;
     }
-    
-    .nav-item a {
+
+    .nav-label-long {
+        display: none;
+    }
+
+    .nav-label-short {
+        display: inline;
+    }
+
+    .nav-item.active a, .nav-item a:hover,
+    .nav-item.active .nav-link, .nav-item .nav-link:hover {
+        border-left: none;
+        border-top: 3px solid var(--gold);
+        color: var(--gold);
+        background-color: var(--card-bg);
+    }
+
+    /* "More" button: the checkbox covers the whole cell so it is tappable and keyboard-reachable */
+    .nav-more-item {
+        display: block;
+    }
+
+    .nav-more-toggle {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 2;
+    }
+
+    .nav-more-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
-        padding: 0.75rem;
+        gap: 0.2rem;
+        min-height: 56px;
+        padding: 0.4rem 0.25rem;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.1;
     }
-    
+
+    .nav-more-label i {
+        font-size: 1.25rem;
+    }
+
+    .nav-more-toggle:checked + .nav-more-label {
+        color: var(--gold);
+        background-color: var(--card-bg);
+        border-top: 3px solid var(--gold);
+    }
+
+    /* Rows above the bottom bar, only while More is open */
+    .nav-links > .nav-secondary,
+    .nav-links > .signout-item {
+        display: none;
+        order: -1;
+        flex: 1 1 100%;
+        margin: 0 !important;
+        border-top: none !important;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar:has(#nav-more-toggle:checked) .nav-links > .nav-secondary:not([style*="display: none"]):not([hidden]),
+    .sidebar:has(#nav-more-toggle:checked) .nav-links > .signout-item {
+        display: block;
+    }
+
+    .nav-secondary .nav-link,
+    .signout-item a {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 1rem;
+        min-height: 48px;
+        padding: 0.75rem 1.25rem;
+        font-size: 1rem;
+        text-align: left;
+    }
+
+    .nav-secondary.active .nav-link,
+    .nav-secondary .nav-link:hover {
+        border-top: none;
+        border-left: 3px solid var(--gold);
+    }
+
+    .nav-secondary.shutdown-item .nav-link,
+    .nav-secondary.shutdown-item .nav-link i {
+        color: var(--danger-text);
+    }
+
     .main-content {
-        margin-left: 60px;
-        padding: 1.5rem;
+        margin-left: 0;
+        padding: 1.5rem 1rem;
+        padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 1.5rem);
     }
 }
 
@@ -2157,4 +2312,42 @@ textarea.form-control {
 
 [hidden] {
     display: none !important;
+}
+
+/* Sidebar wrapper and shutdown row (desktop) */
+.main-nav {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-item.shutdown-item {
+    margin-top: 2rem;
+    border-top: 1px dashed rgba(217, 4, 41, 0.25);
+}
+
+.nav-item.shutdown-item .nav-link,
+.nav-item.shutdown-item .nav-link i,
+.nav-item.shutdown-item .nav-link span {
+    color: var(--danger-text);
+}
+
+@media (max-width: 768px) {
+    .main-nav {
+        flex-grow: 0;
+    }
+}
+
+/* ==================== REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .btn:hover, .stat-card:hover, .cow-card:hover, .paddock-cell:hover {
+        transform: none;
+    }
 }

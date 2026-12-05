@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Cattleitics - Cattle & Herd Management</title>
     <!-- Custom Typography & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -192,31 +192,38 @@
                 </select>
             </div>
             
-            <nav class="nav-links">
-                <li class="nav-item active" data-target="dashboard-view">
-                    <a href="#"><i class="fa-solid fa-gauge"></i> <span>Dashboard</span></a>
-                </li>
-                <li class="nav-item" data-target="cattle-view">
-                    <a href="#"><i class="fa-solid fa-cow"></i> <span>Cattle Herd</span></a>
-                </li>
-                <li class="nav-item" data-target="pastures-view">
-                    <a href="#"><i class="fa-solid fa-map-location-dot"></i> <span>Paddock Map</span></a>
-                </li>
-                <li class="nav-item" data-target="tasks-view">
-                    <a href="#"><i class="fa-solid fa-calendar-check"></i> <span>Task Board</span></a>
-                </li>
-                <li class="nav-item" data-target="settings-view">
-                    <a href="#"><i class="fa-solid fa-gears"></i> <span>Data Settings</span></a>
-                </li>
-                <li class="nav-item" data-target="readme-view">
-                    <a href="#"><i class="fa-solid fa-book-open"></i> <span>App Guide</span></a>
-                </li>
-                <li class="nav-item" data-target="admin-view" id="nav-admin-panel" style="display: none;">
-                    <a href="#"><i class="fa-solid fa-shield-halved"></i> <span>Admin Panel</span></a>
-                </li>
-                <li class="nav-item shutdown-item" id="btn-shutdown-server" style="margin-top: 2rem; border-top: 1px dashed rgba(217, 4, 41, 0.25);">
-                    <a href="#" style="color: var(--danger-text);"><i class="fa-solid fa-power-off" style="color: var(--danger-text);"></i> <span style="color: var(--danger-text); font-weight: 600;">Shutdown Server</span></a>
-                </li>
+            <nav class="main-nav" aria-label="Main">
+                <ul class="nav-links">
+                    <li class="nav-item active" data-target="dashboard-view">
+                        <button type="button" class="nav-link" aria-current="page"><i class="fa-solid fa-gauge" aria-hidden="true"></i> <span>Dashboard</span></button>
+                    </li>
+                    <li class="nav-item" data-target="cattle-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-cow" aria-hidden="true"></i> <span class="nav-label-long">Cattle Herd</span><span class="nav-label-short">Herd</span></button>
+                    </li>
+                    <li class="nav-item" data-target="pastures-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> <span class="nav-label-long">Paddock Map</span><span class="nav-label-short">Map</span></button>
+                    </li>
+                    <li class="nav-item" data-target="tasks-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span class="nav-label-long">Task Board</span><span class="nav-label-short">Tasks</span></button>
+                    </li>
+                    <!-- Phones only: the "More" button opens the rows marked nav-secondary (no script needed) -->
+                    <li class="nav-more-item">
+                        <input type="checkbox" id="nav-more-toggle" class="nav-more-toggle" aria-label="More: settings, guide and sign out">
+                        <span class="nav-more-label" aria-hidden="true"><i class="fa-solid fa-ellipsis"></i><span>More</span></span>
+                    </li>
+                    <li class="nav-item nav-secondary" data-target="settings-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-gears" aria-hidden="true"></i> <span>Data Settings</span></button>
+                    </li>
+                    <li class="nav-item nav-secondary" data-target="readme-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-book-open" aria-hidden="true"></i> <span>App Guide</span></button>
+                    </li>
+                    <li class="nav-item nav-secondary" data-target="admin-view" id="nav-admin-panel" style="display: none;">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Admin Panel</span></button>
+                    </li>
+                    <li class="nav-item nav-secondary shutdown-item" id="btn-shutdown-server" hidden>
+                        <button type="button" class="nav-link"><i class="fa-solid fa-power-off" aria-hidden="true"></i> <span>Shutdown Server</span></button>
+                    </li>
+                </ul>
             </nav>
 
             <div class="sidebar-footer">
