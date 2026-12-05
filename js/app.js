@@ -695,38 +695,40 @@ function initOnboardingMap() {
         maxZoom: 18
     }).addTo(onboardingMap);
 
-    // Click to place marker
-    onboardingMap.on('click', (e) => {
-        onboardingCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
+    // Tap to place marker
+    onboardingMap.on('click', (e) => placeOnboardingMarker(e.latlng));
+}
 
-        if (onboardingMarker) {
-            onboardingMarker.setLatLng(e.latlng);
-        } else {
-            onboardingMarker = L.marker(e.latlng, { draggable: true }).addTo(onboardingMap);
-            onboardingMarker.on('dragend', (ev) => {
-                const pos = ev.target.getLatLng();
-                onboardingCoords = { lat: pos.lat, lng: pos.lng };
-                document.getElementById('onboarding-coords').textContent = `📍 ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
-            });
-        }
-
-        document.getElementById('onboarding-coords').textContent = `📍 ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
-    });
+/** Puts (or moves) the farm pin and remembers where it is. */
+function placeOnboardingMarker(latlng) {
+    onboardingCoords = { lat: latlng.lat, lng: latlng.lng };
+    if (onboardingMarker) {
+        onboardingMarker.setLatLng(latlng);
+    } else {
+        onboardingMarker = L.marker(latlng, { draggable: true }).addTo(onboardingMap);
+        onboardingMarker.on('dragend', (ev) => {
+            const pos = ev.target.getLatLng();
+            onboardingCoords = { lat: pos.lat, lng: pos.lng };
+            document.getElementById('onboarding-coords').textContent = `Pin at ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
+        });
+    }
+    document.getElementById('onboarding-coords').textContent = `Pin at ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`;
 }
 
 /**
  * Hides onboarding and launches the main app.
  */
-async function finishOnboarding() {
+async function finishOnboarding(options) {
+    const skip = !!(options && options.skip);
     // Save farm name
     const farmNameInput = document.getElementById('onboarding-farm-name');
-    const farmName = farmNameInput ? farmNameInput.value.trim() : '';
+    const farmName = (!skip && farmNameInput) ? farmNameInput.value.trim() : '';
     if (farmName) {
         try { await db.saveSetting('farm_name', farmName); } catch (e) { console.warn(e); }
     }
 
     // Save farm location coordinates
-    if (onboardingCoords) {
+    if (onboardingCoords && !skip) {
         try { await db.saveSetting('farm_location', onboardingCoords); } catch (e) { console.warn(e); }
     }
 
@@ -785,6 +787,24 @@ function bindOnboardingHandlers() {
         document.body.removeChild(link);
     });
 
+    // Use the phone's location for the farm pin
+    document.getElementById('btn-onboarding-locate').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (btn.disabled) return;
+        if (!onboardingMap) initOnboardingMap();
+        btn.disabled = true;
+        showToast('Your browser will ask to share your location. It is only used to place your farm pin on this map.', 'info');
+        try {
+            const here = await getCurrentLocation();
+            placeOnboardingMarker(L.latLng(here.lat, here.lng));
+            onboardingMap.setView([here.lat, here.lng], 15);
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
     // Upload CSV file
     const uploadBox = document.getElementById('onboarding-upload-box');
     const fileInput = document.getElementById('onboarding-import-file');
@@ -798,7 +818,8 @@ function bindOnboardingHandlers() {
 
         statusEl.style.display = 'block';
         statusEl.style.color = 'var(--text-muted)';
-        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing file...';
+        statusEl.style.whiteSpace = 'pre-line';
+        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processing file...';
 
         try {
             const text = await file.text();
@@ -837,6 +858,21 @@ function bindOnboardingHandlers() {
             statusEl.textContent = 'Could not import this file: ' + (err.message || 'unknown problem.');
         } finally {
             e.target.value = ''; // so choosing the same file again works
+        }
+    });
+
+    // Skip everything and go to the app
+    document.getElementById('btn-onboarding-skip').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (btn.disabled) return;
+        const restore = setBusy([btn]);
+        try {
+            await finishOnboarding({ skip: true });
+        } catch (err) {
+            console.error('Could not skip setup:', err);
+            showToast('Could not skip setup: ' + (err.message || err), 'error');
+        } finally {
+            restore();
         }
     });
 
@@ -1375,7 +1411,7 @@ async function renderTeamMembers() {
     try {
         const members = await db.getFarmMembers();
         if (members.length === 0) {
-            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">No other members yet. Invite someone below.</p>';
+            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">You are the only member so far. To share this farm, invite someone below. They need a Cattleitics account first.</p>';
             return;
         }
 
@@ -1618,9 +1654,34 @@ function renderDashboard() {
     document.getElementById('stat-pregnancy-count').textContent = activePregnancies;
     document.getElementById('stat-tasks-count').textContent = urgentTasks;
 
+    // A brand-new farm gets one clear next step instead of rows of zeros
+    const emptyBox = document.getElementById('dashboard-empty');
+    if (emptyBox) {
+        emptyBox.innerHTML = '';
+        const noAnimals = currentCattleList.length === 0;
+        emptyBox.hidden = !noAnimals;
+        if (noAnimals) {
+            emptyBox.appendChild(buildEmptyState({
+                icon: 'fa-cow',
+                title: 'Welcome. Your herd is empty.',
+                text: 'Start by adding your first animal, or import a spreadsheet of your herd. Paddocks and tasks come after that.',
+                actions: emptyHerdActions()
+            }));
+        }
+    }
+
     // 3. Render Pasture load grid
     const pastureGrid = document.getElementById('dashboard-pasture-grid');
     pastureGrid.innerHTML = '';
+    if (currentPaddockList.length === 0) {
+        pastureGrid.appendChild(buildEmptyState({
+            icon: 'fa-map-location-dot',
+            title: 'No paddocks yet',
+            text: 'Add your paddocks to see which animals are grazing where.',
+            small: true,
+            actions: [{ label: 'Add a paddock', icon: 'fa-plus', secondary: true, onClick: () => { showView('pastures-view'); openPaddockFormModal(); } }]
+        }));
+    }
 
     currentPaddockList.forEach(paddock => {
         // Count active cattle in this paddock
@@ -1682,7 +1743,15 @@ function renderDashboard() {
         .slice(0, 4);
 
     if (activeTasks.length === 0) {
-        taskContainer.innerHTML = `<div class="pasture-desc" style="text-align: center; padding: 2rem;">No pending farm chores or vaccinations.</div>`;
+        taskContainer.appendChild(buildEmptyState({
+            icon: 'fa-calendar-check',
+            title: currentTaskList.length === 0 ? 'No tasks yet' : 'Nothing to do right now',
+            text: currentTaskList.length === 0
+                ? 'Add jobs such as vaccinations and dipping so you do not forget them.'
+                : 'All your tasks are done.',
+            small: true,
+            actions: [{ label: 'Add a task', icon: 'fa-plus', secondary: true, onClick: () => openTaskFormModal() }]
+        }));
     } else {
         activeTasks.forEach(task => {
             const item = document.createElement('div');
@@ -1739,6 +1808,78 @@ function renderMiniPaddockDrawer(paddock) {
     }
 
     drawer.style.display = 'block';
+}
+
+/**
+ * ==================== EMPTY STATES ====================
+ * One short message and one clear action for every list that can be empty.
+ *   opts: { icon, title, text, small, actions: [{ label, icon, secondary, onClick }] }
+ */
+function buildEmptyState(opts) {
+    const box = document.createElement('div');
+    box.className = 'empty-state' + (opts.small ? ' empty-state-sm' : '');
+    if (opts.icon) {
+        const i = document.createElement('i');
+        i.className = 'fa-solid ' + opts.icon;
+        i.setAttribute('aria-hidden', 'true');
+        box.appendChild(i);
+    }
+    if (opts.title) {
+        const h = document.createElement(opts.small ? 'h4' : 'h3');
+        h.textContent = opts.title;
+        box.appendChild(h);
+    }
+    if (opts.text) {
+        const p = document.createElement('p');
+        p.textContent = opts.text;
+        box.appendChild(p);
+    }
+    if (opts.actions && opts.actions.length) {
+        const row = document.createElement('div');
+        row.className = 'empty-state-actions';
+        opts.actions.forEach(a => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn ' + (a.secondary ? 'btn-secondary' : 'btn-gold');
+            b.innerHTML = (a.icon ? `<i class="fa-solid ${a.icon}" aria-hidden="true"></i> ` : '') + esc(a.label);
+            b.addEventListener('click', a.onClick);
+            row.appendChild(b);
+        });
+        box.appendChild(row);
+    }
+    return box;
+}
+
+/** Opens one of the main views the same way the menu does. */
+function showView(viewId) {
+    const item = document.querySelector(`.nav-item[data-target="${viewId}"]`);
+    if (item) item.click();
+}
+
+/** Takes the user to Settings, ready to import a file. */
+function goToImport() {
+    showView('settings-view');
+    const box = document.getElementById('csv-import-box');
+    if (box) {
+        box.scrollIntoView({ block: 'center' });
+        box.focus();
+    }
+}
+
+function emptyHerdActions() {
+    return [
+        { label: 'Add your first animal', icon: 'fa-plus', onClick: () => openCattleFormModal() },
+        { label: 'Import a CSV', icon: 'fa-file-import', secondary: true, onClick: goToImport }
+    ];
+}
+
+function clearHerdFilters() {
+    document.getElementById('search-cattle').value = '';
+    document.getElementById('filter-breed').value = '';
+    document.getElementById('filter-gender').value = '';
+    document.getElementById('filter-pregnancy').value = '';
+    document.getElementById('filter-status').value = 'Active';
+    renderCattleHerd();
 }
 
 /**
@@ -1957,11 +2098,21 @@ function renderCattleHerd() {
     });
 
     if (filtered.length === 0) {
-        container.innerHTML = `<div class="settings-card span-2" style="text-align: center; width: 100%; grid-column: span 3; padding: 3rem;">
-            <i class="fa-solid fa-cow" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
-            <h3>No matching cattle found</h3>
-            <p>Try clearing your filters or add a new cattle record to your herd register.</p>
-        </div>`;
+        if (currentCattleList.length === 0) {
+            container.appendChild(buildEmptyState({
+                icon: 'fa-cow',
+                title: 'No animals yet',
+                text: 'Add your first animal, or bring in a whole herd from a spreadsheet.',
+                actions: emptyHerdActions()
+            }));
+        } else {
+            container.appendChild(buildEmptyState({
+                icon: 'fa-magnifying-glass',
+                title: 'No animals match',
+                text: 'Nothing fits the search and filters you chose.',
+                actions: [{ label: 'Clear search and filters', icon: 'fa-xmark', secondary: true, onClick: clearHerdFilters }]
+            }));
+        }
         return;
     }
 
@@ -2143,6 +2294,15 @@ async function renderPasturesView() {
     const grid = document.getElementById('map-pasture-grid');
     if (grid) {
         grid.innerHTML = '';
+        if (currentPaddockList.length === 0) {
+            grid.appendChild(buildEmptyState({
+                icon: 'fa-draw-polygon',
+                title: 'No paddocks yet',
+                text: 'Add a paddock, then draw its boundary on the map.',
+                small: true,
+                actions: [{ label: 'Add a paddock', icon: 'fa-plus', onClick: () => openPaddockFormModal() }]
+            }));
+        }
         currentPaddockList.forEach(paddock => {
             const paddockCattle = activeCattle.filter(c => c.pasture === paddock.id);
             const count = paddockCattle.length;
@@ -2275,7 +2435,26 @@ function renderTasks() {
     });
 
     if (filteredTasks.length === 0) {
-        listContainer.innerHTML = `<div class="pasture-desc" style="text-align: center; padding: 3rem;">No chores found in this category. Click 'Add New Task' to schedule one.</div>`;
+        listContainer.appendChild(buildEmptyState(currentTaskList.length === 0
+            ? {
+                icon: 'fa-calendar-check',
+                title: 'No tasks yet',
+                text: 'Add jobs such as vaccinations, dipping and weighing so you do not forget them.',
+                actions: [{ label: 'Add your first task', icon: 'fa-plus', onClick: () => openTaskFormModal() }]
+            }
+            : {
+                icon: 'fa-filter',
+                title: 'No tasks in this group',
+                text: 'Choose "All Tasks" to see everything.',
+                actions: [{ label: 'Show all tasks', secondary: true, onClick: () => {
+                    document.querySelectorAll('.filter-task-btn').forEach(b => {
+                        const on = b.dataset.filter === 'All';
+                        b.classList.toggle('active', on);
+                        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    });
+                    renderTasks();
+                } }]
+            }));
         return;
     }
 
@@ -3168,7 +3347,13 @@ function openCattleDetailsModal(tagId) {
     const sortedHistory = (cow.history || []).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 
     if (sortedHistory.length === 0) {
-        timeline.innerHTML = `<div class="pasture-desc">No veterinary records logged. Click 'Log Vet/Event' to record a treatment.</div>`;
+        timeline.appendChild(buildEmptyState({
+            icon: 'fa-notes-medical',
+            title: 'Nothing logged yet',
+            text: 'Record vaccinations, treatments and other events here. They build the animal\'s history.',
+            small: true,
+            actions: [{ label: 'Log Vet/Event', icon: 'fa-plus', secondary: true, onClick: () => { if (activeTargetCowTag) openEventLoggerModal(activeTargetCowTag); } }]
+        }));
     } else {
         sortedHistory.forEach(event => {
             const node = document.createElement('div');

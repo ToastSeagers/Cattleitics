@@ -72,7 +72,7 @@
                     </button>
                 </form>
                 <p class="auth-switch" style="margin-top: 0.75rem;"><a href="#" id="show-forgot-password">Forgot your password?</a></p>
-                <p class="auth-switch">Don't have an account? <a href="#" id="show-signup">Create one free</a></p>
+                <p class="auth-switch">Don't have an account? <a href="#" id="show-signup">Create account</a></p>
             </div>
 
             <!-- Forgot Password Form -->
@@ -101,9 +101,9 @@
                         <input type="text" class="form-control" id="signup-name" placeholder="e.g. John Mokoena" autocomplete="name" required>
                     </div>
                     <div class="form-group">
-                        <label for="signup-farm">Farm Name</label>
-                        <input type="text" class="form-control" id="signup-farm" placeholder="e.g. Riverside Farm" autocomplete="organization">
-                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Enter a name to create your own farm. Leave blank if you're joining an existing farm — your farm manager will add you.</p>
+                        <label for="signup-farm">Farm name (optional)</label>
+                        <input type="text" class="form-control" id="signup-farm" placeholder="e.g. Riverside Farm" autocomplete="organization" aria-describedby="signup-farm-hint">
+                        <p id="signup-farm-hint" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Joining someone else's farm? Leave this blank and ask the owner to invite your email.</p>
                     </div>
                     <div class="form-group">
                         <label for="signup-email">Email Address</label>
@@ -148,9 +148,9 @@
                 <div class="onboarding-step">
                     <div class="onboarding-step-number">1</div>
                     <div class="onboarding-step-content">
-                        <h4>Name your farm</h4>
+                        <h4><label for="onboarding-farm-name">Name your farm</label></h4>
                         <p>This appears in the sidebar and on your exports.</p>
-                        <input type="text" class="form-control" id="onboarding-farm-name" placeholder="e.g. Riverside Farm" style="margin-top: 0.5rem;">
+                        <input type="text" class="form-control" id="onboarding-farm-name" placeholder="e.g. Riverside Farm" autocomplete="organization" style="margin-top: 0.5rem;">
                     </div>
                 </div>
 
@@ -159,9 +159,10 @@
                     <div class="onboarding-step-number">2</div>
                     <div class="onboarding-step-content">
                         <h4>Set your farm location</h4>
-                        <p>Click on the map to place a pin where your farm is. This centres your paddock map. You can adjust it later.</p>
+                        <p>Tap the map to place a pin where your farm is, or use your current location. This centres your paddock map. You can change it later.</p>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-onboarding-locate" style="margin-top: 0.5rem;"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Use my current location</button>
                         <div id="onboarding-map" style="height: 250px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 0.5rem;"></div>
-                        <p id="onboarding-coords" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;"></p>
+                        <p id="onboarding-coords" role="status" aria-live="polite" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;"></p>
                     </div>
                 </div>
 
@@ -176,12 +177,12 @@
                                 <i class="fa-solid fa-download"></i> Download Template
                             </button>
                         </div>
-                        <div class="upload-box" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;" role="button" tabindex="0" aria-label="Choose a CSV or JSON file to import">
-                            <i class="fa-solid fa-file-arrow-up"></i>
-                            <p style="font-weight: 600; font-size: 0.85rem;">Click to upload your completed CSV</p>
-                            <input type="file" id="onboarding-import-file" style="display: none;" accept=".csv,.json">
-                        </div>
-                        <div id="onboarding-upload-status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <button type="button" class="upload-box upload-box-button" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;">
+                            <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+                            <span style="display: block; font-weight: 600; font-size: 0.85rem;">Choose your completed CSV file</span>
+                        </button>
+                        <input type="file" id="onboarding-import-file" style="display: none;" accept=".csv,.json" aria-label="CSV or JSON file with your cattle">
+                        <div id="onboarding-upload-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
                     </div>
                 </div>
 
@@ -190,8 +191,9 @@
                     <button type="button" class="btn btn-primary" id="btn-onboarding-finish" data-busy-label="Setting up..." style="width: 100%; justify-content: center; padding: 0.8rem;">
                         <i class="fa-solid fa-check"></i> Start Using Cattleitics
                     </button>
+                    <button type="button" class="btn btn-secondary" id="btn-onboarding-skip" style="width: 100%; justify-content: center; margin-top: 0.5rem;">Skip for now</button>
                     <p style="text-align: center; margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-muted);">
-                        All settings can be changed later from the Data Settings page.
+                        You can set all of this up later in Data Settings.
                     </p>
                 </div>
             </div>
@@ -310,6 +312,7 @@
 
             <!-- ==================== VIEW: DASHBOARD ==================== -->
             <section id="dashboard-view" class="app-view active">
+                <div class="dashboard-panel empty-herd-panel" id="dashboard-empty" hidden></div>
                 <div class="dashboard-grid">
                     
                     <!-- Left: Interactive Pasture grid -->
