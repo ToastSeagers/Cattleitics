@@ -1,16 +1,25 @@
 /**
- * Glenthorpe Cattleitics - Local Native Server (server.js)
- * High-performance, zero-dependency Node.js HTTP server.
+ * Cattleitics - Local Native Server (server.js)
+ * Zero-dependency Node.js HTTP server for personal use on one computer.
  * Handles static file serving, REST API routing, and bi-directional Excel CSV synchronization.
  * Includes dynamic farm paddock layouts configuration storage.
+ *
+ * Security: listens on 127.0.0.1 only, sends no CORS headers (same-origin use only),
+ * rejects cross-origin and non-JSON POSTs, caps request bodies, and serves only an
+ * allow-list of static paths (never .git, data/ or server.js).
  */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const url = require('url');
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = '127.0.0.1';
+const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_ORIGINS = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);
+// Static allow-list: exact files and top-level folders that may be served
+const STATIC_FILES = new Set(['index.html', 'favicon.ico', 'favicon.png', 'favicon.svg']);
+const STATIC_DIRS = new Set(['css', 'js', 'assets']);
 const DATA_DIR = path.join(__dirname, 'data');
 const CATTLE_JSON = path.join(DATA_DIR, 'cattle.json');
 const CATTLE_CSV = path.join(DATA_DIR, 'cattle.csv');
@@ -24,10 +33,10 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 const DEFAULT_PADDOCKS = [
-    { id: 'house_paddock', name: 'House Paddock', size: '5ha', type: 'Sweetveld', category: 'Homestead', description: 'Close to homestead, ideal for maternity and young calves.', coordinates: [[-33.3620, 26.5020], [-33.3620, 26.5040], [-33.3630, 26.5040], [-33.3630, 26.5020]] },
-    { id: 'river_field', name: 'River Field', size: '12ha', type: 'Sourveld/Sweetveld mix', category: 'Riverine', description: 'Lush grass near the stream, good water access.', coordinates: [[-33.3630, 26.5020], [-33.3630, 26.5040], [-33.3645, 26.5040], [-33.3645, 26.5020]] },
-    { id: 'ridge_pasture', name: 'Ridge Pasture', size: '18ha', type: 'Rocky sweetveld', category: 'Ridge', description: 'High ground, excellent drainage, used for general grazing.', coordinates: [[-33.3610, 26.5040], [-33.3610, 26.5065], [-33.3635, 26.5065], [-33.3635, 26.5040]] },
-    { id: 'slope_paddock', name: 'Slope Paddock', size: '8ha', type: 'Wooded grass pasture', category: 'Wooded', description: 'Shaded areas, excellent during hot summer afternoons.', coordinates: [[-33.3635, 26.5040], [-33.3635, 26.5065], [-33.3655, 26.5065], [-33.3655, 26.5040]] }
+    {id:'house_paddock',name:'House Paddock',size:'5ha',type:'Sweetveld',category:'Homestead',description:'Close to the homestead, ideal for maternity and young calves.',coordinates:[[0.002,0.001],[0.002,0.003],[0.001,0.003],[0.001,0.001]]},
+    {id:'river_field',name:'River Field',size:'12ha',type:'Sourveld/Sweetveld mix',category:'Riverine',description:'Grass near the stream with good water access.',coordinates:[[0.001,0.001],[0.001,0.003],[-0.0005,0.003],[-0.0005,0.001]]},
+    {id:'ridge_pasture',name:'Ridge Pasture',size:'18ha',type:'Rocky sweetveld',category:'Ridge',description:'Higher ground with good drainage, used for general grazing.',coordinates:[[0.003,0.003],[0.003,0.0055],[0.0005,0.0055],[0.0005,0.003]]},
+    {id:'slope_paddock',name:'Slope Paddock',size:'8ha',type:'Wooded grass pasture',category:'Wooded',description:'Shaded areas, useful during hot summer afternoons.',coordinates:[[0.0005,0.003],[0.0005,0.0055],[-0.0015,0.0055],[-0.0015,0.003]]}
 ];
 
 // Seed default paddocks on server startup if not present
@@ -42,6 +51,8 @@ const MIME_TYPES = {
     '.js': 'text/javascript',
     '.json': 'application/json',
     '.png': 'image/png',
+    '.svg': 'image/svg+xml',
+    '.webp': 'image/webp',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.ico': 'image/x-icon',
@@ -49,19 +60,73 @@ const MIME_TYPES = {
     '.md': 'text/markdown'
 };
 
-const server = http.createServer((req, res) => {
-    const parsedUrl = url.parse(req.url, true);
-    let pathname = parsedUrl.pathname;
+function sendJSON(res, status, obj) {
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(obj));
+}
 
-    // CORS Headers for api robustness
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+/**
+ * Reads a request body with a size cap. Replies 413 and stops if it is too big.
+ */
+function readBody(req, res, callback) {
+    let body = '';
+    let size = 0;
+    let aborted = false;
+    req.on('data', chunk => {
+        if (aborted) return;
+        size += chunk.length;
+        if (size > MAX_BODY_BYTES) {
+            aborted = true;
+            res.writeHead(413, { 'Content-Type': 'application/json', 'Connection': 'close' });
+            res.end(JSON.stringify({ error: 'Request body too large' }));
+            return;
+        }
+        body += chunk.toString();
+    });
+    req.on('end', () => { if (!aborted) callback(body); });
+}
+
+const server = http.createServer((req, res) => {
+    let pathname;
+    try {
+        pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('Bad request');
+        return;
+    }
+
+    // No CORS headers are sent: the app is served from this same origin, so other
+    // websites must not be able to read the herd data.
+    res.setHeader('X-Content-Type-Options', 'nosniff');
 
     if (req.method === 'OPTIONS') {
-        res.writeHead(200);
+        res.writeHead(405, { 'Allow': 'GET, POST' });
         res.end();
         return;
+    }
+
+    // Guard every POST: same-origin only, and JSON only (except the body-less shutdown call)
+    if (req.method === 'POST') {
+        const origin = req.headers.origin;
+        if (origin !== undefined && !ALLOWED_ORIGINS.has(origin)) {
+            return sendJSON(res, 403, { error: 'Cross-origin request refused' });
+        }
+        if (origin === undefined && req.headers.referer) {
+            let refOrigin = '';
+            try { refOrigin = new URL(req.headers.referer).origin; } catch (e) { /* ignore */ }
+            if (!ALLOWED_ORIGINS.has(refOrigin)) {
+                return sendJSON(res, 403, { error: 'Cross-origin request refused' });
+            }
+        }
+        // /api/shutdown takes no body, so it is exempt from the JSON check
+        // (a cross-site page cannot get past the Origin check above in a browser).
+        if (pathname !== '/api/shutdown') {
+            const ct = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+            if (ct !== 'application/json') {
+                return sendJSON(res, 415, { error: 'Content-Type must be application/json' });
+            }
+        }
     }
 
     // ==================== API ROUTING ====================
@@ -82,9 +147,7 @@ const server = http.createServer((req, res) => {
 
     // 2. POST /api/save - Saves updated cattle list and regenerates CSV spreadsheet
     if (pathname === '/api/save' && req.method === 'POST') {
-        let body = '';
-        req.on('data', chunk => { body += chunk.toString(); });
-        req.on('end', () => {
+        readBody(req, res, (body) => {
             try {
                 const cattleList = JSON.parse(body);
                 saveCattleDatabase(cattleList);
@@ -117,9 +180,7 @@ const server = http.createServer((req, res) => {
 
     // 4. POST /api/tasks - Saves task list
     if (pathname === '/api/tasks' && req.method === 'POST') {
-        let body = '';
-        req.on('data', chunk => { body += chunk.toString(); });
-        req.on('end', () => {
+        readBody(req, res, (body) => {
             try {
                 const tasks = JSON.parse(body);
                 fs.writeFileSync(TASKS_JSON, JSON.stringify(tasks, null, 2), 'utf8');
@@ -151,9 +212,7 @@ const server = http.createServer((req, res) => {
 
     // 6. POST /api/settings - Saves settings key-value
     if (pathname === '/api/settings' && req.method === 'POST') {
-        let body = '';
-        req.on('data', chunk => { body += chunk.toString(); });
-        req.on('end', () => {
+        readBody(req, res, (body) => {
             try {
                 const payload = JSON.parse(body);
                 let currentSettings = {};
@@ -190,9 +249,7 @@ const server = http.createServer((req, res) => {
 
     // 8. POST /api/paddocks - Saves pastures
     if (pathname === '/api/paddocks' && req.method === 'POST') {
-        let body = '';
-        req.on('data', chunk => { body += chunk.toString(); });
-        req.on('end', () => {
+        readBody(req, res, (body) => {
             try {
                 const paddocks = JSON.parse(body);
                 fs.writeFileSync(PADDOCKS_JSON, JSON.stringify(paddocks, null, 2), 'utf8');
@@ -216,7 +273,7 @@ const server = http.createServer((req, res) => {
             const data = syncCattleDatabase();
             
             console.log(`  Synchronized ${data.length} stock profiles to cattle.json and cattle.csv.`);
-            console.log("  Terminating Glenthorpe Cattleitics Node server process...");
+            console.log("  Terminating Cattleitics Node server process...");
             console.log("=======================================================");
             
             res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -236,15 +293,24 @@ const server = http.createServer((req, res) => {
 
     // ==================== STATIC FILE SERVING ====================
     
-    // Resolve home directory
+    // Only GET/HEAD for static files
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { 'Allow': 'GET, HEAD' });
+        res.end();
+        return;
+    }
+
     if (pathname === '/') pathname = '/index.html';
 
-    const filePath = path.join(__dirname, pathname);
-    
-    // Security check: keep requests inside project root
-    if (!filePath.startsWith(__dirname)) {
-        res.writeHead(403);
-        res.end("Forbidden");
+    // Allow-list: index.html, a favicon, and files under css/, js/ and assets/ only
+    const relPath = path.normalize(pathname.replace(/^\/+/, ''));
+    const parts = relPath.split(path.sep);
+    const allowed = !relPath.startsWith('..') && !path.isAbsolute(relPath) &&
+        ((parts.length === 1 && STATIC_FILES.has(parts[0])) || (parts.length > 1 && STATIC_DIRS.has(parts[0])));
+    const filePath = path.join(__dirname, relPath);
+    if (!allowed || path.relative(__dirname, filePath).startsWith('..')) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('File not found');
         return;
     }
 
@@ -488,10 +554,10 @@ function parseCSVRow(text) {
 }
 
 // Start Server
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
     console.log(`=======================================================`);
-    console.log(`  Glenthorpe Cattleitics Node server running locally!`);
-    console.log(`  Access the app at: http://localhost:${PORT}`);
+    console.log(`  Cattleitics Node server running locally!`);
+    console.log(`  Access the app at: http://${HOST}:${PORT}`);
     console.log(`  Database files are secured in: ./data/`);
     console.log(`  - Excel Spreadsheet: ./data/cattle.csv`);
     console.log(`  - Raw Database: ./data/cattle.json`);
