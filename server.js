@@ -33,10 +33,10 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 const DEFAULT_PADDOCKS = [
-    {id:'house_paddock',name:'House Paddock',size:'5ha',type:'Sweetveld',category:'Homestead',description:'Close to the homestead, ideal for maternity and young calves.',coordinates:[[0.002,0.001],[0.002,0.003],[0.001,0.003],[0.001,0.001]]},
-    {id:'river_field',name:'River Field',size:'12ha',type:'Sourveld/Sweetveld mix',category:'Riverine',description:'Grass near the stream with good water access.',coordinates:[[0.001,0.001],[0.001,0.003],[-0.0005,0.003],[-0.0005,0.001]]},
-    {id:'ridge_pasture',name:'Ridge Pasture',size:'18ha',type:'Rocky sweetveld',category:'Ridge',description:'Higher ground with good drainage, used for general grazing.',coordinates:[[0.003,0.003],[0.003,0.0055],[0.0005,0.0055],[0.0005,0.003]]},
-    {id:'slope_paddock',name:'Slope Paddock',size:'8ha',type:'Wooded grass pasture',category:'Wooded',description:'Shaded areas, useful during hot summer afternoons.',coordinates:[[0.0005,0.003],[0.0005,0.0055],[-0.0015,0.0055],[-0.0015,0.003]]}
+    {id:'house_paddock',name:'House Paddock',size:'5ha',type:'Sweetveld',category:'Homestead',description:'Close to the homestead, ideal for maternity and young calves.',coordinates:[[-28.5980,27.2010],[-28.5980,27.2030],[-28.5990,27.2030],[-28.5990,27.2010]]},
+    {id:'river_field',name:'River Field',size:'12ha',type:'Sourveld/Sweetveld mix',category:'Riverine',description:'Grass near the stream with good water access.',coordinates:[[-28.5990,27.2010],[-28.5990,27.2030],[-28.6005,27.2030],[-28.6005,27.2010]]},
+    {id:'ridge_pasture',name:'Ridge Pasture',size:'18ha',type:'Rocky sweetveld',category:'Ridge',description:'Higher ground with good drainage, used for general grazing.',coordinates:[[-28.5970,27.2030],[-28.5970,27.2055],[-28.5995,27.2055],[-28.5995,27.2030]]},
+    {id:'slope_paddock',name:'Slope Paddock',size:'8ha',type:'Wooded grass pasture',category:'Wooded',description:'Shaded areas, useful during hot summer afternoons.',coordinates:[[-28.5995,27.2030],[-28.5995,27.2055],[-28.6015,27.2055],[-28.6015,27.2030]]}
 ];
 
 // Seed default paddocks on server startup if not present

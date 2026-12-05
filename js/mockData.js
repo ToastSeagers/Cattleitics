@@ -16,20 +16,20 @@ const MOCK_PADDOCKS = [
         "description": "Close to the homestead, ideal for maternity and young calves.",
         "coordinates": [
             [
-                0.002,
-                0.001
+                -28.5980,
+                27.2010
             ],
             [
-                0.002,
-                0.003
+                -28.5980,
+                27.2030
             ],
             [
-                0.001,
-                0.003
+                -28.5990,
+                27.2030
             ],
             [
-                0.001,
-                0.001
+                -28.5990,
+                27.2010
             ]
         ]
     },
@@ -42,20 +42,20 @@ const MOCK_PADDOCKS = [
         "description": "Grass near the stream with good water access.",
         "coordinates": [
             [
-                0.001,
-                0.001
+                -28.5990,
+                27.2010
             ],
             [
-                0.001,
-                0.003
+                -28.5990,
+                27.2030
             ],
             [
-                -0.0005,
-                0.003
+                -28.6005,
+                27.2030
             ],
             [
-                -0.0005,
-                0.001
+                -28.6005,
+                27.2010
             ]
         ]
     },
@@ -68,20 +68,20 @@ const MOCK_PADDOCKS = [
         "description": "Higher ground with good drainage, used for general grazing.",
         "coordinates": [
             [
-                0.003,
-                0.003
+                -28.5970,
+                27.2030
             ],
             [
-                0.003,
-                0.0055
+                -28.5970,
+                27.2055
             ],
             [
-                0.0005,
-                0.0055
+                -28.5995,
+                27.2055
             ],
             [
-                0.0005,
-                0.003
+                -28.5995,
+                27.2030
             ]
         ]
     },
@@ -94,20 +94,20 @@ const MOCK_PADDOCKS = [
         "description": "Shaded areas, useful during hot summer afternoons.",
         "coordinates": [
             [
-                0.0005,
-                0.003
+                -28.5995,
+                27.2030
             ],
             [
-                0.0005,
-                0.0055
+                -28.5995,
+                27.2055
             ],
             [
-                -0.0015,
-                0.0055
+                -28.6015,
+                27.2055
             ],
             [
-                -0.0015,
-                0.003
+                -28.6015,
+                27.2030
             ]
         ]
     }
