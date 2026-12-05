@@ -1,6 +1,6 @@
 # Cattleitics
 
-**Cattleitics** is a free, open-source cattle herd and pasture management web application built for small-scale farmers in Southern Africa. Manage beef cattle records, family pedigrees, expected calvings, veterinary tasks, and pasture logistics — all from your phone or computer.
+**Cattleitics** is a free, open-source cattle herd and pasture management web application built for small-scale farmers in Southern Africa. Manage beef cattle records, family pedigrees, expected calvings, veterinary tasks and pasture logistics, all from your phone or computer.
 
 **Live App**: [cattleitics.vercel.app](https://cattleitics.vercel.app)
 
@@ -8,14 +8,17 @@
 
 ## Key Features
 
-*   **Cloud-Synced Herd Records**: Your cattle data is securely stored in the cloud. Access it from any device — phone, tablet, or computer. Each farmer gets their own private account.
-*   **Interactive Visual Farm Map**: View your paddocks illustrated by landscape type. Displays active head counts and scrollable cow portraits. Click a cow's thumbnail on the map to open its profile instantly.
-*   **CSV Import & Export**: Download your complete herd as a CSV spreadsheet at any time. Import cattle records from a CSV file to quickly migrate existing data into the system.
-*   **Deep Paddock Manager**: Create, edit, and delete pasture boundaries. Includes a safeguard that blocks deletion of a pasture if cattle are still assigned to it.
-*   **Complete Cattle Profiler & Pedigree Tree**: Track biological profiles, pregnancy dates, and purchase/sale finances. View maternal, paternal, and offspring pedigree charts with clickable links between generations.
-*   **Vaccination & Vet Scheduler**: Plan seasonal procedures with priority indicators. Completing a task automatically logs a medical entry in the cow's history.
-*   **Offline Image Uploader**: Capture or upload cow photos from your phone camera. Images are compressed on-the-fly and stored securely.
-*   **Works Offline Too**: If you lose internet, the app falls back to browser storage and keeps working.
+*   **Cloud herd records**: Your cattle data is stored in the cloud, so you can open it on a phone, tablet or computer. You must sign in. Your farm's records belong to your farm, and team members you invite share them.
+*   **Paddock map**: See your paddocks with head counts and cow portraits. Tap a cow to open its profile.
+*   **CSV import and export**: Download your whole herd as a spreadsheet at any time. Import a CSV to bring in existing records. An import merges by tag and keeps photos and history.
+*   **Paddock manager**: Add, edit and delete paddocks. A paddock with cattle still in it cannot be deleted.
+*   **Cattle profiles and pedigree**: Keep biological details, pregnancy dates and purchase and sale amounts. View mother, father and offspring links.
+*   **Tasks and vet log**: Plan vaccinations and other jobs. Completing a task adds an entry to the cow's history.
+*   **Photos**: Take or upload a photo of each animal. Photos are compressed before saving.
+
+**Offline use is not finished.** The app needs an internet connection to sign in and to load and save your records. Working without signal and syncing later is planned but not built yet.
+
+**Demo data is fictional.** The sample herd that ships with the app is made up. It is not a real farm.
 
 ---
 
@@ -29,41 +32,19 @@
 
 ### 2. Import Your Herd
 When you first sign in, you'll see an onboarding screen:
-1. **Download the CSV template** — open it in Excel or LibreOffice
+1. **Download the CSV template**: open it in Excel or LibreOffice
 2. Fill in your cattle details (Tag ID, Name, Breed, Gender, etc.)
 3. **Upload the completed CSV** back into the app
 4. Click **"Start Using Cattleitics"**
 
-You can also skip the import and add cattle manually one by one using the **+ Add Cattle** button.
+You can also skip the import and add cattle one by one using the **+ Add Cattle** button. Importing again later merges by tag, so it will not wipe your photos or history.
 
 ### 3. Exporting Your Data
 Your data is always yours. Go to **Data Settings** and click:
-- **Export to CSV** — downloads a spreadsheet you can open in Excel
-- **Export JSON** — downloads a complete backup of all records
+- **Export to CSV**: downloads a spreadsheet you can open in Excel
+- **Export JSON**: downloads a backup of all records
 
 This means even if the app disappears tomorrow, you still have your herd records in a standard format.
-
----
-
-## Running Locally (Advanced / Developers)
-
-If you prefer to run Cattleitics on your own computer without an internet connection:
-
-### Requirements
-- [Node.js](https://nodejs.org) installed on your computer
-
-### Quick Start
-1. Double-click **`Cattleitics.bat`** (Windows)
-2. The app opens automatically at `http://localhost:3000`
-3. Your data is saved as physical files in the `./data/` folder
-
-### Local Mode Features
-- **Bi-directional Excel sync**: Edit `data/cattle.csv` in Excel, save it, and refresh the browser — changes merge automatically while preserving photos and history
-- **Physical file backups**: Your data lives as real files on your hard drive (`cattle.json`, `cattle.csv`)
-- **No account needed**: Works immediately without sign-in
-
-### Shutting Down (Local Mode)
-Click the red **Shutdown Server** button in the sidebar. This saves all data and safely terminates the server.
 
 ---
 
@@ -87,41 +68,50 @@ Click the red **Shutdown Server** button in the sidebar. This saves all data and
 
 ---
 
-## How It Works (Technical)
-
-Cattleitics operates in three modes depending on how you access it:
-
-| Mode | When | Storage |
-|------|------|---------|
-| **Cloud Sync** | Visiting cattleitics.vercel.app | Supabase (PostgreSQL database) |
-| **Local Server** | Running via batch file / `npm start` | Physical JSON & CSV files |
-| **Offline Browser** | Opening index.html directly | Browser IndexedDB |
-
-Each farmer's data is completely isolated — you can never see another farmer's records.
-
----
-
 ## Sharing with Other Farmers
 
 Simply send them the link: **[cattleitics.vercel.app](https://cattleitics.vercel.app)**
 
-They create their own free account and start managing their herd immediately. No installation, no technical setup, works on any phone or computer with a web browser.
+They create their own free account and start managing their herd. No installation is needed. It works in a web browser on a phone or computer with an internet connection.
 
 ---
 
 ## Data Safety
 
-- **Cloud backups**: Your data is stored in a secure PostgreSQL database with row-level security
+- **Cloud storage**: Your data is stored in a hosted PostgreSQL database (Supabase). Sign-in is required to read or change it
 - **Export anytime**: Download CSV or JSON backups from Data Settings
 - **Your data, your control**: Even without the app, your exported CSV opens in any spreadsheet program
 - **Open source**: The full code is available on [GitHub](https://github.com/ToastSeagers/Cattleitics)
 
 ---
 
-## Contributing
+---
 
-Cattleitics is open source. Pull requests, bug reports, and feature suggestions are welcome on GitHub. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started and [SECURITY.md](SECURITY.md) to report a vulnerability.
+## For Developers
+
+*Farmers can stop reading here.*
+
+### How the app is built
+Plain HTML, CSS and JavaScript with no build step. Vercel serves the files in the repository root as static files, and the data lives in Supabase. Pushing to `main` deploys to production. `.vercelignore` keeps `docs/`, `supabase/`, `data/`, `server.js`, scripts and other markdown files off the public site. `README.md` stays because the app fetches it for its in-app manual.
+
+### Security headers and the Content-Security-Policy
+`vercel.json` sets HSTS, `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, a permissions policy and a Content-Security-Policy that lists only the hosts the page really loads: Supabase (including `wss:`), the jsDelivr, unpkg and cdnjs libraries, Google Fonts, and the OpenStreetMap and Esri map tiles. **The policy still allows `'unsafe-inline'` for scripts and styles**, because `index.html` uses inline scripts, inline styles and inline event handlers. That weakens the protection against injected scripts. Removing the inline code (UX-15) is what lets us drop it.
+
+### Third-party files
+Font Awesome, Supabase and Leaflet are pinned to exact versions with Subresource Integrity hashes in `index.html`. When you change a version, recompute the hash from the exact file served at that URL.
+
+### Optional local mode (one computer only)
+You can run the app on one computer with `node server.js` (Node.js required, port 3000, or the Windows launcher `Cattleitics.bat`). Data is then saved as files in `data/` and is not synced to the cloud or to any other device. It is optional and meant for a single computer. It still loads its libraries from the internet, so it is not an offline mode. The server is for personal use on localhost only. Opening `index.html` directly from disk is not supported.
+
+### Database
+The `supabase/` folder holds the migrations. Database changes are migration files, reviewed before they are applied.
+
+### Keeping the free Supabase project awake
+`.github/workflows/keep-alive.yml` pings the project twice a week so it does not pause.
+
+### Contributing and security
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Do not commit real farm data or photos.
 
 ## License
 
-MIT — free to use, modify, and distribute.
+MIT, free to use, modify and distribute. Source code: [GitHub](https://github.com/ToastSeagers/Cattleitics).
