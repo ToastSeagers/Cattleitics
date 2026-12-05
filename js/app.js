@@ -2095,15 +2095,32 @@ function bindModals() {
         }
     });
 
-    document.getElementById('btn-profile-delete').addEventListener('click', async () => {
+    document.getElementById('btn-profile-delete').addEventListener('click', async (e) => {
         if (activeTargetCowTag) {
-            if (confirm(`Permanently delete cattle record: "${activeTargetCowTag}" from your herd register?`)) {
-                await db.deleteCow(activeTargetCowTag);
-                await loadAppState();
+            const tag = activeTargetCowTag;
+            const btn = e.currentTarget;
+            // Other records that point at this animal
+            const dependants = currentCattleList.filter(c => c.tagId !== tag && (c.dam === tag || c.sire === tag));
+            const linkedTasks = currentTaskList.filter(t => t.targetCattle === tag);
+            let warning = '';
+            if (dependants.length > 0) {
+                warning += `\n\n${dependants.length} other animal${dependants.length > 1 ? 's' : ''} (${dependants.slice(0, 5).map(c => c.tagId).join(', ')}${dependants.length > 5 ? ', ...' : ''}) list${dependants.length > 1 ? '' : 's'} it as dam or sire. Those links will be cleared (shown as "Not linked").`;
+            }
+            if (linkedTasks.length > 0) {
+                warning += `\n\n${linkedTasks.length} task${linkedTasks.length > 1 ? 's are' : ' is'} set for this animal and will be changed to "All Active".`;
+            }
+            if (confirm(`Permanently delete cattle record: "${tag}" from your herd register?${warning}`)) {
+                const deleted = await runSave(btn, async () => {
+                    await db.deleteCow(tag);
+                    await db.replaceTagReferences(tag, '', 'All Active');
+                    await loadAppState();
+                }, 'Could not delete this animal');
+                if (!deleted) return;
                 document.getElementById('cow-details-modal').classList.remove('active');
                 renderCattleHerd();
                 renderDashboard();
                 renderPasturesView();
+                renderTasks();
             }
         }
     });
@@ -2157,6 +2174,12 @@ function bindModals() {
         const activeCattle = currentCattleList.filter(c => c.status === 'Active' && c.pasture === paddockId);
         if (activeCattle.length > 0) {
             alert(`BLOCKED: There are currently ${activeCattle.length} cattle grazing in this paddock! You must transfer/rotate them to another paddock before deleting this pasture.`);
+            return;
+        }
+        // Sold and deceased animals keep a pasture reference too; do not orphan them.
+        const otherCattle = currentCattleList.filter(c => c.pasture === paddockId);
+        if (otherCattle.length > 0) {
+            alert(`BLOCKED: ${otherCattle.length} sold or deceased animal${otherCattle.length > 1 ? 's' : ''} (${otherCattle.slice(0, 5).map(c => c.tagId).join(', ')}${otherCattle.length > 5 ? ', ...' : ''}) still ${otherCattle.length > 1 ? 'have' : 'has'} this pasture on record. Edit ${otherCattle.length > 1 ? 'them' : 'it'} and pick another pasture before deleting this one.`);
             return;
         }
 
