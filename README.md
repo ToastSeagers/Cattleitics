@@ -120,7 +120,7 @@ They create their own free account and start managing their herd immediately. No
 
 ## Contributing
 
-Cattleitics is open source. Pull requests, bug reports, and feature suggestions are welcome on GitHub.
+Cattleitics is open source. Pull requests, bug reports, and feature suggestions are welcome on GitHub. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License
 

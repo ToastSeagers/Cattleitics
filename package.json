@@ -1,8 +1,21 @@
 {
-  "name": "glenthorpe-cattleitics",
+  "name": "cattleitics",
   "version": "1.0.0",
-  "description": "Premium Offline-First Cattle Herd Management App for Glenthorpe Farm",
+  "private": true,
+  "description": "Free, open-source cattle herd and pasture management web app for small-scale farmers",
   "main": "index.html",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ToastSeagers/Cattleitics.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ToastSeagers/Cattleitics/issues"
+  },
+  "homepage": "https://cattleitics.vercel.app",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js"
