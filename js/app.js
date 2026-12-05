@@ -2063,6 +2063,8 @@ function bindFormHandlers() {
             dam: document.getElementById('form-dam').value || '',
             sire: document.getElementById('form-sire').value || '',
             image: base64Image,
+            // Version this edit started from; the cloud refuses to overwrite a newer one (BUG-04).
+            updatedAt: originalTag ? ((currentCattleList.find(c => c.tagId === originalTag) || {}).updatedAt || null) : null,
             history: originalTag ? [...(currentCattleList.find(c => c.tagId === originalTag).history || [])] : [
                 newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', 'Cattle profile initial registration.', '')
             ]
@@ -2072,7 +2074,8 @@ function bindFormHandlers() {
             // A tag change is one rename (the row, its history and photo stay
             // together), never delete-then-save.
             if (originalTag && originalTag !== tagId) {
-                await db.renameCow(originalTag, tagId);
+                const renamed = await db.renameCow(originalTag, tagId, newCow.updatedAt);
+                if (typeof renamed === 'string') newCow.updatedAt = renamed;
                 await db.replaceTagReferences(originalTag, tagId, tagId);
             }
             await db.saveCow(newCow);

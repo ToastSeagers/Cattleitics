@@ -21,6 +21,16 @@ function unwrap(result) {
     return result ? result.data : null;
 }
 
+/** A finite number, or null. A numeric column must never receive '' or NaN. */
+function numOrNull(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+}
+
+/** Supabase returns at most this many rows per request. */
+const PAGE_SIZE = 1000;
+
 class CattleiticsDB {
     constructor() {
         this.dbName = 'CattleiticsDB';
@@ -219,19 +229,21 @@ class CattleiticsDB {
      * Switch active farm context.
      */
     async switchFarm(farmId) {
-        // Change the active farm only after the database accepted it.
-        unwrap(await this.supabase.from('profiles')
-            .update({ active_farm_id: farmId })
-            .eq('id', this.user.id));
-        // Reload role
-        const { data: membership } = await this.supabase
+        // Check the membership first, then change the active farm only after
+        // the database accepted it.
+        const { data: membership, error: mErr } = await this.supabase
             .from('farm_members')
             .select('role')
             .eq('farm_id', farmId)
             .eq('user_id', this.user.id)
             .maybeSingle();
+        if (mErr) throw mErr;
+        if (!membership && this.globalRole !== 'superadmin') throw new Error("You are not a member of that farm");
+        unwrap(await this.supabase.from('profiles')
+            .update({ active_farm_id: farmId })
+            .eq('id', this.user.id));
         this.farmId = farmId;
-        this.farmRole = membership?.role || (this.globalRole === 'superadmin' ? 'owner' : 'member');
+        this.farmRole = membership ? membership.role : 'owner';
         this.supportMode = false;
     }
 
@@ -244,7 +256,7 @@ class CattleiticsDB {
             .from('farm_members_with_profiles')
             .select('*')
             .eq('farm_id', this.farmId);
-        if (error) return [];
+        if (error) throw error;
         return data.map(m => ({
             user_id: m.user_id,
             role: m.role,
@@ -269,18 +281,17 @@ class CattleiticsDB {
      */
     async removeFarmMember(userId) {
         if (!this.farmId) throw new Error("No active farm");
-        const { error } = await this.supabase
+        // A delete that row-level security refuses returns no error and no rows.
+        const { data, error } = await this.supabase
             .from('farm_members')
             .delete()
             .eq('farm_id', this.farmId)
-            .eq('user_id', userId);
+            .eq('user_id', userId)
+            .select('user_id');
         if (error) throw error;
-        // Best effort: stop the removed person's profile pointing at this farm.
-        // (Row-level security may refuse this; _loadFarmContext also copes on their next sign-in.)
-        const { error: clearErr } = await this.supabase.from('profiles')
-            .update({ active_farm_id: null })
-            .eq('id', userId).eq('active_farm_id', this.farmId);
-        if (clearErr) console.warn("Could not clear the removed member's active farm:", clearErr.message);
+        if (!data || data.length === 0) throw new Error("That member could not be removed (they may already be gone, or you may not have permission).");
+        // The removed person's own profile still points at this farm; only they can
+        // change that. _loadFarmContext handles it on their next sign-in.
     }
 
     /**
@@ -289,12 +300,14 @@ class CattleiticsDB {
      */
     async updateFarmMemberRole(userId, role) {
         if (!this.farmId) throw new Error("No active farm");
-        const { error } = await this.supabase
+        const { data, error } = await this.supabase
             .from('farm_members')
             .update({ role })
             .eq('farm_id', this.farmId)
-            .eq('user_id', userId);
+            .eq('user_id', userId)
+            .select('user_id');
         if (error) throw error;
+        if (!data || data.length === 0) throw new Error("The role was not changed (you may not have permission).");
     }
 
     /**
@@ -302,11 +315,13 @@ class CattleiticsDB {
      */
     async updateFarm(updates) {
         if (!this.farmId) throw new Error("No active farm");
-        const { error } = await this.supabase
+        const { data, error } = await this.supabase
             .from('farms')
             .update(updates)
-            .eq('id', this.farmId);
+            .eq('id', this.farmId)
+            .select('id');
         if (error) throw error;
+        if (!data || data.length === 0) throw new Error("The farm was not updated (you may not have permission).");
     }
 
     /**
@@ -437,23 +452,23 @@ class CattleiticsDB {
     async getAllCattle() {
         if (this.mode === 'supabase') {
             if (!this.farmId) return [];
-            const { data: cattleRows, error } = await this.supabase
+            const farmId = this.farmId;
+            const cattleRows = await this._fetchAll(() => this.supabase
                 .from('cattle').select('*')
-                .eq('farm_id', this.farmId)
-                .order('created_at');
-            if (error) throw error;
-
-            const cattleIds = cattleRows.map(c => c.id);
-            let historyRows = [];
-            if (cattleIds.length > 0) {
-                const { data: hData, error: hErr } = await this.supabase
-                    .from('cattle_history').select('*')
-                    .in('cattle_id', cattleIds)
-                    .order('date');
-                if (hErr) throw hErr;
-                historyRows = hData;
-            }
-            return cattleRows.map(row => this._dbRowToAppFormat(row, historyRows.filter(h => h.cattle_id === row.id)));
+                .eq('farm_id', farmId)
+                .order('created_at').order('id'));
+            if (cattleRows.length === 0) return [];
+            // History by farm (not a long list of ids), page by page.
+            const historyRows = await this._fetchAll(() => this.supabase
+                .from('cattle_history').select('*')
+                .eq('farm_id', farmId)
+                .order('date').order('id'));
+            const byCow = new Map();
+            historyRows.forEach(h => {
+                if (!byCow.has(h.cattle_id)) byCow.set(h.cattle_id, []);
+                byCow.get(h.cattle_id).push(h);
+            });
+            return cattleRows.map(row => this._dbRowToAppFormat(row, byCow.get(row.id) || []));
         }
         if (this.mode === 'server') {
             const r = await fetch('/api/data');
@@ -477,10 +492,10 @@ class CattleiticsDB {
                 .eq('tag_id', tagId).limit(1);
             if (error) throw error;
             if (rows.length === 0) return null;
-            const { data: history } = await this.supabase
+            const history = await this._fetchAll(() => this.supabase
                 .from('cattle_history').select('*')
-                .eq('cattle_id', rows[0].id).order('date');
-            return this._dbRowToAppFormat(rows[0], history || []);
+                .eq('cattle_id', rows[0].id).order('date').order('id'));
+            return this._dbRowToAppFormat(rows[0], history);
         }
         const cattle = await this.getAllCattle();
         return cattle.find(c => c.tagId === tagId) || null;
@@ -490,11 +505,34 @@ class CattleiticsDB {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
             const dbRow = this._appFormatToDbRow(cowData);
-            const { data: upserted, error } = await this.supabase
-                .from('cattle')
-                .upsert(dbRow, { onConflict: 'farm_id,tag_id' })
-                .select().single();
-            if (error) throw error;
+            dbRow.updated_at = new Date().toISOString();
+            let upserted;
+            if (cowData.updatedAt) {
+                // Optimistic check: only overwrite the row if nobody changed it since
+                // this copy was loaded. Zero rows back means it changed (or was removed).
+                const { data, error } = await this.supabase
+                    .from('cattle')
+                    .update(dbRow)
+                    .eq('farm_id', this.farmId)
+                    .eq('tag_id', cowData.tagId)
+                    .eq('updated_at', cowData.updatedAt)
+                    .select();
+                if (error) throw error;
+                if (!data || data.length === 0) {
+                    const err = new Error(`"${cowData.tagId}" was changed or removed by someone else since you opened it. Nothing was saved. The latest version has been loaded, so please check it and try again.`);
+                    err.code = 'CONFLICT';
+                    throw err;
+                }
+                upserted = data[0];
+            } else {
+                const { data, error } = await this.supabase
+                    .from('cattle')
+                    .upsert(dbRow, { onConflict: 'farm_id,tag_id' })
+                    .select().single();
+                if (error) throw error;
+                upserted = data;
+            }
+            cowData.updatedAt = upserted.updated_at;
 
             // Add any history entries the database does not have yet.
             // Existing entries are never deleted or rewritten, so two people
@@ -521,9 +559,11 @@ class CattleiticsDB {
     async deleteCow(tagId) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
-            const { error } = await this.supabase.from('cattle').delete()
-                .eq('tag_id', tagId).eq('farm_id', this.farmId);
+            // Only owners and admins may delete. A refused delete returns no error and no rows.
+            const { data, error } = await this.supabase.from('cattle').delete()
+                .eq('tag_id', tagId).eq('farm_id', this.farmId).select('id');
             if (error) throw error;
+            if (!data || data.length === 0) throw new Error(`"${tagId}" was not deleted (it may already be gone, or only a farm owner or admin can delete animals).`);
             return true;
         }
         if (this.mode === 'server') {
@@ -546,7 +586,7 @@ class CattleiticsDB {
      * written and the old one removed inside a single transaction.
      * Throws, and changes nothing, if the new tag is already in use.
      */
-    async renameCow(oldTag, newTag) {
+    async renameCow(oldTag, newTag, expectedUpdatedAt) {
         if (!oldTag || !newTag) throw new Error("Both the old and new tag are needed");
         if (oldTag === newTag) return true;
         if (this.mode === 'supabase') {
@@ -555,11 +595,20 @@ class CattleiticsDB {
                 .eq('farm_id', this.farmId).eq('tag_id', newTag).limit(1);
             if (clashErr) throw clashErr;
             if (clash.length > 0) throw new Error(`Tag "${newTag}" is already used by another animal`);
-            const { data, error } = await this.supabase.from('cattle').update({ tag_id: newTag })
-                .eq('farm_id', this.farmId).eq('tag_id', oldTag).select('id');
+            let q = this.supabase.from('cattle').update({ tag_id: newTag, updated_at: new Date().toISOString() })
+                .eq('farm_id', this.farmId).eq('tag_id', oldTag);
+            if (expectedUpdatedAt) q = q.eq('updated_at', expectedUpdatedAt);
+            const { data, error } = await q.select('id, updated_at');
             if (error) throw error;
-            if (!data || data.length === 0) throw new Error(`Animal "${oldTag}" was not found`);
-            return true;
+            if (!data || data.length === 0) {
+                if (expectedUpdatedAt) {
+                    const err = new Error(`"${oldTag}" was changed or removed by someone else since you opened it. Nothing was saved. The latest version has been loaded, so please check it and try again.`);
+                    err.code = 'CONFLICT';
+                    throw err;
+                }
+                throw new Error(`Animal "${oldTag}" was not found`);
+            }
+            return data[0].updated_at || true;
         }
         if (this.mode === 'server') {
             const list = await this.getAllCattle();
@@ -603,7 +652,7 @@ class CattleiticsDB {
             if (!this.farmId) throw new Error("No active farm");
             let cattleChanged = 0;
             for (const col of ['dam', 'sire']) {
-                const { data, error } = await this.supabase.from('cattle').update({ [col]: newCattleValue })
+                const { data, error } = await this.supabase.from('cattle').update({ [col]: newCattleValue, updated_at: new Date().toISOString() })
                     .eq('farm_id', this.farmId).eq(col, oldTag).select('id');
                 if (error) throw error;
                 cattleChanged += data.length;
@@ -651,7 +700,8 @@ class CattleiticsDB {
             const cows = [...byTag.values()];
             const saved = [];
             for (let i = 0; i < cows.length; i += 50) {
-                const rows = cows.slice(i, i + 50).map(c => this._appFormatToDbRow(c));
+                const stamp = new Date().toISOString();
+                const rows = cows.slice(i, i + 50).map(c => ({ ...this._appFormatToDbRow(c), updated_at: stamp }));
                 const { data, error } = await this.supabase
                     .from('cattle')
                     .upsert(rows, { onConflict: 'farm_id,tag_id' })
@@ -685,6 +735,8 @@ class CattleiticsDB {
     async clearAllCattle() {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
+            // Row-level security silently skips rows a member may not delete, so check first.
+            if (!this.isFarmAdmin()) throw new Error("Only a farm owner or admin can delete animals.");
             const { error } = await this.supabase.from('cattle').delete().eq('farm_id', this.farmId);
             if (error) throw error;
             return true;
@@ -707,9 +759,9 @@ class CattleiticsDB {
     async getAllTasks() {
         if (this.mode === 'supabase') {
             if (!this.farmId) return [];
-            const { data, error } = await this.supabase.from('tasks').select('*')
-                .eq('farm_id', this.farmId).order('created_at');
-            if (error) throw error;
+            const farmId = this.farmId;
+            const data = await this._fetchAll(() => this.supabase.from('tasks').select('*')
+                .eq('farm_id', farmId).order('created_at').order('id'));
             return data.map(t => ({
                 id: t.id, title: t.title, description: t.description, dueDate: t.due_date,
                 status: this._normaliseTaskStatus(t.status),
@@ -823,7 +875,7 @@ class CattleiticsDB {
     }
 
     _paddockRow(p) {
-        return { farm_id: this.farmId, paddock_id: p.id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates };
+        return { farm_id: this.farmId, paddock_id: p.id, name: p.name, size: (p.size === null || p.size === undefined) ? null : String(p.size), type: p.type, category: p.category, description: p.description, coordinates: p.coordinates };
     }
 
     /** Adds or updates one paddock. Never touches the others. */
@@ -847,9 +899,11 @@ class CattleiticsDB {
     async deletePaddock(paddockId) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
-            const { error } = await this.supabase.from('paddocks').delete()
-                .eq('farm_id', this.farmId).eq('paddock_id', paddockId);
+            // Only owners and admins may delete. A refused delete returns no error and no rows.
+            const { data, error } = await this.supabase.from('paddocks').delete()
+                .eq('farm_id', this.farmId).eq('paddock_id', paddockId).select('paddock_id');
             if (error) throw error;
+            if (!data || data.length === 0) throw new Error("The paddock was not deleted (it may already be gone, or only a farm owner or admin can delete paddocks).");
             return true;
         }
         const list = (await this.getAllPaddocks()) || [];
@@ -949,12 +1003,13 @@ class CattleiticsDB {
         const existing = [];
         const ids = wanted.map(e => e.cattleId);
         for (let i = 0; i < ids.length; i += 100) {
-            const { data, error } = await this.supabase
+            const chunk = ids.slice(i, i + 100);
+            const rows = await this._fetchAll(() => this.supabase
                 .from('cattle_history')
                 .select('id, cattle_id, date, type, description')
-                .in('cattle_id', ids.slice(i, i + 100));
-            if (error) throw error;
-            existing.push(...data);
+                .in('cattle_id', chunk)
+                .order('id'));
+            existing.push(...rows);
         }
         const knownIds = new Set(existing.map(h => String(h.id)));
         const knownKeys = new Set(existing.map(h => h.cattle_id + '|' + this._historyKey(h)));
@@ -995,6 +1050,22 @@ class CattleiticsDB {
         }
     }
 
+    /**
+     * Reads every row of a query, PAGE_SIZE at a time (the server returns at most
+     * 1000 rows per request). makeQuery must return a fresh, ordered query each
+     * call. Throws on any error, so a failure never looks like a short list.
+     */
+    async _fetchAll(makeQuery) {
+        const all = [];
+        for (let from = 0; ; from += PAGE_SIZE) {
+            const { data, error } = await makeQuery().range(from, from + PAGE_SIZE - 1);
+            if (error) throw error;
+            all.push(...data);
+            if (data.length < PAGE_SIZE) break;
+        }
+        return all;
+    }
+
     _isUuid(value) {
         return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
     }
@@ -1018,6 +1089,7 @@ class CattleiticsDB {
             supplier: row.supplier || '', salePrice: row.sale_price,
             saleDate: row.sale_date || null, buyer: row.buyer || null,
             image: row.image || '',
+            updatedAt: row.updated_at || null,
             history: historyRows.map(h => ({ id: h.id, date: h.date, type: h.type, description: h.description, performer: h.performer }))
         };
     }
@@ -1030,8 +1102,8 @@ class CattleiticsDB {
             pregnant: cowData.pregnant || false, expected_calving_date: cowData.expectedCalvingDate || null,
             insemination_method: cowData.inseminationMethod || null, dam: cowData.dam || '',
             sire: cowData.sire || '', pasture: cowData.pasture || '',
-            purchase_price: cowData.purchasePrice || null, purchase_date: cowData.purchaseDate || '',
-            supplier: cowData.supplier || '', sale_price: cowData.salePrice || null,
+            purchase_price: numOrNull(cowData.purchasePrice) || null, purchase_date: cowData.purchaseDate || '',
+            supplier: cowData.supplier || '', sale_price: numOrNull(cowData.salePrice) || null,
             sale_date: cowData.saleDate || null, buyer: cowData.buyer || null,
             image: cowData.image || ''
         };
@@ -1090,7 +1162,8 @@ class CattleiticsDB {
         if (error) throw error;
 
         // Get farm memberships for all users
-        const { data: allMembers } = await this.supabase.from('farm_members').select('user_id, farm_id, role, farms(name)');
+        const { data: allMembers, error: memErr } = await this.supabase.from('farm_members').select('user_id, farm_id, role, farms(name)');
+        if (memErr) throw memErr;
 
         // Merge memberships into profiles
         return profiles.map(p => ({
