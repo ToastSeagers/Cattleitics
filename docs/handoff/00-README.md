@@ -1,5 +1,6 @@
 # Cattleitics hand-off: start here
-n> **Start here:** [PROGRESS.md](PROGRESS.md) records what is done, what is untested and what comes next (last updated 5 December 2026).
+
+> **Start here:** [PROGRESS.md](PROGRESS.md) records what is done, what is untested and what comes next (last updated 5 December 2026).
 
 This folder holds everything needed to pick up a piece of Cattleitics work without the history. It was written on 5 December 2026 after a full review of the code and the live database.
 
