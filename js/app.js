@@ -147,9 +147,9 @@ function resetViewState() {
     if (drawingMode) stopPaddockDrawingMode();
     closeAllModals();
     const panel = document.getElementById('pasture-details-panel');
-    if (panel) panel.style.display = 'none';
+    if (panel) panel.hidden = true;
     const drawer = document.getElementById('mini-paddock-drawer');
-    if (drawer) drawer.style.display = 'none';
+    if (drawer) drawer.hidden = true;
 }
 
 /**
@@ -438,7 +438,7 @@ function bindAuthHandlers() {
         e.preventDefault();
         const email = document.getElementById('forgot-email').value.trim();
         const errorEl = document.getElementById('forgot-error');
-        errorEl.style.display = 'none';
+        errorEl.hidden = true;
         const unlock = lockForm(e.currentTarget);
         if (!unlock) return;
 
@@ -448,13 +448,13 @@ function bindAuthHandlers() {
             });
             if (error) throw error;
             errorEl.textContent = 'Password reset link sent! Check your email inbox.';
-            errorEl.style.display = 'block';
+            errorEl.hidden = false;
             errorEl.style.borderColor = 'var(--success)';
             errorEl.style.color = 'var(--success)';
             errorEl.style.background = 'rgba(40, 167, 69, 0.1)';
         } catch (err) {
             errorEl.textContent = err.message || 'Failed to send reset link.';
-            errorEl.style.display = 'block';
+            errorEl.hidden = false;
             errorEl.style.borderColor = 'var(--danger)';
             errorEl.style.color = 'var(--danger-text)';
             errorEl.style.background = 'rgba(220, 53, 69, 0.1)';
@@ -469,7 +469,7 @@ function bindAuthHandlers() {
         const email = document.getElementById('login-email').value.trim();
         const password = document.getElementById('login-password').value;
         const errorEl = document.getElementById('login-error');
-        errorEl.style.display = 'none';
+        errorEl.hidden = true;
         const unlock = lockForm(e.currentTarget);
         if (!unlock) return;
 
@@ -479,7 +479,7 @@ function bindAuthHandlers() {
             await initializeApp();
         } catch (err) {
             errorEl.textContent = err.message || 'Sign in failed. Check your credentials.';
-            errorEl.style.display = 'block';
+            errorEl.hidden = false;
         } finally {
             unlock();
         }
@@ -494,11 +494,11 @@ function bindAuthHandlers() {
         const password = document.getElementById('signup-password').value;
         const confirm = document.getElementById('signup-password-confirm').value;
         const errorEl = document.getElementById('signup-error');
-        errorEl.style.display = 'none';
+        errorEl.hidden = true;
 
         if (password !== confirm) {
             errorEl.textContent = 'Passwords do not match.';
-            errorEl.style.display = 'block';
+            errorEl.hidden = false;
             return;
         }
 
@@ -510,7 +510,7 @@ function bindAuthHandlers() {
             // If email confirmation is required, show a message
             if (!result.session) {
                 errorEl.textContent = 'Check your email to confirm your account, then sign in.';
-                errorEl.style.display = 'block';
+                errorEl.hidden = false;
                 errorEl.style.borderColor = 'var(--success)';
                 errorEl.style.color = 'var(--success)';
                 errorEl.style.background = 'rgba(40, 167, 69, 0.1)';
@@ -529,7 +529,7 @@ function bindAuthHandlers() {
             await initializeApp();
         } catch (err) {
             errorEl.textContent = err.message || 'Sign up failed. Please try again.';
-            errorEl.style.display = 'block';
+            errorEl.hidden = false;
         } finally {
             unlock();
         }
@@ -1878,7 +1878,7 @@ function renderMiniPaddockDrawer(paddock) {
         });
     }
 
-    drawer.style.display = 'block';
+    drawer.hidden = false;
 }
 
 /**
@@ -2129,6 +2129,8 @@ function renderCattleHerd() {
     container.innerHTML = '';
 
     // Filter values
+    const searchClearBtn = document.getElementById('btn-clear-search');
+    if (searchClearBtn) searchClearBtn.hidden = document.getElementById('search-cattle').value === '';
     const searchVal = document.getElementById('search-cattle').value.toLowerCase().trim();
     const breedVal = document.getElementById('filter-breed').value;
     const genderVal = document.getElementById('filter-gender').value;
@@ -2484,7 +2486,7 @@ function renderPaddockDetailsPanel(paddock, paddockCattle) {
         });
     }
 
-    panel.style.display = 'block';
+    panel.hidden = false;
 }
 
 /**
@@ -2586,7 +2588,20 @@ function renderTasks() {
  */
 function bindFiltering() {
     // Cattle Inventory Filter events
-    document.getElementById('search-cattle').addEventListener('input', renderCattleHerd);
+    const searchBox = document.getElementById('search-cattle');
+    const searchClear = document.getElementById('btn-clear-search');
+    searchBox.addEventListener('input', () => {
+        if (searchClear) searchClear.hidden = searchBox.value === '';
+        renderCattleHerd();
+    });
+    if (searchClear) {
+        searchClear.addEventListener('click', () => {
+            searchBox.value = '';
+            searchClear.hidden = true;
+            renderCattleHerd();
+            searchBox.focus();
+        });
+    }
     document.getElementById('filter-breed').addEventListener('change', renderCattleHerd);
     document.getElementById('filter-gender').addEventListener('change', renderCattleHerd);
     document.getElementById('filter-pregnancy').addEventListener('change', renderCattleHerd);
@@ -2616,7 +2631,7 @@ function populateFormSelectors() {
 
     paddockSelect.innerHTML = '';
     movePastureSelect.innerHTML = '';
-    currentPaddockList.forEach(p => {
+    [...currentPaddockList].sort((a, b) => String(a.name).localeCompare(String(b.name))).forEach(p => {
         paddockSelect.innerHTML += `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
         movePastureSelect.innerHTML += `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
     });
@@ -3280,7 +3295,7 @@ function bindModals() {
 
         const paddock = currentPaddockList.find(p => p.id === paddockId);
         if (!paddock) {
-            document.getElementById('pasture-details-panel').style.display = 'none';
+            document.getElementById('pasture-details-panel').hidden = true;
             selectedPaddockId = null;
             return;
         }
@@ -3291,7 +3306,7 @@ function bindModals() {
             }
             if (!canChangeNow()) return;
             // Close detail drawer
-            document.getElementById('pasture-details-panel').style.display = 'none';
+            document.getElementById('pasture-details-panel').hidden = true;
             selectedPaddockId = null;
             startUndoable({
                 key: 'paddock-del:' + paddockId,

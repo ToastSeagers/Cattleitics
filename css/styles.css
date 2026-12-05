@@ -53,6 +53,7 @@
     --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
     --glass-blur: blur(12px);
+    --transition-speed: 0.2s;
 }
 
 /* Base resets & scrollbars */
@@ -358,10 +359,6 @@ button, [role="button"], .upload-box, .nav-item, .tab-btn {
     filter: blur(40px);
     border-radius: 50%;
     pointer-events: none;
-}
-
-.stat-card:hover {
-    border-color: var(--gold);
 }
 
 .stat-header {
@@ -862,7 +859,7 @@ button, [role="button"], .upload-box, .nav-item, .tab-btn {
     max-height: 90vh;
     display: flex;
     flex-direction: column;
-    animation: modalSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: modalSlideUp 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes modalSlideUp {
@@ -2562,6 +2559,7 @@ body.map-fullscreen { overflow: hidden; }
     }
     .stat-card:hover {
         transform: translateY(-5px);
+        border-color: var(--gold);
     }
     .paddock-cell:hover {
         transform: scale(1.02);
@@ -3213,3 +3211,44 @@ body:not([data-mode="server"]):not([data-mode="offline"]) #btn-reload-mocks { di
 }
 
 .readme-rendered-markdown section[aria-labelledby] { scroll-margin-top: 1rem; }
+
+
+/* Small fixes (UX-18) */
+.meta-badge {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: var(--input-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+}
+
+.noscript-note {
+    padding: 1rem;
+    text-align: center;
+    color: var(--text-main);
+    background: var(--danger);
+}
+
+.search-input::-webkit-search-cancel-button { display: none; }
+
+.search-input-wrapper .search-clear {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.search-input-wrapper .search-clear i { position: static; transform: none; }
+.search-input-wrapper .search-clear:hover { color: var(--text-main); }
+.search-input-wrapper .search-input { padding-right: 2.75rem; }

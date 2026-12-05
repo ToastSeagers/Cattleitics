@@ -26,6 +26,10 @@
 </head>
 <body>
 
+    <noscript>
+        <div class="noscript-note">Cattleitics needs JavaScript to run. Please turn JavaScript on in your browser settings and reload this page.</div>
+    </noscript>
+
     <a class="skip-link" href="#main">Skip to main content</a>
 
     <!-- Shown until the first data has loaded (and while switching farms) -->
@@ -66,7 +70,7 @@
                             <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
-                    <div class="auth-error" id="login-error" role="alert" style="display: none;"></div>
+                    <div class="auth-error" id="login-error" role="alert" hidden></div>
                     <button type="submit" class="btn btn-primary" data-busy-label="Signing in..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-right-to-bracket"></i> Sign In
                     </button>
@@ -84,7 +88,7 @@
                         <label for="forgot-email">Email Address</label>
                         <input type="email" class="form-control" id="forgot-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
                     </div>
-                    <div class="auth-error" id="forgot-error" role="alert" style="display: none;"></div>
+                    <div class="auth-error" id="forgot-error" role="alert" hidden></div>
                     <button type="submit" class="btn btn-primary" data-busy-label="Sending..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-envelope"></i> Send Reset Link
                     </button>
@@ -123,7 +127,7 @@
                             <button type="button" class="password-toggle" data-toggle-password="signup-password-confirm" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
                         </div>
                     </div>
-                    <div class="auth-error" id="signup-error" role="alert" style="display: none;"></div>
+                    <div class="auth-error" id="signup-error" role="alert" hidden></div>
                     <button type="submit" class="btn btn-primary" data-busy-label="Creating account..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
                         <i class="fa-solid fa-user-plus"></i> Create Account
                     </button>
@@ -298,7 +302,7 @@
                         <i class="fa-solid fa-baby-carriage"></i>
                     </div>
                     <div class="stat-value" id="stat-pregnancy-count">0</div>
-                    <div class="stat-subtext" style="color: var(--warning)" id="stat-pregnancy-details">Expecting next 6 months</div>
+                    <div class="stat-subtext" style="color: var(--warning)" id="stat-pregnancy-details">Marked pregnant</div>
                 </div>
                 <div class="stat-card" id="card-urgent-tasks" style="cursor: pointer;" role="button" tabindex="0">
                     <div class="stat-header">
@@ -328,7 +332,7 @@
                         </div>
                         
                         <!-- Mini Paddock quick-cattle drawer -->
-                        <div id="mini-paddock-drawer" style="display: none; border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                        <div id="mini-paddock-drawer" hidden style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 1rem;">
                             <h4 id="mini-paddock-title" style="color: var(--gold); margin-bottom: 0.5rem;">Cattle in House Paddock:</h4>
                             <div class="pasture-cows-list" id="mini-paddock-list">
                                 <!-- Populated dynamically -->
@@ -356,6 +360,7 @@
                     <div class="search-input-wrapper">
                         <i class="fa-solid fa-magnifying-glass"></i>
                         <input type="search" class="search-input" id="search-cattle" placeholder="Search by Tag ID, Name or Breed..." enterkeyhint="search" autocomplete="off" aria-label="Search cattle">
+                        <button type="button" class="search-clear" id="btn-clear-search" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                     </div>
                     
                     <div class="filter-toggle-wrap">
@@ -428,10 +433,10 @@
                     </div>
 
                     <!-- Pasture full management detail -->
-                    <div class="pasture-detail-panel" id="pasture-details-panel" style="display: none;">
+                    <div class="pasture-detail-panel" id="pasture-details-panel" hidden>
                         <div class="pasture-detail-header" style="flex-wrap: wrap; gap: 0.75rem;">
                             <h3 id="paddock-detail-name">House Paddock</h3>
-                            <span class="btn btn-secondary" style="font-size: 0.8rem; pointer-events: none;" id="paddock-detail-meta">5ha | Sweetveld</span>
+                            <span class="meta-badge" id="paddock-detail-meta">5ha | Sweetveld</span>
                             <div style="margin-left: auto; display: flex; gap: 0.5rem;">
                                 <button class="btn btn-secondary btn-sm" id="btn-edit-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-pen"></i> Edit Paddock</button>
                                 <button class="btn btn-danger btn-danger-outline btn-sm" id="btn-delete-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-trash-can"></i> Delete Paddock</button>
@@ -458,10 +463,10 @@
                     </div>
                     
                     <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-                        <button class="btn btn-secondary btn-sm filter-task-btn active" data-filter="All">All Tasks</button>
-                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Pending">Pending</button>
-                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Urgent">Urgent</button>
-                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Completed">Completed</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn active" data-filter="All" aria-pressed="true">All Tasks</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Pending" aria-pressed="false">Pending</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Urgent" aria-pressed="false">Urgent</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Completed" aria-pressed="false">Completed</button>
                     </div>
 
                     <div class="task-list" id="full-task-list">
