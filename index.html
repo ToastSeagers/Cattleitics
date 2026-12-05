@@ -33,11 +33,14 @@
                 <form id="login-form">
                     <div class="form-group">
                         <label for="login-email">Email Address</label>
-                        <input type="email" class="form-control" id="login-email" placeholder="farmer@example.com" required>
+                        <input type="email" class="form-control" id="login-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
                     </div>
                     <div class="form-group">
                         <label for="login-password">Password</label>
-                        <input type="password" class="form-control" id="login-password" placeholder="Your password" required>
+                        <div class="password-field">
+                            <input type="password" class="form-control" id="login-password" placeholder="Your password" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                     <div class="auth-error" id="login-error" style="display: none;"></div>
                     <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
@@ -55,7 +58,7 @@
                 <form id="forgot-form">
                     <div class="form-group">
                         <label for="forgot-email">Email Address</label>
-                        <input type="email" class="form-control" id="forgot-email" placeholder="farmer@example.com" required>
+                        <input type="email" class="form-control" id="forgot-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
                     </div>
                     <div class="auth-error" id="forgot-error" style="display: none;"></div>
                     <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
@@ -71,24 +74,30 @@
                 <form id="signup-form">
                     <div class="form-group">
                         <label for="signup-name">Your Full Name</label>
-                        <input type="text" class="form-control" id="signup-name" placeholder="e.g. John Mokoena" required>
+                        <input type="text" class="form-control" id="signup-name" placeholder="e.g. John Mokoena" autocomplete="name" required>
                     </div>
                     <div class="form-group">
                         <label for="signup-farm">Farm Name</label>
-                        <input type="text" class="form-control" id="signup-farm" placeholder="e.g. Riverside Farm">
+                        <input type="text" class="form-control" id="signup-farm" placeholder="e.g. Riverside Farm" autocomplete="organization">
                         <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Enter a name to create your own farm. Leave blank if you're joining an existing farm — your farm manager will add you.</p>
                     </div>
                     <div class="form-group">
                         <label for="signup-email">Email Address</label>
-                        <input type="email" class="form-control" id="signup-email" placeholder="farmer@example.com" required>
+                        <input type="email" class="form-control" id="signup-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
                     </div>
                     <div class="form-group">
                         <label for="signup-password">Password</label>
-                        <input type="password" class="form-control" id="signup-password" placeholder="Min 6 characters" minlength="6" required>
+                        <div class="password-field">
+                            <input type="password" class="form-control" id="signup-password" placeholder="Min 6 characters" minlength="6" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="signup-password-confirm">Confirm Password</label>
-                        <input type="password" class="form-control" id="signup-password-confirm" placeholder="Repeat password" minlength="6" required>
+                        <div class="password-field">
+                            <input type="password" class="form-control" id="signup-password-confirm" placeholder="Repeat password" minlength="6" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="signup-password-confirm" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
                     </div>
                     <div class="auth-error" id="signup-error" style="display: none;"></div>
                     <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
@@ -312,7 +321,7 @@
                 <div class="filter-bar">
                     <div class="search-input-wrapper">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" class="search-input" id="search-cattle" placeholder="Search by Tag ID, Name or Breed...">
+                        <input type="search" class="search-input" id="search-cattle" placeholder="Search by Tag ID, Name or Breed..." enterkeyhint="search" autocomplete="off" aria-label="Search cattle">
                     </div>
                     
                     <select class="select-filter" id="filter-breed">
@@ -424,7 +433,7 @@
                         <h4><i class="fa-solid fa-user-pen"></i> My Account</h4>
                         <div class="form-group" style="margin-top: 0.5rem;">
                             <label for="account-name">Your Name</label>
-                            <input type="text" class="form-control" id="account-name" placeholder="Your full name">
+                            <input type="text" class="form-control" id="account-name" placeholder="Your full name" autocomplete="name">
                         </div>
                         <div class="form-group">
                             <label for="account-email">Email Address</label>
@@ -484,7 +493,7 @@
                         <div style="margin-top: 1rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;" id="invite-member-section">
                             <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;">Invite a Member</h4>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                                <input type="email" class="form-control" id="invite-email" placeholder="farmer@example.com" style="flex: 1; min-width: 200px;">
+                                <input type="email" class="form-control" id="invite-email" placeholder="farmer@example.com" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" style="flex: 1; min-width: 200px;">
                                 <select class="select-filter" id="invite-role" style="width: auto;">
                                     <option value="member">Member</option>
                                     <option value="admin">Admin</option>
@@ -698,15 +707,19 @@
                     
                     <!-- Photo Picker Row -->
                     <div class="form-group span-2">
-                        <label>Cattle Portrait</label>
-                        <div class="photo-picker-wrapper">
+                        <span class="field-label" id="form-photo-label">Cattle Portrait</span>
+                        <div class="photo-picker-wrapper" role="group" aria-labelledby="form-photo-label">
                             <div class="photo-preview-box" id="form-photo-preview">
                                 <i class="fa-solid fa-image"></i>
                             </div>
                             <div class="photo-picker-controls">
-                                <label for="form-file-photo">Upload Cow Photo</label>
-                                <span>Takes camera uploads & local files. Auto-compressed offline.</span>
+                                <div class="photo-picker-buttons">
+                                    <label for="form-file-photo-camera" class="photo-picker-btn"><i class="fa-solid fa-camera" aria-hidden="true"></i> Take photo</label>
+                                    <label for="form-file-photo" class="photo-picker-btn"><i class="fa-solid fa-images" aria-hidden="true"></i> Choose from gallery</label>
+                                </div>
+                                <span>Photos are made smaller automatically before saving.</span>
                                 <input type="file" id="form-file-photo" style="display: none;" accept="image/*">
+                                <input type="file" id="form-file-photo-camera" style="display: none;" accept="image/*" capture="environment">
                             </div>
                         </div>
                     </div>
@@ -714,12 +727,12 @@
                     <!-- Biological Info -->
                     <div class="form-group">
                         <label for="form-tag-id">Tag ID *</label>
-                        <input type="text" class="form-control" id="form-tag-id" placeholder="e.g. GT009" required>
+                        <input type="text" class="form-control" id="form-tag-id" placeholder="e.g. A001" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
                     </div>
 
                     <div class="form-group">
                         <label for="form-name">Register Name</label>
-                        <input type="text" class="form-control" id="form-name" placeholder="e.g. Bessie">
+                        <input type="text" class="form-control" id="form-name" placeholder="e.g. Bessie" autocomplete="off">
                     </div>
 
                     <div class="form-group">
@@ -744,8 +757,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="form-dob">Date of Birth</label>
-                        <input type="date" class="form-control" id="form-dob" required>
+                        <label for="form-dob">Date of Birth (if known)</label>
+                        <input type="date" class="form-control" id="form-dob" data-max-today>
                     </div>
 
                     <div class="form-group">
@@ -788,33 +801,33 @@
 
                     <div class="form-group">
                         <label for="form-purchase-date">Purchase Date</label>
-                        <input type="date" class="form-control" id="form-purchase-date">
+                        <input type="date" class="form-control" id="form-purchase-date" data-max-today>
                     </div>
 
                     <div class="form-group">
                         <label for="form-purchase-price">Purchase Price (ZAR)</label>
-                        <input type="number" class="form-control" id="form-purchase-price" placeholder="Rands">
+                        <input type="number" class="form-control" id="form-purchase-price" placeholder="Rands" inputmode="decimal" min="0" step="0.01">
                     </div>
 
                     <div class="form-group">
                         <label for="form-supplier">Acquired Supplier</label>
-                        <input type="text" class="form-control" id="form-supplier" placeholder="Auction or Breeder">
+                        <input type="text" class="form-control" id="form-supplier" placeholder="Auction or Breeder" autocomplete="off">
                     </div>
 
                     <!-- Sales (Optional) -->
                     <div class="form-group form-sale-group" style="display: none;">
                         <label for="form-sale-date">Sale Date</label>
-                        <input type="date" class="form-control" id="form-sale-date">
+                        <input type="date" class="form-control" id="form-sale-date" data-max-today>
                     </div>
 
                     <div class="form-group form-sale-group" style="display: none;">
                         <label for="form-sale-price">Sale Price (ZAR)</label>
-                        <input type="number" class="form-control" id="form-sale-price" placeholder="Rands">
+                        <input type="number" class="form-control" id="form-sale-price" placeholder="Rands" inputmode="decimal" min="0" step="0.01">
                     </div>
 
                     <div class="form-group form-sale-group" style="display: none;">
                         <label for="form-buyer">Buyer / Sale Vendor</label>
-                        <input type="text" class="form-control" id="form-buyer" placeholder="Buyer name">
+                        <input type="text" class="form-control" id="form-buyer" placeholder="Buyer name" autocomplete="off">
                     </div>
 
                     <!-- Pedigree Dropdowns -->
@@ -1004,7 +1017,7 @@
 
                 <div class="form-group">
                     <label for="paddock-size-field">Pasture Size (Hectares) *</label>
-                    <input type="text" class="form-control" id="paddock-size-field" placeholder="e.g. 10ha" required>
+                    <input type="text" class="form-control" id="paddock-size-field" placeholder="e.g. 10ha" autocomplete="off" required>
                 </div>
 
                 <div class="form-group">
@@ -1030,8 +1043,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Pasture Boundaries (GPS Coordinates)</label>
-                    <div style="display: flex; gap: 0.5rem; align-items: center; background-color: var(--input-bg); padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+                    <span class="field-label" id="paddock-boundary-label">Pasture Boundaries (GPS Coordinates)</span>
+                    <div role="group" aria-labelledby="paddock-boundary-label" style="display: flex; gap: 0.5rem; align-items: center; background-color: var(--input-bg); padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-draw-paddock-boundaries" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-draw-polygon"></i> Draw Boundaries</button>
                         <span id="paddock-boundary-status" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;">No boundary drawn (0 points)</span>
                     </div>
@@ -1050,6 +1063,55 @@
             </form>
         </div>
     </div>
+
+    <!-- Small form helpers (no data logic): show/hide password, camera button, "not in the future" dates -->
+    <script>
+    (function () {
+        // Show / hide password buttons
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('[data-toggle-password]') : null;
+            if (!btn) return;
+            var input = document.getElementById(btn.getAttribute('data-toggle-password'));
+            if (!input) return;
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        });
+
+        // "Take photo": hand the picture to the normal gallery input so the existing photo code runs
+        var cam = document.getElementById('form-file-photo-camera');
+        var gallery = document.getElementById('form-file-photo');
+        if (cam && gallery) {
+            cam.addEventListener('change', function () {
+                if (!cam.files || !cam.files.length || typeof DataTransfer === 'undefined') return;
+                var dt = new DataTransfer();
+                dt.items.add(cam.files[0]);
+                gallery.files = dt.files;
+                cam.value = '';
+                gallery.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        // Birth, purchase and sale dates cannot be in the future
+        function todayLocal() {
+            var d = new Date();
+            var m = String(d.getMonth() + 1).padStart(2, '0');
+            var day = String(d.getDate()).padStart(2, '0');
+            return d.getFullYear() + '-' + m + '-' + day;
+        }
+        function applyMaxToday() {
+            var t = todayLocal();
+            document.querySelectorAll('input[data-max-today]').forEach(function (el) { el.max = t; });
+        }
+        applyMaxToday();
+        document.addEventListener('focusin', function (e) {
+            if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-max-today')) applyMaxToday();
+        });
+    })();
+    </script>
 
     <!-- Application Script modules -->
     <script src="js/db.js"></script>
