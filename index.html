@@ -135,7 +135,7 @@
                     <div class="onboarding-step-number">2</div>
                     <div class="onboarding-step-content">
                         <h4>Set your farm location</h4>
-                        <p>Click on the map to place a pin where your farm is. This centres your pasture map. You can adjust it later.</p>
+                        <p>Click on the map to place a pin where your farm is. This centres your paddock map. You can adjust it later.</p>
                         <div id="onboarding-map" style="height: 250px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 0.5rem;"></div>
                         <p id="onboarding-coords" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;"></p>
                     </div>
@@ -179,7 +179,7 @@
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="logo-container">
-                <div class="logo-icon">GT</div>
+                <div class="logo-icon">CT</div>
                 <div class="logo-text">
                     <h1>Cattleitics</h1>
                     <span id="farm-name-label">My Farm</span>
@@ -200,7 +200,7 @@
                     <a href="#"><i class="fa-solid fa-cow"></i> <span>Cattle Herd</span></a>
                 </li>
                 <li class="nav-item" data-target="pastures-view">
-                    <a href="#"><i class="fa-solid fa-map-location-dot"></i> <span>Pasture Map</span></a>
+                    <a href="#"><i class="fa-solid fa-map-location-dot"></i> <span>Paddock Map</span></a>
                 </li>
                 <li class="nav-item" data-target="tasks-view">
                     <a href="#"><i class="fa-solid fa-calendar-check"></i> <span>Task Board</span></a>
@@ -220,8 +220,8 @@
             </nav>
 
             <div class="sidebar-footer">
-                <p>Cattleitics v1.0</p>
-                <p id="storage-status-badge" style="font-size: 0.75rem; margin-top: 0.25rem;">Offline-First & Secure</p>
+                <p>Cattleitics</p>
+                <p id="storage-status-badge" style="font-size: 0.75rem; margin-top: 0.25rem;">Checking storage...</p>
             </div>
         </aside>
 
@@ -232,7 +232,7 @@
             <header class="main-header">
                 <div class="header-title">
                     <h2 id="view-title">Dashboard Overview</h2>
-                    <p id="view-subtitle">Real-time agricultural telemetry & herd metrics</p>
+                    <p id="view-subtitle">Your herd and tasks at a glance</p>
                 </div>
                 <div class="action-buttons">
                     <button class="btn btn-gold" id="btn-add-cow-shortcut">
@@ -253,7 +253,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-header">
-                        <span>Herd Valuation</span>
+                        <span>Herd value (purchase cost)</span>
                         <i class="fa-solid fa-sack-dollar"></i>
                     </div>
                     <div class="stat-value" id="stat-herd-value">R0</div>
@@ -284,8 +284,8 @@
                     <!-- Left: Interactive Pasture grid -->
                     <div class="dashboard-panel">
                         <div class="panel-header">
-                            <h3><i class="fa-solid fa-compass"></i> Pastures & Paddock Load</h3>
-                            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=pastures-view]').click()">Manage Pastures</button>
+                            <h3><i class="fa-solid fa-compass"></i> Paddocks and Grazing Load</h3>
+                            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=pastures-view]').click()">Manage Paddocks</button>
                         </div>
                         <p class="pasture-desc">Select a paddock below to quickly view which cattle are currently grazing there.</p>
                         
@@ -365,16 +365,16 @@
                 <div class="dashboard-panel">
                     <div class="panel-header">
                         <h3><i class="fa-solid fa-map-location-dot"></i> Farm Paddock Rotations</h3>
-                        <button class="btn btn-primary" id="btn-add-paddock"><i class="fa-solid fa-plus"></i> Add Pasture</button>
+                        <button class="btn btn-primary" id="btn-add-paddock"><i class="fa-solid fa-plus"></i> Add Paddock</button>
                     </div>
-                    <p class="pasture-desc">Select a pasture on the satellite map or in the side directory to manage transfers and grazing density.</p>
+                    <p class="pasture-desc">Select a paddock on the satellite map or in the list to move animals and see how many are grazing.</p>
                     
                     <!-- Side-by-Side Map and List Layout -->
                     <div class="pastures-layout-split">
                         <div id="farm-gis-map" style="height: 520px; border-radius: 12px; border: 1px solid var(--border-color); position: relative; z-index: 10;"></div>
                         
                         <div class="pastures-list-column">
-                            <h4 style="color: var(--gold); margin-bottom: 0.5rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-list"></i> Pastures Directory</h4>
+                            <h4 style="color: var(--gold); margin-bottom: 0.5rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-list"></i> Paddock List</h4>
                             <div class="pasture-grid" id="map-pasture-grid" style="display: flex; flex-direction: column; gap: 0.75rem;">
                                 <!-- Populated dynamically via JS -->
                             </div>
@@ -387,8 +387,8 @@
                             <h3 id="paddock-detail-name">House Paddock</h3>
                             <span class="btn btn-secondary" style="font-size: 0.8rem; pointer-events: none;" id="paddock-detail-meta">5ha | Sweetveld</span>
                             <div style="margin-left: auto; display: flex; gap: 0.5rem;">
-                                <button class="btn btn-secondary btn-sm" id="btn-edit-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-pen"></i> Edit Pasture</button>
-                                <button class="btn btn-danger btn-danger-outline btn-sm" id="btn-delete-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-trash-can"></i> Delete Pasture</button>
+                                <button class="btn btn-secondary btn-sm" id="btn-edit-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-pen"></i> Edit Paddock</button>
+                                <button class="btn btn-danger btn-danger-outline btn-sm" id="btn-delete-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-trash-can"></i> Delete Paddock</button>
                             </div>
                         </div>
                         <p class="pasture-desc" id="paddock-detail-desc"></p>
@@ -508,11 +508,11 @@
 
                     <!-- Reset Options -->
                     <div class="settings-card" style="border-color: var(--danger)">
-                        <h4 style="color: var(--danger-text)"><i class="fa-solid fa-triangle-exclamation"></i> Emergency Actions</h4>
-                        <p>Clear the entire browser-cached database. All current records will be permanently erased. Export a backup first!</p>
+                        <h4 style="color: var(--danger-text)"><i class="fa-solid fa-triangle-exclamation"></i> Danger zone</h4>
+                        <p>Delete every animal, task and paddock saved here. This cannot be undone. Export a backup first!</p>
                         <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-                            <button class="btn btn-danger" id="btn-clear-db"><i class="fa-solid fa-trash-can"></i> Wipe Database</button>
-                            <button class="btn btn-secondary" id="btn-reload-mocks"><i class="fa-solid fa-rotate"></i> Load Mock Data</button>
+                            <button class="btn btn-danger" id="btn-clear-db"><i class="fa-solid fa-trash-can"></i> Delete all herd data</button>
+                            <button class="btn btn-secondary" id="btn-reload-mocks"><i class="fa-solid fa-rotate"></i> Load demo data</button>
                         </div>
                     </div>
 
@@ -575,7 +575,7 @@
                         <img src="assets/images/nguni_cow.png" class="profile-large-image" id="profile-image" alt="Cattle Photo">
                         
                         <div class="profile-header-info">
-                            <span class="profile-tag" id="profile-tag-id">GT002</span>
+                            <span class="profile-tag" id="profile-tag-id">A001</span>
                             <h3 class="profile-name" id="profile-cow-name">Nandi</h3>
                             <span class="cow-breed" id="profile-cow-breed">Nguni</span>
                         </div>
@@ -605,7 +605,7 @@
                                 <i class="fa-solid fa-pen-to-square"></i> Edit Profile
                             </button>
                             <button class="btn btn-secondary" id="btn-profile-move" style="justify-content: center;">
-                                <i class="fa-solid fa-person-walking-arrow-right"></i> Move Pasture
+                                <i class="fa-solid fa-person-walking-arrow-right"></i> Move to Paddock
                             </button>
                             <button class="btn btn-secondary" id="btn-profile-log-event" style="justify-content: center;">
                                 <i class="fa-solid fa-notes-medical"></i> Log Vet/Event
@@ -631,8 +631,8 @@
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                                 <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
                                     <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Cattle Biography</h4>
-                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Tag Number:</strong> <span id="bio-tag">GT002</span></p>
-                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Register Name:</strong> <span id="bio-name">Nandi</span></p>
+                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Tag Number:</strong> <span id="bio-tag">A001</span></p>
+                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Name:</strong> <span id="bio-name">Nandi</span></p>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Breed Class:</strong> <span id="bio-breed">Nguni</span></p>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Date of Birth:</strong> <span id="bio-dob">2020-09-08</span></p>
                                 </div>
@@ -651,12 +651,12 @@
                                     <div>
                                         <p><strong class="text-muted">Purchase Date:</strong> <span id="fin-purchase-date">-</span></p>
                                         <p><strong class="text-muted">Purchase Price:</strong> <span id="fin-purchase-price">R0</span></p>
-                                        <p><strong class="text-muted">Acquired From:</strong> <span id="fin-supplier">-</span></p>
+                                        <p><strong class="text-muted">Bought from:</strong> <span id="fin-supplier">-</span></p>
                                     </div>
                                     <div style="border-left: 1px dashed var(--border-color); padding-left: 1rem;">
                                         <p><strong class="text-muted">Sale Date:</strong> <span id="fin-sale-date">-</span></p>
                                         <p><strong class="text-muted">Sale Price:</strong> <span id="fin-sale-price">R0</span></p>
-                                        <p><strong class="text-muted">Purchased By:</strong> <span id="fin-buyer">-</span></p>
+                                        <p><strong class="text-muted">Sold to:</strong> <span id="fin-buyer">-</span></p>
                                     </div>
                                 </div>
                             </div>
@@ -731,7 +731,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="form-name">Register Name</label>
+                        <label for="form-name">Name</label>
                         <input type="text" class="form-control" id="form-name" placeholder="e.g. Bessie" autocomplete="off">
                     </div>
 
@@ -762,7 +762,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="form-pasture">Current Pasture *</label>
+                        <label for="form-pasture">Current Paddock *</label>
                         <select class="form-control" id="form-pasture" required>
                             <!-- Paddocks loaded dynamically -->
                         </select>
@@ -786,7 +786,7 @@
 
                     <div class="form-group reproduction-field pregnancy-details-group" style="display: none;">
                         <label for="form-insemination">Insemination Method</label>
-                        <input type="text" class="form-control" id="form-insemination" placeholder="e.g. Bull (Brutus) or AI">
+                        <input type="text" class="form-control" id="form-insemination" placeholder="e.g. AI, or the bull's tag">
                     </div>
 
                     <div class="form-group reproduction-field pregnancy-details-group" style="display: none;">
@@ -810,7 +810,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="form-supplier">Acquired Supplier</label>
+                        <label for="form-supplier">Bought from</label>
                         <input type="text" class="form-control" id="form-supplier" placeholder="Auction or Breeder" autocomplete="off">
                     </div>
 
@@ -826,7 +826,7 @@
                     </div>
 
                     <div class="form-group form-sale-group" style="display: none;">
-                        <label for="form-buyer">Buyer / Sale Vendor</label>
+                        <label for="form-buyer">Sold to</label>
                         <input type="text" class="form-control" id="form-buyer" placeholder="Buyer name" autocomplete="off">
                     </div>
 
@@ -882,7 +882,7 @@
                     <select class="form-control" id="event-type" required>
                         <option value="Health">Health (Vaccination, Treatment, Deworming)</option>
                         <option value="Pregnancy">Pregnancy (Diagnostic, Calving)</option>
-                        <option value="Move">Movement (Pasture Transfer)</option>
+                        <option value="Move">Movement (changing paddock)</option>
                         <option value="Financial">Financial (Purchase, Sale, Valuation)</option>
                         <option value="General">General / Notes</option>
                     </select>
@@ -895,7 +895,7 @@
 
                 <div class="form-group">
                     <label for="event-performer">Performer / Operator</label>
-                    <input type="text" class="form-control" id="event-performer" placeholder="e.g. Toast Seagers or Vet">
+                    <input type="text" class="form-control" id="event-performer" placeholder="e.g. Vet, or your own name">
                 </div>
 
                 <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
@@ -945,11 +945,11 @@
 
                 <div class="form-group">
                     <label for="task-cattle-field">Target Animals</label>
-                    <input type="text" class="form-control" id="task-cattle-field" placeholder="e.g. All Active, or GT002">
+                    <input type="text" class="form-control" id="task-cattle-field" placeholder="e.g. All Active, or A001">
                 </div>
 
                 <div class="form-group">
-                    <label for="task-status-field">Status Priority *</label>
+                    <label for="task-status-field">Priority *</label>
                     <select class="form-control" id="task-status-field" required>
                         <option value="Pending">Normal Priority (Pending)</option>
                         <option value="Urgent">High Priority (Urgent)</option>
@@ -964,11 +964,11 @@
         </div>
     </div>
 
-    <!-- ==================== LOGISTICS MOVEMENT DRAWER ==================== -->
+    <!-- ==================== MOVE TO ANOTHER PADDOCK ==================== -->
     <div class="modal-overlay" id="movement-form-modal">
         <div class="modal-card" style="max-width: 400px;">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
-                <h3><i class="fa-solid fa-person-walking-arrow-right"></i> Move Pasture Allocation</h3>
+                <h3><i class="fa-solid fa-person-walking-arrow-right"></i> Move to another paddock</h3>
                 <button class="modal-close-btn" id="btn-close-movement-form" style="top: 1rem;"><i class="fa-solid fa-xmark"></i></button>
             </div>
             
@@ -976,19 +976,19 @@
                 <input type="hidden" id="move-cow-tag">
                 
                 <div>
-                    <p style="font-size: 0.9rem; color: var(--text-muted);">Assign pasture relocation for cow: <strong id="move-cow-info-text" style="color: var(--gold);">GT002 - Nandi</strong></p>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">Moving: <strong id="move-cow-info-text" style="color: var(--gold);">A001 - Nandi</strong></p>
                 </div>
 
                 <div class="form-group">
-                    <label for="move-target-pasture">Target Pasture *</label>
+                    <label for="move-target-pasture">Move to *</label>
                     <select class="form-control" id="move-target-pasture" required>
                         <!-- Loaded dynamically -->
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="move-reason">Reason for Transfer</label>
-                    <input type="text" class="form-control" id="move-reason" placeholder="e.g. Seasonal pasture rotation">
+                    <label for="move-reason">Reason for move</label>
+                    <input type="text" class="form-control" id="move-reason" placeholder="e.g. Seasonal paddock rotation">
                 </div>
 
                 <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
@@ -1003,7 +1003,7 @@
     <div class="modal-overlay" id="paddock-form-modal">
         <div class="modal-card" style="max-width: 450px;">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
-                <h3 id="paddock-modal-title"><i class="fa-solid fa-map-location-dot"></i> Add Pasture / Paddock</h3>
+                <h3 id="paddock-modal-title"><i class="fa-solid fa-map-location-dot"></i> Add Paddock</h3>
                 <button class="modal-close-btn" id="btn-close-paddock-modal" style="top: 1rem;"><i class="fa-solid fa-xmark"></i></button>
             </div>
             
@@ -1011,17 +1011,17 @@
                 <input type="hidden" id="paddock-id-field">
                 
                 <div class="form-group">
-                    <label for="paddock-name-field">Pasture / Paddock Name *</label>
-                    <input type="text" class="form-control" id="paddock-name-field" placeholder="e.g. Ridge Pasture" required>
+                    <label for="paddock-name-field">Paddock Name *</label>
+                    <input type="text" class="form-control" id="paddock-name-field" placeholder="e.g. Ridge Paddock" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="paddock-size-field">Pasture Size (Hectares) *</label>
+                    <label for="paddock-size-field">Paddock Size (Hectares) *</label>
                     <input type="text" class="form-control" id="paddock-size-field" placeholder="e.g. 10ha" autocomplete="off" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="paddock-type-field">Grass / Veld Soil Type *</label>
+                    <label for="paddock-type-field">Veld type *</label>
                     <select class="form-control" id="paddock-type-field" required>
                         <option value="Sweetveld">Sweetveld</option>
                         <option value="Sourveld">Sourveld</option>
@@ -1032,7 +1032,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="paddock-category-field">Landscape Category (Icon style) *</label>
+                    <label for="paddock-category-field">Paddock type (changes the icon) *</label>
                     <select class="form-control" id="paddock-category-field" required>
                         <option value="Homestead">Homestead Field (House Icon)</option>
                         <option value="Riverine">Riverine Field (Water Stream Icon)</option>
@@ -1043,7 +1043,7 @@
                 </div>
 
                 <div class="form-group">
-                    <span class="field-label" id="paddock-boundary-label">Pasture Boundaries (GPS Coordinates)</span>
+                    <span class="field-label" id="paddock-boundary-label">Paddock Boundaries (GPS Coordinates)</span>
                     <div role="group" aria-labelledby="paddock-boundary-label" style="display: flex; gap: 0.5rem; align-items: center; background-color: var(--input-bg); padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-draw-paddock-boundaries" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-draw-polygon"></i> Draw Boundaries</button>
                         <span id="paddock-boundary-status" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;">No boundary drawn (0 points)</span>
@@ -1052,13 +1052,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="paddock-desc-field">Pasture Description / Notes</label>
-                    <textarea class="form-control" id="paddock-desc-field" rows="3" placeholder="Soil condition, paddock water source, fencing state..."></textarea>
+                    <label for="paddock-desc-field">Paddock Notes</label>
+                    <textarea class="form-control" id="paddock-desc-field" rows="3" placeholder="Water source, fencing, grazing notes..."></textarea>
                 </div>
 
                 <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-paddock-form">Cancel</button>
-                    <button type="submit" class="btn btn-gold">Save Pasture</button>
+                    <button type="submit" class="btn btn-gold">Save Paddock</button>
                 </div>
             </form>
         </div>
