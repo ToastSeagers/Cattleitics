@@ -2816,17 +2816,25 @@ function exportHerdToCSV() {
 /**
  * JSON Exporter (Includes pictures and full histories!)
  */
-function exportHerdToJSON() {
-    if (currentCattleList.length === 0) {
-        alert("No cattle records found to export!");
+const BACKUP_SCHEMA_VERSION = 2;
+
+async function exportHerdToJSON() {
+    if (currentCattleList.length === 0 && currentPaddockList.length === 0 && currentTaskList.length === 0) {
+        alert("No records found to export!");
         return;
     }
 
+    let farmLocation = null;
+    try { farmLocation = await db.getSetting('farm_location'); } catch (err) { console.warn("Could not read farm location for the backup:", err.message); }
+
     const backupData = {
+        schemaVersion: BACKUP_SCHEMA_VERSION,
         farmName: document.querySelector('.logo-text span').textContent,
         exportDate: new Date().toISOString(),
+        farm_location: farmLocation,
         cattle: currentCattleList,
-        tasks: currentTaskList
+        tasks: currentTaskList,
+        paddocks: currentPaddockList
     };
 
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
@@ -2840,6 +2848,37 @@ function exportHerdToJSON() {
 }
 
 /**
+ * Checks the shape of a JSON backup. Returns a plain-English problem, or
+ * null if the file is safe to restore.
+ */
+function validateBackupFile(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return 'it does not look like a Cattleitics backup.';
+    if (!Array.isArray(data.cattle)) return 'the list of animals ("cattle") is missing.';
+    for (let i = 0; i < data.cattle.length; i++) {
+        const c = data.cattle[i];
+        if (!c || typeof c !== 'object' || typeof c.tagId !== 'string' || !normaliseTag(c.tagId)) {
+            return `animal number ${i + 1} has no ear tag.`;
+        }
+        if (c.history !== undefined && !Array.isArray(c.history)) return `the history of animal ${c.tagId} is not a list.`;
+    }
+    if (data.tasks !== undefined) {
+        if (!Array.isArray(data.tasks)) return 'the task list is not a list.';
+        for (let i = 0; i < data.tasks.length; i++) {
+            const t = data.tasks[i];
+            if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) return `task number ${i + 1} has no title.`;
+        }
+    }
+    if (data.paddocks !== undefined) {
+        if (!Array.isArray(data.paddocks)) return 'the paddock list is not a list.';
+        for (let i = 0; i < data.paddocks.length; i++) {
+            const p = data.paddocks[i];
+            if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || typeof p.name !== 'string') return `paddock number ${i + 1} has no id or name.`;
+        }
+    }
+    return null;
+}
+
+/**
  * General parser for file inputs (JSON/CSV).
  */
 function importDataFile(file) {
@@ -2847,33 +2886,73 @@ function importDataFile(file) {
 
     if (file.name.endsWith('.json')) {
         reader.onload = async (event) => {
+            let parsed;
             try {
-                const parsed = JSON.parse(event.target.result);
-                if (parsed.cattle && Array.isArray(parsed.cattle)) {
-                    const result = await importCattle(parsed.cattle);
-                    if (parsed.tasks && Array.isArray(parsed.tasks)) {
-                        for (const t of parsed.tasks) {
-                            // Ensure task gets written
-                            await db.saveTask(t);
-                        }
-                    }
-                    if (parsed.farmName) {
-                        await db.saveSetting('farm_name', parsed.farmName);
-                    }
-
-                    await loadAppState();
-                    renderDashboard();
-                    renderCattleHerd();
-                    renderPasturesView();
-                    renderTasks();
-
-                    alert(`Imported successfully: ${result.added} cattle added, ${result.updated} updated. Cattle that were not in the file were left as they are.`);
-                } else {
-                    alert("Invalid JSON layout. Missing cattle array.");
-                }
+                parsed = JSON.parse(event.target.result);
             } catch (err) {
                 console.error("JSON Import Error:", err);
-                alert("Failed to parse JSON file. Ensure it is a valid backup.");
+                alert("Failed to read this file. Ensure it is a valid Cattleitics backup (.json).");
+                return;
+            }
+            // Check the whole file before anything is written.
+            const problem = validateBackupFile(parsed);
+            if (problem) {
+                alert("This file is not a usable backup: " + problem + "\n\nNothing was changed.");
+                return;
+            }
+
+            const existingTags = new Set(currentCattleList.map(c => normaliseTag(c.tagId)));
+            const newAnimals = parsed.cattle.filter(c => !existingTags.has(normaliseTag(c.tagId))).length;
+            const existingPaddockIds = new Set(currentPaddockList.map(p => p.id));
+            const backupPaddocks = Array.isArray(parsed.paddocks) ? parsed.paddocks : [];
+            const newPaddocks = backupPaddocks.filter(p => !existingPaddockIds.has(p.id));
+            const taskKey = t => [t.title, t.dueDate, t.targetCattle].map(v => String(v || '').trim().toLowerCase()).join('|');
+            const knownTaskKeys = new Set(currentTaskList.map(taskKey));
+            const newTasks = [];
+            (Array.isArray(parsed.tasks) ? parsed.tasks : []).forEach(t => {
+                const k = taskKey(t);
+                if (!knownTaskKeys.has(k)) { knownTaskKeys.add(k); newTasks.push(t); }
+            });
+
+            const preview = `This backup has ${parsed.cattle.length} animals (${newAnimals} new, ${parsed.cattle.length - newAnimals} already here and will be updated), `
+                + `${backupPaddocks.length} paddocks (${newPaddocks.length} new) and ${(parsed.tasks || []).length} tasks (${newTasks.length} new).\n\n`
+                + 'Nothing is deleted. Animals not in the file are left as they are.\n\nRestore it?';
+            if (!confirm(preview)) return;
+
+            const currentName = (document.querySelector('.logo-text span').textContent || '').trim();
+            let renameFarm = false;
+            if (parsed.farmName && String(parsed.farmName).trim() && String(parsed.farmName).trim() !== currentName) {
+                renameFarm = confirm(`The backup is from a farm called "${parsed.farmName}". Your farm is called "${currentName}".\n\nPress OK to also rename your farm to "${parsed.farmName}", or Cancel to keep "${currentName}".`);
+            }
+
+            let result = null;
+            const done = await runSave(null, async () => {
+                // Paddocks first, so the animals' pasture ids have something to point at.
+                for (const p of newPaddocks) await db.savePaddock(p);
+                result = await importCattle(parsed.cattle);
+                for (const t of newTasks) {
+                    const { id, ...fresh } = t; // ids from another farm mean nothing here
+                    await db.saveTask(fresh);
+                }
+                if (parsed.farm_location) {
+                    let current = null;
+                    try { current = await db.getSetting('farm_location'); } catch (e) { /* ignore */ }
+                    if (!current) await db.saveSetting('farm_location', parsed.farm_location);
+                }
+                if (renameFarm) {
+                    const name = String(parsed.farmName).trim();
+                    if (db.mode === 'supabase' && db.farmId) await db.updateFarm({ name });
+                    await db.saveSetting('farm_name', name);
+                }
+                await loadAppState();
+                renderDashboard();
+                renderCattleHerd();
+                renderPasturesView();
+                renderTasks();
+            }, 'Could not restore this backup');
+
+            if (done) {
+                alert(`Restored: ${result.added} animals added, ${result.updated} updated, ${newPaddocks.length} paddocks added, ${newTasks.length} tasks added. Cattle that were not in the file were left as they are.`);
             }
         };
         reader.readAsText(file);
