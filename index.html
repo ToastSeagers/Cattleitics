@@ -936,6 +936,16 @@
                     </select>
                 </div>
 
+                <div class="form-group" id="event-preg-outcome-group" hidden>
+                    <label for="event-preg-outcome">Pregnancy result</label>
+                    <select class="form-control" id="event-preg-outcome">
+                        <option value="">Not recorded (no change)</option>
+                        <option value="confirmed">Confirmed pregnant</option>
+                        <option value="open">Open (not pregnant)</option>
+                        <option value="calved">Calved</option>
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label for="event-desc">Detailed Description *</label>
                     <textarea class="form-control" id="event-desc" rows="3" placeholder="e.g. Anthrax vaccination administered. No adverse reactions." required></textarea>
@@ -993,14 +1003,18 @@
 
                 <div class="form-group">
                     <label for="task-cattle-field">Target Animals</label>
-                    <input type="text" class="form-control" id="task-cattle-field" placeholder="e.g. All Active, or A001">
+                    <select class="form-control" id="task-cattle-field">
+                        <option value="All Active">All Active</option>
+                        <!-- The herd's ear tags are added by the app -->
+                    </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="task-status-field">Priority *</label>
+                    <label for="task-status-field">Priority or status *</label>
                     <select class="form-control" id="task-status-field" required>
                         <option value="Pending">Normal Priority (Pending)</option>
                         <option value="Urgent">High Priority (Urgent)</option>
+                        <option value="Completed">Completed</option>
                     </select>
                 </div>
 

@@ -2235,6 +2235,17 @@ function populateFormSelectors() {
         movePastureSelect.innerHTML += `<option value="${esc(p.id)}">${esc(p.name)}</option>`;
     });
 
+    // Task target: "All Active" plus the ear tags of the active herd
+    const targetSelect = document.getElementById('task-cattle-field');
+    if (targetSelect) {
+        const keep = targetSelect.value;
+        targetSelect.innerHTML = '<option value="All Active">All Active</option>';
+        currentCattleList.filter(c => c.status === 'Active').forEach(c => {
+            targetSelect.innerHTML += `<option value="${esc(c.tagId)}">${esc(c.tagId)}${c.name ? ' - ' + esc(c.name) : ''}</option>`;
+        });
+        if (keep) { ensureSelectOption(targetSelect, keep, keep); targetSelect.value = keep; }
+    }
+
     damSelect.innerHTML = '<option value="">Unknown / None</option>';
     sireSelect.innerHTML = '<option value="">Unknown / None</option>';
 
@@ -2256,6 +2267,13 @@ function bindFormHandlers() {
     const eventForm = document.getElementById('timeline-event-form');
     const taskForm = document.getElementById('task-add-edit-form');
     const movementForm = document.getElementById('pasture-movement-form');
+
+    // The pregnancy result choice only makes sense for a pregnancy check
+    document.getElementById('event-type').addEventListener('change', (ev) => {
+        const isPregnancy = ev.target.value === 'Pregnancy';
+        document.getElementById('event-preg-outcome-group').hidden = !isPregnancy;
+        if (!isPregnancy) document.getElementById('event-preg-outcome').value = '';
+    });
 
     // 1. Cattle Profile Add/Edit Submit
     cowForm.addEventListener('submit', async (e) => {
@@ -2366,10 +2384,23 @@ function bindFormHandlers() {
                 document.getElementById('event-performer').value.trim() || currentPerformer()
             );
 
+            // An explicit pregnancy result wins over guessing from the words in the description.
+            const outcome = event.type === 'Pregnancy' ? document.getElementById('event-preg-outcome').value : '';
+            if (outcome) {
+                const outcomeText = { confirmed: 'Confirmed pregnant', open: 'Open (not pregnant)', calved: 'Calved' }[outcome];
+                if (outcomeText && !event.description.toLowerCase().includes(outcomeText.toLowerCase())) {
+                    event.description = `${event.description} Result: ${outcomeText}.`;
+                }
+            }
             cow.history.push(event);
 
             // Reproductive pregnancy integration from diagnostic
-            if (event.type === 'Pregnancy') {
+            if (outcome === 'confirmed') {
+                cow.pregnant = true;
+            } else if (outcome === 'open' || outcome === 'calved') {
+                cow.pregnant = false;
+                cow.expectedCalvingDate = null;
+            } else if (event.type === 'Pregnancy') {
                 const text = event.description.toLowerCase();
                 const negated = /\b(not|un-?confirmed|negative|open|empty|no)\b/.test(text);
                 if (!negated && (text.includes('confirmed pregnant') || text.includes('inseminated'))) {
@@ -2409,15 +2440,19 @@ function bindFormHandlers() {
         };
 
         // Target: "All Active" or the tag of an animal on this farm (case does not matter).
+        // An older task may carry free text from before this was a list; that value is kept if it was not changed.
+        const earlier = taskId ? currentTaskList.find(t => String(t.id) === String(taskId)) : null;
+        const keepsOldValue = !!earlier && String(earlier.targetCattle) === taskData.targetCattle;
         if (/^all( active)?$/i.test(taskData.targetCattle)) {
             taskData.targetCattle = 'All Active';
-        } else {
+        } else if (!keepsOldValue) {
             const targetTag = normaliseTag(taskData.targetCattle);
-            if (!currentCattleList.some(c => normaliseTag(c.tagId) === targetTag)) {
+            const match = currentCattleList.find(c => normaliseTag(c.tagId) === targetTag);
+            if (!match) {
                 showFormError(taskForm, `There is no animal with the tag "${taskData.targetCattle}". Pick an ear tag from your herd, or leave it as "All Active".`, document.getElementById('task-cattle-field'));
                 return;
             }
-            taskData.targetCattle = currentCattleList.find(c => normaliseTag(c.tagId) === targetTag).tagId;
+            taskData.targetCattle = match.tagId;
         }
 
         if (taskId) {
@@ -3235,6 +3270,7 @@ function openEventLoggerModal(tagId) {
     document.getElementById('event-cow-tag').value = tagId;
     document.getElementById('event-date').value = todayLocal();
     document.getElementById('event-performer').value = currentPerformer();
+    document.getElementById('event-preg-outcome-group').hidden = true; // only for pregnancy checks
 
     openModal('event-form-modal');
 }
@@ -3259,16 +3295,11 @@ function openTaskFormModal(taskId = null) {
             document.getElementById('task-desc-field').value = task.description || '';
             document.getElementById('task-date-field').value = task.dueDate;
             document.getElementById('task-category-field').value = task.category;
-            document.getElementById('task-cattle-field').value = task.targetCattle;
-            // The form must be able to show "Completed", or editing a finished task would re-open it.
-            const statusSelect = document.getElementById('task-status-field');
-            if (!statusSelect.querySelector('option[value="Completed"]')) {
-                const done = document.createElement('option');
-                done.value = 'Completed';
-                done.textContent = 'Completed';
-                statusSelect.appendChild(done);
-            }
-            statusSelect.value = task.status;
+            // An old target that is no longer in the list (free text, or an animal that was sold) is kept as an option.
+            const targetSelect = document.getElementById('task-cattle-field');
+            ensureSelectOption(targetSelect, task.targetCattle, task.targetCattle);
+            targetSelect.value = task.targetCattle || 'All Active';
+            document.getElementById('task-status-field').value = task.status;
         }
     } else {
         title.innerHTML = `<i class="fa-solid fa-list-check"></i> Add Schedule Task`;
