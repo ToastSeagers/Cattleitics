@@ -3586,12 +3586,16 @@ function computeAgeMonths(dobString) {
     const now = new Date();
     let months = (now.getFullYear() - dob.getFullYear()) * 12 + (now.getMonth() - dob.getMonth());
     if (now.getDate() < dob.getDate()) months -= 1;
+    if (dob > now) return null; // a date of birth in the future is not an age
     return Math.max(0, months);
 }
 
 function formatAgeString(dobString) {
     const totalMonths = computeAgeMonths(dobString);
-    if (totalMonths === null) return 'Unknown';
+    if (totalMonths === null) {
+        const dob = parseDob(dobString);
+        return dob && dob > new Date() ? 'Date of birth in the future' : 'Unknown';
+    }
     
     if (totalMonths < 1) {
         return 'Calf (<1 mo)';
