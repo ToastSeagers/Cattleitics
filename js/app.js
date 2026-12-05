@@ -1126,31 +1126,38 @@ function renderMiniPaddockDrawer(paddock) {
 /**
  * Toggles a task status to completed in the database.
  */
-async function toggleTaskComplete(taskId) {
-    const task = currentTaskList.find(t => t.id === taskId);
-    if (task) {
-        task.status = task.status === 'Completed' ? 'Pending' : 'Completed';
-        await db.saveTask(task);
-        
-        // Log event for target cattle if it is associated with a specific cow
-        if (task.status === 'Completed' && task.targetCattle && task.targetCattle !== 'All Active' && task.targetCattle !== 'All') {
-            const cow = currentCattleList.find(c => c.tagId === task.targetCattle);
-            if (cow) {
-                const event = {
-                    id: newId(),
-                    date: new Date().toISOString().split('T')[0],
-                    type: 'Health',
-                    description: `Completed task: ${task.title}. ${task.description || ''}`,
-                    performer: currentPerformer()
-                };
-                cow.history.push(event);
-                await db.saveCow(cow);
-            }
-        }
+const tasksBeingToggled = new Set();
 
-        await loadAppState();
-        renderDashboard();
-        renderTasks();
+async function toggleTaskComplete(taskId) {
+    const original = currentTaskList.find(t => t.id === taskId);
+    if (!original || tasksBeingToggled.has(taskId)) return;
+    tasksBeingToggled.add(taskId);
+    try {
+        await runSave(null, async () => {
+            // Work on copies; the lists on screen change only after the save worked.
+            const task = { ...original, status: original.status === 'Completed' ? 'Pending' : 'Completed' };
+            await db.saveTask(task);
+
+            // Log event for target cattle if it is associated with a specific cow
+            if (task.status === 'Completed' && task.targetCattle && task.targetCattle !== 'All Active' && task.targetCattle !== 'All') {
+                const found = currentCattleList.find(c => c.tagId === task.targetCattle);
+                if (found) {
+                    const cow = cloneRecord(found);
+                    cow.history = cow.history || [];
+                    cow.history.push(newHistoryEntry(
+                        new Date().toISOString().split('T')[0], 'Health',
+                        `Completed task: ${task.title}. ${task.description || ''}`, currentPerformer()
+                    ));
+                    await db.saveCow(cow);
+                }
+            }
+
+            await loadAppState();
+            renderDashboard();
+            renderTasks();
+        }, 'Could not update this task');
+    } finally {
+        tasksBeingToggled.delete(taskId);
     }
 }
 
@@ -1548,10 +1555,14 @@ function renderTasks() {
         item.querySelector('.delete-task-btn').addEventListener('click', async (e) => {
             e.stopPropagation();
             if (confirm(`Delete chore task: "${task.title}"?`)) {
-                await db.deleteTask(task.id);
-                await loadAppState();
-                renderTasks();
-                renderDashboard();
+                const deleted = await runSave(e.currentTarget, async () => {
+                    await db.deleteTask(task.id);
+                    await loadAppState();
+                }, 'Could not delete this task');
+                if (deleted) {
+                    renderTasks();
+                    renderDashboard();
+                }
             }
         });
 
@@ -1703,19 +1714,21 @@ function bindFormHandlers() {
         e.preventDefault();
         
         const cowTag = document.getElementById('event-cow-tag').value;
-        const cow = currentCattleList.find(c => c.tagId === cowTag);
-        
-        if (cow) {
-            const event = {
-                id: newId(),
-                date: document.getElementById('event-date').value,
-                type: document.getElementById('event-type').value,
-                description: document.getElementById('event-desc').value.trim(),
-                performer: document.getElementById('event-performer').value.trim() || currentPerformer()
-            };
+        const found = currentCattleList.find(c => c.tagId === cowTag);
+
+        if (found) {
+            // Work on a copy; the animal on screen changes only after the save worked.
+            const cow = cloneRecord(found);
+            cow.history = cow.history || [];
+            const event = newHistoryEntry(
+                document.getElementById('event-date').value,
+                document.getElementById('event-type').value,
+                document.getElementById('event-desc').value.trim(),
+                document.getElementById('event-performer').value.trim() || currentPerformer()
+            );
 
             cow.history.push(event);
-            
+
             // Reproductive pregnancy integration from diagnostic
             if (event.type === 'Pregnancy') {
                 if (event.description.toLowerCase().includes('confirmed pregnant') || event.description.toLowerCase().includes('inseminated')) {
@@ -1726,8 +1739,11 @@ function bindFormHandlers() {
                 }
             }
 
-            await db.saveCow(cow);
-            await loadAppState();
+            const saved = await runSave(eventForm, async () => {
+                await db.saveCow(cow);
+                await loadAppState();
+            }, 'Could not save this event');
+            if (!saved) return;
 
             // Refresh modal tabs and UI
             document.getElementById('event-form-modal').classList.remove('active');
@@ -1754,8 +1770,11 @@ function bindFormHandlers() {
             taskData.id = /^\d+$/.test(taskId) ? Number(taskId) : taskId;
         }
 
-        await db.saveTask(taskData);
-        await loadAppState();
+        const saved = await runSave(taskForm, async () => {
+            await db.saveTask(taskData);
+            await loadAppState();
+        }, 'Could not save this task');
+        if (!saved) return;
 
         document.getElementById('task-form-modal').classList.remove('active');
         renderTasks();
@@ -1770,24 +1789,28 @@ function bindFormHandlers() {
         const newPasture = document.getElementById('move-target-pasture').value;
         const reason = document.getElementById('move-reason').value.trim() || 'Pasture rotation';
 
-        const cow = currentCattleList.find(c => c.tagId === cowTag);
-        if (cow) {
+        const found = currentCattleList.find(c => c.tagId === cowTag);
+        if (found) {
+            // Work on a copy; the animal on screen changes only after the save worked.
+            const cow = cloneRecord(found);
+            cow.history = cow.history || [];
             const oldPastureName = getPaddockName(cow.pasture);
             const newPastureName = getPaddockName(newPasture);
 
             cow.pasture = newPasture;
-            
-            // Automatically log movement in historical timeline
-            cow.history.push({
-                id: newId(),
-                date: new Date().toISOString().split('T')[0],
-                type: 'Move',
-                description: `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,
-                performer: currentPerformer()
-            });
 
-            await db.saveCow(cow);
-            await loadAppState();
+            // Automatically log movement in historical timeline
+            cow.history.push(newHistoryEntry(
+                new Date().toISOString().split('T')[0], 'Move',
+                `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,
+                currentPerformer()
+            ));
+
+            const saved = await runSave(movementForm, async () => {
+                await db.saveCow(cow);
+                await loadAppState();
+            }, 'Could not move this animal');
+            if (!saved) return;
 
             document.getElementById('movement-form-modal').classList.remove('active');
             
@@ -2923,6 +2946,11 @@ function newId() {
         const r = Math.random() * 16 | 0;
         return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
     });
+}
+
+/** A deep copy, so a record can be changed and saved without touching the one on screen. */
+function cloneRecord(record) {
+    return (typeof structuredClone === 'function') ? structuredClone(record) : JSON.parse(JSON.stringify(record));
 }
 
 /** Builds a history entry with its own unique id. */
