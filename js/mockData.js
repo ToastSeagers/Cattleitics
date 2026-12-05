@@ -480,8 +480,15 @@ async function initializeDatabaseIfEmpty(dbInstance) {
         await dbInstance.saveSetting('farm_name', 'Demo Farm');
     }
 
-    const paddocks = await dbInstance.getAllPaddocks();
-    if (!paddocks || paddocks.length === 0) {
-        await dbInstance.savePaddocks(MOCK_PADDOCKS);
+    // Demo paddocks are added once. After that, deleting them all keeps them gone.
+    // 'paddocks_cleared' is the flag older versions used for the same purpose.
+    const alreadySeeded = await dbInstance.getSetting('paddocks_seeded');
+    if (!alreadySeeded) {
+        const legacyCleared = await dbInstance.getSetting('paddocks_cleared');
+        const paddocks = await dbInstance.getAllPaddocks();
+        if (!legacyCleared && (!paddocks || paddocks.length === 0)) {
+            await dbInstance.savePaddocks(MOCK_PADDOCKS);
+        }
+        await dbInstance.saveSetting('paddocks_seeded', true);
     }
 }

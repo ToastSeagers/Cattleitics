@@ -453,10 +453,23 @@
                         <button class="btn btn-primary" id="btn-save-account" style="margin-top: 0.75rem;">
                             <i class="fa-solid fa-floppy-disk"></i> Save Account
                         </button>
-                        <button class="btn btn-secondary" id="btn-change-password" style="margin-top: 0.5rem; width: 100%; justify-content: center;">
-                            <i class="fa-solid fa-key"></i> Change Password
-                        </button>
-                        <div id="account-status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <div id="account-status" role="status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+
+                        <form id="change-password-form" style="margin-top: 1.25rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;">
+                            <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-key"></i> Change password</h4>
+                            <div class="form-group">
+                                <label for="account-new-password">New password (at least 8 characters)</label>
+                                <input type="password" class="form-control" id="account-new-password" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="account-confirm-password">Type the new password again</label>
+                                <input type="password" class="form-control" id="account-confirm-password" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <button type="submit" class="btn btn-secondary" id="btn-change-password" style="margin-top: 0.5rem;">
+                                <i class="fa-solid fa-key"></i> Change Password
+                            </button>
+                            <div id="password-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        </form>
                     </div>
 
                     <!-- Backups card -->
@@ -501,6 +514,7 @@
                         <div id="team-members-list" style="margin-top: 1rem;">
                             <!-- Populated dynamically -->
                         </div>
+                        <div id="team-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
                         <div style="margin-top: 1rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;" id="invite-member-section">
                             <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;">Invite a Member</h4>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -905,7 +919,7 @@
 
                 <div class="form-group">
                     <label for="event-performer">Performer / Operator</label>
-                    <input type="text" class="form-control" id="event-performer" placeholder="e.g. Vet, or your own name">
+                    <input type="text" class="form-control" id="event-performer" placeholder="e.g. Vet name or farm worker">
                 </div>
 
                 <div class="form-footer" style="padding: 1rem 0 0 0; background: none; border-top: 1px solid var(--border-color);">

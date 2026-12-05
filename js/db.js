@@ -284,6 +284,20 @@ class CattleiticsDB {
     }
 
     /**
+     * Change a member's role. The database only allows owners (and superadmins)
+     * to do this for owners and admins, and keeps at least one owner.
+     */
+    async updateFarmMemberRole(userId, role) {
+        if (!this.farmId) throw new Error("No active farm");
+        const { error } = await this.supabase
+            .from('farm_members')
+            .update({ role })
+            .eq('farm_id', this.farmId)
+            .eq('user_id', userId);
+        if (error) throw error;
+    }
+
+    /**
      * Update farm details (name, location).
      */
     async updateFarm(updates) {
