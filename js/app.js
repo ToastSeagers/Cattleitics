@@ -702,9 +702,10 @@ async function initAccountSettings() {
             const newName = document.getElementById('account-name').value.trim();
             const statusEl = document.getElementById('account-status');
             try {
-                await db.supabase.from('profiles')
+                unwrap(await db.supabase.from('profiles')
                     .update({ owner_name: newName })
-                    .eq('id', db.user.id);
+                    .eq('id', db.user.id));
+                db.userName = newName;
                 statusEl.style.display = 'block';
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = 'Account updated successfully.';

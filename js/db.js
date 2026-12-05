@@ -12,6 +12,15 @@
 const SUPABASE_URL = 'https://pgerylvrwlyhviptwtym.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_s-Ckau-hOE1wxEbQaiTziw_URHdCODa';
 
+/**
+ * supabase-js does not throw; it returns { data, error }. This throws the
+ * error (so a failure can never look like success) and returns the data.
+ */
+function unwrap(result) {
+    if (result && result.error) throw result.error;
+    return result ? result.data : null;
+}
+
 class CattleiticsDB {
     constructor() {
         this.dbName = 'CattleiticsDB';
@@ -130,9 +139,9 @@ class CattleiticsDB {
                 this.farmId = memberships[0].farm_id;
                 this.farmRole = memberships[0].role;
                 // Save as active
-                await this.supabase.from('profiles')
+                unwrap(await this.supabase.from('profiles')
                     .update({ active_farm_id: this.farmId })
-                    .eq('id', this.user.id);
+                    .eq('id', this.user.id));
             }
         } else {
             // Get role for this farm
@@ -163,18 +172,20 @@ class CattleiticsDB {
      * Switch active farm context.
      */
     async switchFarm(farmId) {
-        this.farmId = farmId;
-        await this.supabase.from('profiles')
+        // Change the active farm only after the database accepted it.
+        unwrap(await this.supabase.from('profiles')
             .update({ active_farm_id: farmId })
-            .eq('id', this.user.id);
+            .eq('id', this.user.id));
         // Reload role
         const { data: membership } = await this.supabase
             .from('farm_members')
             .select('role')
             .eq('farm_id', farmId)
             .eq('user_id', this.user.id)
-            .single();
+            .maybeSingle();
+        this.farmId = farmId;
         this.farmRole = membership?.role || (this.globalRole === 'superadmin' ? 'owner' : 'member');
+        this.supportMode = false;
     }
 
     /**
@@ -272,6 +283,7 @@ class CattleiticsDB {
                     .rpc('create_farm', { farm_name: farmName });
                 if (farmErr) {
                     console.error("Farm creation error:", farmErr.message);
+                    throw new Error(`Your account was created, but the farm could not be set up (${farmErr.message}). Please sign in and try again, or contact support.`);
                 } else if (newFarmId) {
                     this.farmId = newFarmId;
                     this.farmRole = 'owner';
@@ -346,7 +358,8 @@ class CattleiticsDB {
                     .from('cattle_history').select('*')
                     .in('cattle_id', cattleIds)
                     .order('date');
-                if (!hErr) historyRows = hData;
+                if (hErr) throw hErr;
+                historyRows = hData;
             }
             return cattleRows.map(row => this._dbRowToAppFormat(row, historyRows.filter(h => h.cattle_id === row.id)));
         }
@@ -964,7 +977,7 @@ class CattleiticsDB {
         if (!this.isSuperAdmin()) throw new Error("Not authorized");
         this.farmId = farmId;
         this.farmRole = 'owner';
-        await this.supabase.from('profiles').update({ active_farm_id: farmId }).eq('id', this.user.id);
+        unwrap(await this.supabase.from('profiles').update({ active_farm_id: farmId }).eq('id', this.user.id));
     }
 
     /**
