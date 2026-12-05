@@ -58,21 +58,38 @@ class CattleiticsDB {
         }
 
         // Mode 2: Supabase cloud
+        let cloudFailed = true;
         if (window.supabase) {
             try {
                 this.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
                 const { data: { session } } = await this.supabase.auth.getSession();
+                cloudFailed = false;
                 if (session) {
                     this.user = session.user;
                     this.mode = 'supabase';
                     this.storageMode = 'Cloud Sync (Supabase)';
-                    await this._loadFarmContext();
+                    try {
+                        await this._loadFarmContext();
+                    } catch (ctxErr) {
+                        // Stay in cloud mode. The app shows a "could not load your farm, retry" screen.
+                        console.warn("Could not load farm context:", ctxErr.message);
+                        this.farmContextError = ctxErr;
+                    }
                     console.log("Cattleitics: Authenticated. Farm:", this.farmId);
                     return this;
                 }
             } catch (err) {
                 console.warn("Supabase connection failed:", err.message);
             }
+        }
+
+        // On the hosted site, never fall back to demo data kept in this browser
+        // when the cloud service could not be reached (blocked script, outage).
+        const hosted = window.location.protocol.startsWith('http') && !this.isLocalServer;
+        if (hosted && cloudFailed) {
+            this.mode = 'unavailable';
+            this.storageMode = 'Cloud service unreachable';
+            return this;
         }
 
         // Mode 3: Offline IndexedDB fallback
@@ -111,52 +128,82 @@ class CattleiticsDB {
     /**
      * Loads the user's active farm and role after authentication.
      */
-    async _loadFarmContext() {
+    _loadFarmContext() {
+        // Calls that arrive while a load is already running share that load.
+        if (this._farmContextPromise) return this._farmContextPromise;
+        this._farmContextPromise = this._loadFarmContextNow().finally(() => { this._farmContextPromise = null; });
+        return this._farmContextPromise;
+    }
+
+    /**
+     * Throws if the profile or memberships cannot be read, so the app can show
+     * "could not load your farm, retry" instead of "you have no farm".
+     */
+    async _loadFarmContextNow() {
+        this.farmContextError = null;
         // Get profile with active_farm_id and global_role
         const { data: profile, error } = await this.supabase
             .from('profiles')
             .select('active_farm_id, global_role, owner_name')
             .eq('id', this.user.id)
-            .single();
-
-        if (error || !profile) {
-            console.warn("Could not load profile:", error?.message);
+            .maybeSingle();
+        if (error) throw error;
+        if (!profile) {
+            // No profile row yet: nothing to load (the user has no farm).
+            this.farmId = null;
+            this.farmRole = null;
             return;
         }
 
         this.globalRole = profile.global_role || 'user';
         this.userName = profile.owner_name || '';
         this.farmId = profile.active_farm_id;
+        this.farmRole = null;
+        this.supportMode = false;
 
-        // If no active farm, try to find one they're a member of
-        if (!this.farmId) {
-            const { data: memberships } = await this.supabase
-                .from('farm_members')
-                .select('farm_id, role')
-                .eq('user_id', this.user.id)
-                .limit(1);
-            if (memberships && memberships.length > 0) {
-                this.farmId = memberships[0].farm_id;
-                this.farmRole = memberships[0].role;
-                // Save as active
-                unwrap(await this.supabase.from('profiles')
-                    .update({ active_farm_id: this.farmId })
-                    .eq('id', this.user.id));
-            }
-        } else {
-            // Get role for this farm
-            const { data: membership } = await this.supabase
+        if (this.farmId) {
+            // Make sure the user really belongs to the farm they were last in.
+            const { data: membership, error: mErr } = await this.supabase
                 .from('farm_members')
                 .select('role')
                 .eq('farm_id', this.farmId)
                 .eq('user_id', this.user.id)
-                .single();
-            this.farmRole = membership?.role || (this.globalRole === 'superadmin' ? 'owner' : 'member');
+                .maybeSingle();
+            if (mErr) throw mErr;
+            if (membership) {
+                this.farmRole = membership.role;
+            } else if (this.globalRole === 'superadmin') {
+                // A superadmin looking at someone else's farm.
+                this.farmRole = 'owner';
+                this.supportMode = true;
+            } else {
+                // Removed from that farm: forget it and pick another one, if any.
+                this.farmId = null;
+            }
+        }
+
+        // If no (valid) active farm, try to find one they're a member of
+        if (!this.farmId) {
+            const { data: memberships, error: msErr } = await this.supabase
+                .from('farm_members')
+                .select('farm_id, role')
+                .eq('user_id', this.user.id)
+                .limit(1);
+            if (msErr) throw msErr;
+            const next = memberships && memberships.length > 0 ? memberships[0] : null;
+            this.farmId = next ? next.farm_id : null;
+            this.farmRole = next ? next.role : null;
+            if (profile.active_farm_id !== this.farmId) {
+                // Save as active (or clear a farm the user can no longer see)
+                unwrap(await this.supabase.from('profiles')
+                    .update({ active_farm_id: this.farmId })
+                    .eq('id', this.user.id));
+            }
         }
     }
 
     /**
-     * Get list of farms the user belongs to.
+     * Get list of farms the user belongs to. Throws if they cannot be read.
      */
     async getUserFarms() {
         if (!this.supabase) return [];
@@ -164,8 +211,8 @@ class CattleiticsDB {
             .from('farm_members')
             .select('farm_id, role, farms(id, name, location)')
             .eq('user_id', this.user.id);
-        if (error) return [];
-        return data.map(m => ({ id: m.farms.id, name: m.farms.name, location: m.farms.location, role: m.role }));
+        if (error) throw error;
+        return data.filter(m => m.farms).map(m => ({ id: m.farms.id, name: m.farms.name, location: m.farms.location, role: m.role }));
     }
 
     /**
@@ -228,6 +275,12 @@ class CattleiticsDB {
             .eq('farm_id', this.farmId)
             .eq('user_id', userId);
         if (error) throw error;
+        // Best effort: stop the removed person's profile pointing at this farm.
+        // (Row-level security may refuse this; _loadFarmContext also copes on their next sign-in.)
+        const { error: clearErr } = await this.supabase.from('profiles')
+            .update({ active_farm_id: null })
+            .eq('id', userId).eq('active_farm_id', this.farmId);
+        if (clearErr) console.warn("Could not clear the removed member's active farm:", clearErr.message);
     }
 
     /**
@@ -313,8 +366,15 @@ class CattleiticsDB {
         return data;
     }
 
+    /** Sets a new password for the signed-in user (used after a reset-email link). */
+    async updatePassword(newPassword) {
+        if (!this.supabase) throw new Error("Cloud mode not available");
+        unwrap(await this.supabase.auth.updateUser({ password: newPassword }));
+    }
+
     async signOut() {
         if (!this.supabase) return;
+        this.supportMode = false;
         await this.supabase.auth.signOut();
         this.user = null;
         this.farmId = null;
@@ -329,12 +389,30 @@ class CattleiticsDB {
 
     onAuthStateChange(callback) {
         if (!this.supabase) return;
-        this.supabase.auth.onAuthStateChange(async (event, session) => {
-            this.user = session?.user || null;
-            if (this.user) {
+        // Keep this callback synchronous: awaiting other Supabase calls inside it
+        // can deadlock the auth lock. Heavy work is deferred with setTimeout.
+        this.supabase.auth.onAuthStateChange((event, session) => {
+            const newUser = session?.user || null;
+            if (event === 'SIGNED_OUT') {
+                this.user = null;
+                this.farmId = null;
+                this.farmRole = null;
+                this.globalRole = null;
+                this.supportMode = false;
+            } else if (newUser) {
+                const changedUser = !this.user || this.user.id !== newUser.id;
+                this.user = newUser;
                 this.mode = 'supabase';
                 this.storageMode = 'Cloud Sync (Supabase)';
-                await this._loadFarmContext();
+                // Only a real sign-in needs the farm looked up; a token refresh must
+                // not reset the active farm. A sign-in through signIn() loads it itself.
+                if (event === 'SIGNED_IN' && changedUser) {
+                    setTimeout(() => {
+                        if (this.user && !this.farmId) {
+                            this._loadFarmContext().catch(err => { this.farmContextError = err; });
+                        }
+                    }, 0);
+                }
             }
             callback(event, session);
         });
@@ -975,9 +1053,17 @@ class CattleiticsDB {
      */
     async adminAccessFarm(farmId) {
         if (!this.isSuperAdmin()) throw new Error("Not authorized");
+        // Support access lives in memory only. It is never saved to the profile,
+        // so the next sign-in puts the superadmin back in their own farm.
         this.farmId = farmId;
         this.farmRole = 'owner';
-        unwrap(await this.supabase.from('profiles').update({ active_farm_id: farmId }).eq('id', this.user.id));
+        this.supportMode = true;
+    }
+
+    /** Leaves support mode and returns to the signed-in person's own farm. */
+    async exitSupportMode() {
+        this.supportMode = false;
+        await this._loadFarmContext();
     }
 
     /**

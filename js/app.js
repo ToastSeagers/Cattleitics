@@ -22,10 +22,27 @@ let drawingMarkers = [];
 let activeDrawingPaddockId = null;
 
 
+// One-time setup guards (a second run must never bind a handler twice)
+let authHandlersBound = false;
+let authListenerRegistered = false;
+let appBound = false;
+
+// A reset-password email link opens the app with type=recovery in the URL.
+// Read it now, before the Supabase client tidies the address.
+let passwordRecoveryPending = /[#&?]type=recovery/.test(window.location.hash + window.location.search);
+
 // Page load initialization
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         await db.init();
+
+        // Hosted site and the cloud service could not be reached (blocked script, outage):
+        // stop here instead of falling back to demo data kept in this browser.
+        if (db.mode === 'unavailable') {
+            showBlockingScreen('fa-cloud-bolt', 'Cannot reach the cloud service',
+                'Cattleitics could not connect to its online service. Check your internet connection, turn off any ad blocker for this site, and try again. Nothing has been changed.');
+            return;
+        }
 
         // If we're in a cloud-capable environment (not local server), handle auth
         if (db.mode !== 'server' && window.supabase) {
@@ -37,6 +54,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 );
             }
 
+            // The login buttons and the auth listener are set up once, whether or
+            // not someone is signed in, so they keep working after a sign-out
+            // in another tab or an expired session.
+            bindAuthHandlers();
+            registerAuthListener();
+
             // Check for existing session
             const { data: { session } } = await db.supabase.auth.getSession();
             if (session) {
@@ -46,26 +69,224 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 // Show auth screen and wait for login
                 showAuthScreen();
-                bindAuthHandlers();
                 return; // Don't load app until authenticated
             }
-
-            // Listen for auth changes (logout, session expiry)
-            db.onAuthStateChange((event, session) => {
-                if (event === 'SIGNED_OUT') {
-                    showAuthScreen();
-                }
-            });
         }
 
         // Continue with normal app initialization
         await initializeApp();
+
+        if (passwordRecoveryPending && db.mode === 'supabase' && db.user) {
+            showPasswordRecoveryForm();
+        }
 
     } catch (err) {
         console.error("Critical error starting Cattleitics:", err);
         alert("Failed to initialize database. Please reload the browser.");
     }
 });
+
+/**
+ * Listens for sign-out (another tab, expired session) and password recovery.
+ * Registered once.
+ */
+function registerAuthListener() {
+    if (authListenerRegistered) return;
+    authListenerRegistered = true;
+    db.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+            handleSignedOut();
+        } else if (event === 'PASSWORD_RECOVERY') {
+            passwordRecoveryPending = true;
+            if (db.user && appBound) showPasswordRecoveryForm();
+        }
+    });
+}
+
+/** Clears everything from the previous session and shows the login screen. */
+function handleSignedOut() {
+    currentCattleList = [];
+    currentTaskList = [];
+    currentPaddockList = [];
+    resetViewState();
+    removeSupportBar();
+    const grid = document.getElementById('cattle-cards-grid');
+    if (grid) grid.innerHTML = '';
+    const recovery = document.getElementById('password-recovery-overlay');
+    if (recovery) recovery.remove();
+    ['login-password', 'signup-password', 'signup-password-confirm'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+    });
+    showAuthScreen();
+}
+
+/**
+ * Clears per-farm screen state: selected paddock, open modals, drawing mode.
+ * Call after signing out or changing farm.
+ */
+function resetViewState() {
+    selectedPaddockId = null;
+    activeTargetCowTag = null;
+    if (drawingMode) stopPaddockDrawingMode();
+    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+    const panel = document.getElementById('pasture-details-panel');
+    if (panel) panel.style.display = 'none';
+    const drawer = document.getElementById('mini-paddock-drawer');
+    if (drawer) drawer.style.display = 'none';
+}
+
+/** Moves the paddock map to the active farm's saved location (or the default). */
+async function recentreFarmMap() {
+    if (!farmMap) return;
+    const saved = await db.getSetting('farm_location').catch(() => null);
+    if (saved && typeof saved.lat === 'number' && typeof saved.lng === 'number') {
+        farmMap.setView([saved.lat, saved.lng], 15);
+    } else {
+        farmMap.setView([-33.362718, 26.503312], 16);
+    }
+}
+
+/** Full-page message with a Retry button (used when the farm or service cannot be reached). */
+function showBlockingScreen(icon, title, message) {
+    document.querySelector('.app-container').style.display = 'none';
+    const onboarding = document.getElementById('onboarding-screen');
+    if (onboarding) onboarding.style.display = 'none';
+    const authScreen = document.getElementById('auth-screen');
+    if (!authScreen) { alert(title + '. ' + message); return; }
+    authScreen.style.display = 'flex';
+    authScreen.querySelector('.auth-container').innerHTML = `
+        <div class="auth-logo">
+            <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
+            <h1 style="color: var(--gold); font-size: 1.8rem; margin-top: 0.75rem;">Cattleitics</h1>
+        </div>
+        <div class="auth-form-box">
+            <h3><i class="fa-solid ${esc(icon)}"></i> ${esc(title)}</h3>
+            <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">${esc(message)}</p>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="window.location.reload()">
+                <i class="fa-solid fa-rotate-right"></i> Retry
+            </button>
+        </div>
+    `;
+}
+
+/** Shows (or hides) the bar that tells a superadmin they are looking at someone else's farm. */
+function updateSupportBar() {
+    removeSupportBar();
+    if (!db.supportMode) return;
+    const name = (document.querySelector('.logo-text span') || {}).textContent || 'this farm';
+    const bar = document.createElement('div');
+    bar.id = 'support-mode-bar';
+    bar.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; z-index: 3000; display: flex; gap: 1rem; align-items: center; justify-content: center; padding: 0.4rem 1rem; background: var(--danger); color: #fff; font-size: 0.85rem;';
+    bar.innerHTML = `<span><i class="fa-solid fa-user-shield"></i> Support mode: viewing ${esc(name)}</span><button type="button" class="btn btn-sm" id="btn-exit-support" style="background: #fff; color: #000; padding: 0.15rem 0.6rem;">Exit</button>`;
+    document.body.appendChild(bar);
+    document.getElementById('btn-exit-support').addEventListener('click', exitSupportMode);
+}
+
+function removeSupportBar() {
+    const bar = document.getElementById('support-mode-bar');
+    if (bar) bar.remove();
+}
+
+async function exitSupportMode() {
+    try {
+        await db.exitSupportMode();
+        await afterFarmChange();
+    } catch (err) {
+        alert('Could not leave support mode: ' + err.message);
+    }
+}
+
+/** Reloads and redraws everything after the active farm changed. */
+async function afterFarmChange() {
+    resetViewState();
+    await loadAppState();
+    await recentreFarmMap();
+    updateSupportBar();
+    syncFarmSwitcher();
+    renderDashboard();
+    renderCattleHerd();
+    renderPasturesView();
+    renderTasks();
+}
+
+/** Keeps the farm drop-down in step with the active farm. */
+function syncFarmSwitcher() {
+    const select = document.getElementById('farm-switcher-select');
+    const switcher = document.getElementById('farm-switcher');
+    if (!select || !switcher) return;
+    if (db.supportMode) {
+        let option = [...select.options].find(o => o.value === db.farmId);
+        if (!option) {
+            option = document.createElement('option');
+            option.value = db.farmId;
+            option.textContent = ((document.querySelector('.logo-text span') || {}).textContent || 'Support farm') + ' (support)';
+            select.appendChild(option);
+        }
+        switcher.style.display = 'block';
+    }
+    if ([...select.options].some(o => o.value === db.farmId)) select.value = db.farmId;
+}
+
+/**
+ * Lets the person choose a new password after following a reset-email link.
+ */
+function showPasswordRecoveryForm() {
+    if (document.getElementById('password-recovery-overlay')) return;
+    passwordRecoveryPending = false;
+    const overlay = document.createElement('div');
+    overlay.id = 'password-recovery-overlay';
+    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); padding: 1rem;';
+    overlay.innerHTML = `
+        <form id="password-recovery-form" class="auth-form-box" style="max-width: 380px; width: 100%; background: var(--bg-card, #1e1e1e); padding: 1.5rem; border-radius: 8px;">
+            <h3><i class="fa-solid fa-key"></i> Choose a new password</h3>
+            <p style="color: var(--text-muted); margin: 0.5rem 0 1rem;">Use at least 8 characters.</p>
+            <label for="recovery-password">New password</label>
+            <input type="password" id="recovery-password" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
+            <label for="recovery-password-confirm">Type it again</label>
+            <input type="password" id="recovery-password-confirm" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
+            <div id="recovery-message" style="display: none; color: var(--danger); margin-bottom: 0.75rem;"></div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Save new password</button>
+        </form>
+    `;
+    document.body.appendChild(overlay);
+    document.getElementById('password-recovery-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
+        const message = document.getElementById('recovery-message');
+        const pw = document.getElementById('recovery-password').value;
+        const again = document.getElementById('recovery-password-confirm').value;
+        message.style.display = 'none';
+        try {
+            if (pw.length < 8) throw new Error('The password must be at least 8 characters.');
+            if (pw !== again) throw new Error('The two passwords do not match.');
+            await db.updatePassword(pw);
+            overlay.remove();
+            alert('Your password has been changed.');
+        } catch (err) {
+            message.textContent = err.message || 'Could not change the password.';
+            message.style.display = 'block';
+        } finally {
+            unlock();
+        }
+    });
+}
+
+/**
+ * Locks a form while its request runs. Returns a function that unlocks it,
+ * or null if it is already busy (a double click).
+ */
+function lockForm(form) {
+    if (!form || form.dataset.busy === '1') return null;
+    form.dataset.busy = '1';
+    const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')];
+    buttons.forEach(b => { b.disabled = true; });
+    return () => {
+        delete form.dataset.busy;
+        buttons.forEach(b => { b.disabled = false; });
+    };
+}
 
 /**
  * Shows the authentication screen overlay.
@@ -89,6 +310,9 @@ function hideAuthScreen() {
  * Binds login/signup form handlers.
  */
 function bindAuthHandlers() {
+    if (authHandlersBound) return;
+    authHandlersBound = true;
+
     // Toggle between login and signup
     document.getElementById('show-signup').addEventListener('click', (e) => {
         e.preventDefault();
@@ -122,6 +346,8 @@ function bindAuthHandlers() {
         const email = document.getElementById('forgot-email').value.trim();
         const errorEl = document.getElementById('forgot-error');
         errorEl.style.display = 'none';
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
 
         try {
             const { error } = await db.supabase.auth.resetPasswordForEmail(email, {
@@ -139,6 +365,8 @@ function bindAuthHandlers() {
             errorEl.style.borderColor = 'var(--danger)';
             errorEl.style.color = 'var(--danger)';
             errorEl.style.background = 'rgba(220, 53, 69, 0.1)';
+        } finally {
+            unlock();
         }
     });
 
@@ -149,6 +377,8 @@ function bindAuthHandlers() {
         const password = document.getElementById('login-password').value;
         const errorEl = document.getElementById('login-error');
         errorEl.style.display = 'none';
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
 
         try {
             await db.signIn(email, password);
@@ -157,6 +387,8 @@ function bindAuthHandlers() {
         } catch (err) {
             errorEl.textContent = err.message || 'Sign in failed. Check your credentials.';
             errorEl.style.display = 'block';
+        } finally {
+            unlock();
         }
     });
 
@@ -177,6 +409,8 @@ function bindAuthHandlers() {
             return;
         }
 
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
         try {
             const result = await db.signUp(email, password, farm, fullName);
             
@@ -203,6 +437,8 @@ function bindAuthHandlers() {
         } catch (err) {
             errorEl.textContent = err.message || 'Sign up failed. Please try again.';
             errorEl.style.display = 'block';
+        } finally {
+            unlock();
         }
     });
 }
@@ -228,19 +464,32 @@ async function initializeApp() {
             // Add sign out option
             addSignOutButton();
 
-            // Initialize farm switcher, admin panel, team members
-            await initFarmSwitcher();
-            initAdminPanel();
+            let cattle, hasCompletedOnboarding, farms = null;
+            try {
+                // A failed lookup at start-up must not look like "you have no farm".
+                if (db.farmContextError) throw db.farmContextError;
 
-            // Check if this is a new user (no cattle yet) - show onboarding
-            const cattle = await db.getAllCattle();
-            const hasCompletedOnboarding = await db.getSetting('onboarding_complete').catch(() => null);
-            
+                // Initialize farm switcher, admin panel, team members
+                await initFarmSwitcher();
+                initAdminPanel();
+
+                // Check if this is a new user (no cattle yet) - show onboarding
+                cattle = await db.getAllCattle();
+                hasCompletedOnboarding = await db.getSetting('onboarding_complete').catch(() => null);
+
+                // Check if they're a member of any farm
+                if (!db.farmId) farms = await db.getUserFarms();
+            } catch (err) {
+                console.error("Could not load the farm:", err);
+                showBlockingScreen('fa-triangle-exclamation', 'Could not load your farm',
+                    'Your farm could not be loaded just now (' + (err && err.message ? err.message : 'connection problem') + '). Your records are safe. Check your connection and try again.');
+                return;
+            }
+            updateSupportBar();
+
             // If user has no farm at all, they're a member-only user waiting to be added
             if (!db.farmId) {
-                // Check if they're a member of any farm
-                const farms = await db.getUserFarms();
-                if (farms.length === 0) {
+                if (farms && farms.length === 0) {
                     // No farm access at all — show waiting message
                     document.querySelector('.app-container').style.display = 'none';
                     const authScreen = document.getElementById('auth-screen');
@@ -284,13 +533,9 @@ async function initializeApp() {
         // Load initial state from Database
         await loadAppState();
 
-        // Bind core application event listeners
-        bindViewRouting();
-        bindFiltering();
-        bindFormHandlers();
-        bindModals();
-        bindDataOperations();
-        
+        // Bind core application event listeners (once only)
+        bindAppOnce();
+
         // Initial render
         renderDashboard();
         renderCattleHerd();
@@ -298,6 +543,21 @@ async function initializeApp() {
         renderTasks();
 
         console.log("Cattleitics Application fully loaded in storage mode: " + db.storageMode);
+}
+
+/**
+ * Binds the screens' event listeners the first time only. Running this twice
+ * (double click on Sign in, a retry after an error) would otherwise make every
+ * later click run twice.
+ */
+function bindAppOnce() {
+    if (appBound) return;
+    appBound = true;
+    bindViewRouting();
+    bindFiltering();
+    bindFormHandlers();
+    bindModals();
+    bindDataOperations();
 }
 
 /**
@@ -381,11 +641,7 @@ async function finishOnboarding() {
 
     await seedDemoData();
     await loadAppState();
-    bindViewRouting();
-    bindFiltering();
-    bindFormHandlers();
-    bindModals();
-    bindDataOperations();
+    bindAppOnce();
     renderDashboard();
     renderCattleHerd();
     renderPasturesView();
@@ -395,7 +651,11 @@ async function finishOnboarding() {
 /**
  * Binds onboarding screen event handlers.
  */
+let onboardingHandlersBound = false;
 function bindOnboardingHandlers() {
+    if (onboardingHandlersBound) return;
+    onboardingHandlersBound = true;
+
     // Download CSV template
     document.getElementById('btn-download-template').addEventListener('click', () => {
         const headers = [
@@ -462,8 +722,18 @@ function bindOnboardingHandlers() {
     });
 
     // Finish onboarding
-    document.getElementById('btn-onboarding-finish').addEventListener('click', async () => {
-        await finishOnboarding();
+    document.getElementById('btn-onboarding-finish').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+            await finishOnboarding();
+        } catch (err) {
+            console.error('Could not finish setup:', err);
+            alert('Could not finish setup: ' + (err.message || err));
+        } finally {
+            btn.disabled = false;
+        }
     });
 }
 
@@ -564,16 +834,19 @@ async function initFarmSwitcher() {
         `<option value="${esc(f.id)}" ${esc(f.id === db.farmId ? 'selected' : '')}>${esc(f.name)} (${esc(f.role)})</option>`
     ).join('');
 
-    select.addEventListener('change', async () => {
+    // Assigned (not added), so calling this again never stacks a second listener.
+    select.onchange = async () => {
         const newFarmId = select.value;
-        await db.switchFarm(newFarmId);
-        // Reload app state for the new farm
-        await loadAppState();
-        renderDashboard();
-        renderCattleHerd();
-        renderPasturesView();
-        renderTasks();
-    });
+        const previousFarmId = db.farmId;
+        try {
+            await db.switchFarm(newFarmId);
+            // Reset the previous farm's screen state, then reload for the new farm
+            await afterFarmChange();
+        } catch (err) {
+            alert('Could not switch farm: ' + (err.message || err));
+            select.value = previousFarmId || select.value;
+        }
+    };
 }
 
 /**
@@ -662,14 +935,14 @@ async function renderAdminPanel() {
  * Admin: access a specific farm.
  */
 async function adminAccessFarm(farmId, farmName) {
-    if (!confirm(`Switch to farm "${farmName}" for support access?`)) return;
-    await db.adminAccessFarm(farmId);
-    await loadAppState();
-    renderDashboard();
-    renderCattleHerd();
-    renderPasturesView();
-    renderTasks();
-    alert(`Now viewing: ${farmName}`);
+    if (!confirm(`Switch to farm "${farmName}" for support access? This is only for this visit; the next time you sign in you will be back in your own farm.`)) return;
+    try {
+        await db.adminAccessFarm(farmId);
+        await afterFarmChange();
+        alert(`Now viewing: ${farmName}`);
+    } catch (err) {
+        alert('Could not open that farm: ' + (err.message || err));
+    }
 }
 
 /**
@@ -3176,7 +3449,7 @@ function parseSettingsCsv(text) {
         name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
         dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
         status: 'status', currentpasture: 'pasture', pasture: 'pasture', paddock: 'pasture',
-        ispregnant: 'pregnant', pregnant: 'pregnant',
+        ispregnant: 'pregnant', ispregnanttruefalse: 'pregnant', pregnant: 'pregnant',
         expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
         damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
         purchasedate: 'purchaseDate', purchasepricezar: 'purchasePrice', purchaseprice: 'purchasePrice',
