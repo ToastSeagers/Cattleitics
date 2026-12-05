@@ -20,6 +20,13 @@ let currentDrawingCoords = [];
 let drawingPolyline = null;
 let drawingMarkers = [];
 let activeDrawingPaddockId = null;
+let farmMapTiles = null;
+let farmMapControlsBound = false;
+let farmMapUnlocked = false;      // phones: the user tapped "Tap to use the map"
+let farmMapFullscreen = false;
+let farmMapAutoFullscreen = false; // full screen was started by drawing, so drawing ends it
+let farmMapTileErrors = 0;
+let farmLocationLayers = [];
 
 
 // One-time setup guards (a second run must never bind a handler twice)
@@ -1915,10 +1922,11 @@ async function renderPasturesView() {
         }).addTo(farmMap);
 
         // Esri high-res satellite tile server (free & zero-dependency)
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        farmMapTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
             attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
         }).addTo(farmMap);
+        bindFarmMapControls();
 
         // Bind map clicks for drawing coordinates
         farmMap.on('click', (e) => {
@@ -1961,9 +1969,9 @@ async function renderPasturesView() {
                 className: 'leaflet-tooltip'
             });
 
-            // Interactive popup telemetries list
+            // Interactive popup with the paddock details
             let popupHTML = `<h4>${esc(paddock.name)}</h4>`;
-            popupHTML += `<p style="margin: 0.2rem 0;"><strong>Veld Class:</strong> ${esc(paddock.type)}</p>`;
+            popupHTML += `<p style="margin: 0.2rem 0;"><strong>Veld type:</strong> ${esc(paddock.type)}</p>`;
             popupHTML += `<p style="margin: 0.2rem 0;"><strong>Hectares:</strong> ${esc(paddock.size)}</p>`;
             popupHTML += `<p style="margin: 0.2rem 0;"><strong>Headcount:</strong> ${count} active stock</p>`;
             if (count > 0) {
@@ -4378,24 +4386,33 @@ function startPaddockDrawingMode(paddockId, existingCoords) {
     banner.style.display = 'flex';
     banner.innerHTML = `
         <span>
-            <i class="fa-solid fa-draw-polygon" style="color: var(--gold); margin-right: 0.5rem;"></i> 
+            <i class="fa-solid fa-draw-polygon" style="color: var(--gold); margin-right: 0.5rem;" aria-hidden="true"></i> 
             Drawing <strong>${esc(document.getElementById('paddock-name-field').value || 'New Paddock')}</strong> boundary
             <span id="map-drawing-size-status" style="margin-left: 0.5rem; color: var(--gold); font-weight: bold;"></span>
+            <small class="map-drawing-hint">Tap the map to place each corner. Drag a corner to move it.</small>
         </span>
         <div class="map-drawing-actions">
-            <button type="button" class="btn btn-gold btn-sm" id="btn-finish-drawing" style="padding: 0.3rem 0.75rem; font-size: 0.75rem; color: #060a07; font-weight: bold;"><i class="fa-solid fa-check"></i> Finish</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-drawing" style="padding: 0.3rem 0.75rem; font-size: 0.75rem; background-color: var(--danger); border-color: var(--danger); color: white;"><i class="fa-solid fa-trash-can"></i> Clear</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-drawing" style="padding: 0.3rem 0.75rem; font-size: 0.75rem;"><i class="fa-solid fa-xmark"></i> Cancel</button>
+            <button type="button" class="btn btn-gold btn-sm" id="btn-finish-drawing"><i class="fa-solid fa-check" aria-hidden="true"></i> Finish</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-undo-drawing"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo point</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-clear-drawing"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-drawing"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancel</button>
         </div>
     `;
 
     // Bind event listeners for drawing action buttons
     document.getElementById('btn-finish-drawing').addEventListener('click', finishPaddockDrawing);
+    document.getElementById('btn-undo-drawing').addEventListener('click', undoDrawingPoint);
     document.getElementById('btn-clear-drawing').addEventListener('click', clearPaddockDrawing);
     document.getElementById('btn-cancel-drawing').addEventListener('click', cancelPaddockDrawing);
 
-    // Shift screen view context straight to the map area
-    document.getElementById('farm-gis-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // On a phone, drawing happens full screen so the whole boundary fits under thumbs
+    if (isPhoneLayout() && !farmMapFullscreen) {
+        farmMapAutoFullscreen = true;
+        setFarmMapFullscreen(true);
+    } else if (!farmMapFullscreen) {
+        document.getElementById('farm-gis-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    updateFarmMapLock();
 
     // Load existing coordinates if editing
     if (existingCoords && existingCoords.length > 0) {
@@ -4419,7 +4436,7 @@ function addPointToDrawing(latlng) {
         draggable: true,
         icon: L.divIcon({
             className: 'drawing-node-marker',
-            iconSize: [12, 12]
+            iconSize: [26, 26]
         })
     }).addTo(farmMap);
     
@@ -4458,6 +4475,23 @@ function updateDrawingPolyline() {
         } else {
             sizeSpan.innerHTML = '';
         }
+    }
+}
+
+/** Removes the last corner placed (a slipped thumb should not mean starting again). */
+function undoDrawingPoint() {
+    if (currentDrawingCoords.length === 0) return;
+    currentDrawingCoords.pop();
+    const marker = drawingMarkers.pop();
+    if (marker) marker.remove();
+    if (drawingPolyline) {
+        if (currentDrawingCoords.length < 2) { drawingPolyline.remove(); drawingPolyline = null; }
+        else drawingPolyline.setLatLngs(currentDrawingCoords);
+    }
+    const sizeSpan = document.getElementById('map-drawing-size-status');
+    if (sizeSpan) {
+        sizeSpan.textContent = currentDrawingCoords.length >= 3
+            ? `(${calculatePolygonAreaHectares(currentDrawingCoords).toFixed(2)} ha)` : '';
     }
 }
 
@@ -4506,6 +4540,159 @@ function stopPaddockDrawingMode() {
     if (banner) {
         banner.style.display = 'none';
     }
+    if (farmMapAutoFullscreen) {
+        farmMapAutoFullscreen = false;
+        setFarmMapFullscreen(false);
+    }
+    updateFarmMapLock();
+}
+
+/**
+ * ==================== PADDOCK MAP ON A PHONE ====================
+ */
+
+function isPhoneLayout() {
+    return window.matchMedia('(max-width: 768px)').matches;
+}
+
+/** True on touch screens, where one finger on the map would otherwise trap page scrolling. */
+function isTouchLayout() {
+    return window.matchMedia('(pointer: coarse)').matches || isPhoneLayout();
+}
+
+/**
+ * On a touch screen the map is "locked" (the page scrolls under a finger) until
+ * the user taps "Tap to use the map". It stays open while full screen or drawing.
+ */
+function updateFarmMapLock() {
+    if (!farmMap) return;
+    const cover = document.getElementById('map-tap-cover');
+    const lock = isTouchLayout() && !farmMapUnlocked && !farmMapFullscreen && !drawingMode;
+    if (lock) {
+        farmMap.dragging.disable();
+        farmMap.touchZoom.disable();
+    } else {
+        farmMap.dragging.enable();
+        farmMap.touchZoom.enable();
+    }
+    if (cover) cover.hidden = !lock;
+}
+
+function setFarmMapFullscreen(on) {
+    const wrap = document.getElementById('farm-map-wrap');
+    const btn = document.getElementById('btn-map-fullscreen');
+    if (!wrap) return;
+    farmMapFullscreen = !!on;
+    wrap.classList.toggle('is-fullscreen', farmMapFullscreen);
+    document.body.classList.toggle('map-fullscreen', farmMapFullscreen);
+    if (btn) {
+        btn.setAttribute('aria-pressed', farmMapFullscreen ? 'true' : 'false');
+        btn.innerHTML = farmMapFullscreen
+            ? '<i class="fa-solid fa-compress" aria-hidden="true"></i> <span>Exit full screen</span>'
+            : '<i class="fa-solid fa-expand" aria-hidden="true"></i> <span>Full screen</span>';
+    }
+    updateFarmMapLock();
+    if (farmMap) setTimeout(() => farmMap.invalidateSize(), 50);
+}
+
+function showFarmMapNote(show, text) {
+    const note = document.getElementById('map-offline-note');
+    if (!note) return;
+    if (text) note.textContent = text;
+    note.hidden = !show;
+}
+
+/** Asks the browser for the current position. Rejects with an Error whose message is ready to show. */
+function getCurrentLocation() {
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject(new Error('This browser cannot share your location. Move the map by hand instead.'));
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
+            err => {
+                if (err && err.code === 1) {
+                    reject(new Error('Location is turned off for this site. To use it, allow location for this site in your browser settings, or move the map by hand.'));
+                } else {
+                    reject(new Error('Could not find your location. Try again in the open, or move the map by hand.'));
+                }
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+        );
+    });
+}
+
+async function locateOnFarmMap() {
+    const btn = document.getElementById('btn-map-locate');
+    if (!farmMap || !btn || btn.classList.contains('is-busy')) return;
+    btn.classList.add('is-busy');
+    showToast('Your browser will ask to share your location. It is only used to show where you are on this map and is not saved.', 'info');
+    try {
+        const here = await getCurrentLocation();
+        farmLocationLayers.forEach(l => l.remove());
+        farmLocationLayers = [
+            L.circle([here.lat, here.lng], { radius: Math.min(here.accuracy || 20, 500), color: '#00b4d8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(farmMap),
+            L.circleMarker([here.lat, here.lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#00b4d8', fillOpacity: 1, interactive: false }).addTo(farmMap)
+        ];
+        farmMap.setView([here.lat, here.lng], Math.max(farmMap.getZoom(), 16));
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        btn.classList.remove('is-busy');
+    }
+}
+
+/** Wires the map buttons, the tap cover and the "map could not load" message. Runs once. */
+function bindFarmMapControls() {
+    if (farmMapControlsBound || !farmMap) return;
+    farmMapControlsBound = true;
+
+    document.getElementById('btn-map-locate').addEventListener('click', locateOnFarmMap);
+    document.getElementById('btn-map-fullscreen').addEventListener('click', () => {
+        farmMapAutoFullscreen = false;
+        setFarmMapFullscreen(!farmMapFullscreen);
+    });
+    document.getElementById('map-tap-cover').addEventListener('click', () => {
+        farmMapUnlocked = true;
+        updateFarmMapLock();
+    });
+
+    // Touching anywhere outside the map locks it again, so the page can be scrolled
+    document.addEventListener('touchstart', (e) => {
+        if (!farmMapUnlocked || farmMapFullscreen || drawingMode) return;
+        const wrap = document.getElementById('farm-map-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+            farmMapUnlocked = false;
+            updateFarmMapLock();
+        }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && farmMapFullscreen && !drawingMode) {
+            if (!document.body.classList.contains('modal-open')) setFarmMapFullscreen(false);
+        }
+    });
+
+    window.addEventListener('resize', () => { updateFarmMapLock(); if (farmMap) farmMap.invalidateSize(); });
+
+    // Satellite pictures need a connection: say so instead of showing a grey box
+    farmMapTiles.on('tileerror', () => {
+        farmMapTileErrors++;
+        if (farmMapTileErrors >= 2) {
+            showFarmMapNote(true, navigator.onLine === false
+                ? 'Map could not load. You are offline, so the satellite picture is missing. Your paddock outlines still show.'
+                : 'Map could not load. You may be offline. Check your connection.');
+        }
+    });
+    farmMapTiles.on('tileload', () => {
+        farmMapTileErrors = 0;
+        showFarmMapNote(false);
+    });
+    window.addEventListener('online', () => { farmMapTileErrors = 0; if (farmMapTiles) farmMapTiles.redraw(); });
+    if (navigator.onLine === false) showFarmMapNote(true, 'Map could not load. You are offline, so the satellite picture is missing. Your paddock outlines still show.');
+
+    updateFarmMapLock();
 }
 
 /**

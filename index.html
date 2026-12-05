@@ -406,7 +406,15 @@
                     
                     <!-- Side-by-Side Map and List Layout -->
                     <div class="pastures-layout-split">
-                        <div id="farm-gis-map" style="height: 520px; border-radius: 12px; border: 1px solid var(--border-color); position: relative; z-index: 10;"></div>
+                        <div class="farm-map-wrap" id="farm-map-wrap">
+                            <div id="farm-gis-map" class="farm-map" role="region" aria-label="Satellite map of your paddocks"></div>
+                            <div class="map-toolbar">
+                                <button type="button" class="map-tool-btn" id="btn-map-locate"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> <span>My location</span></button>
+                                <button type="button" class="map-tool-btn" id="btn-map-fullscreen" aria-pressed="false"><i class="fa-solid fa-expand" aria-hidden="true"></i> <span>Full screen</span></button>
+                            </div>
+                            <button type="button" class="map-tap-cover" id="map-tap-cover" hidden><span><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Tap to use the map</span></button>
+                            <div class="map-offline-note" id="map-offline-note" role="status" hidden>Map could not load. You may be offline.</div>
+                        </div>
                         
                         <div class="pastures-list-column">
                             <h4 style="color: var(--gold); margin-bottom: 0.5rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-list"></i> Paddock List</h4>
