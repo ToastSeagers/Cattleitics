@@ -1169,6 +1169,14 @@ class CattleiticsDB {
  */
 function compressImage(file, maxDimension = 600, quality = 0.7) {
     return new Promise((resolve, reject) => {
+        if (!file || !String(file.type || '').startsWith('image/')) {
+            reject(new Error('Please choose a photo (an image file).'));
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            reject(new Error('That photo is too large (over 15 MB). Please choose a smaller one.'));
+            return;
+        }
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = (event) => {
@@ -1181,11 +1189,13 @@ function compressImage(file, maxDimension = 600, quality = 0.7) {
                 else { if (height > maxDimension) { width = Math.round((width * maxDimension) / height); height = maxDimension; } }
                 canvas.width = width; canvas.height = height;
                 const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff'; // transparent PNGs become white, not black
+                ctx.fillRect(0, 0, width, height);
                 ctx.drawImage(img, 0, 0, width, height);
                 resolve(canvas.toDataURL('image/jpeg', quality));
             };
-            img.onerror = (err) => reject(err);
+            img.onerror = () => reject(new Error('That file could not be read as a picture.'));
         };
-        reader.onerror = (err) => reject(err);
+        reader.onerror = () => reject(new Error('That file could not be read.'));
     });
 }

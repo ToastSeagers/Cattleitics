@@ -534,7 +534,8 @@ async function initializeApp() {
                 }
             }
             
-            if (db.farmId && cattle.length === 0 && !hasCompletedOnboarding) {
+            // Only an owner or admin sets the farm up; other members of an empty farm go straight in.
+            if (db.farmId && cattle.length === 0 && !hasCompletedOnboarding && (db.mode !== 'supabase' || db.isFarmAdmin())) {
                 showOnboardingScreen();
                 // Pre-fill farm name from signup if available
                 const savedFarm = await db.getSetting('farm_name').catch(() => null);
@@ -595,7 +596,8 @@ function showOnboardingScreen() {
 /** Onboarding map instance and marker */
 let onboardingMap = null;
 let onboardingMarker = null;
-let onboardingCoords = { lat: -31.5, lng: 26.5 }; // Default: central Eastern Cape
+const ONBOARDING_DEFAULT_VIEW = { lat: -31.5, lng: 26.5 }; // where the map first opens (central Eastern Cape)
+let onboardingCoords = null; // set only when the owner clicks the map
 
 /**
  * Initializes the Leaflet map on the onboarding screen.
@@ -603,7 +605,7 @@ let onboardingCoords = { lat: -31.5, lng: 26.5 }; // Default: central Eastern Ca
 function initOnboardingMap() {
     if (onboardingMap) return; // Already initialized
 
-    onboardingMap = L.map('onboarding-map').setView([onboardingCoords.lat, onboardingCoords.lng], 6);
+    onboardingMap = L.map('onboarding-map').setView([ONBOARDING_DEFAULT_VIEW.lat, ONBOARDING_DEFAULT_VIEW.lng], 6);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap',
@@ -654,6 +656,7 @@ async function finishOnboarding() {
         onboardingMap = null;
         onboardingMarker = null;
     }
+    onboardingCoords = null;
 
     document.getElementById('onboarding-screen').style.display = 'none';
     document.querySelector('.app-container').style.display = '';
@@ -1361,7 +1364,7 @@ async function seedDemoData() {
  * Loads list values from IndexedDB into memory.
  */
 async function loadAppState() {
-    currentCattleList = await db.getAllCattle();
+    currentCattleList = (await db.getAllCattle()).map(normaliseCow);
     currentTaskList = await db.getAllTasks();
     
     // Load Paddocks using dedicated method supporting server API or offline fallback
@@ -1815,15 +1818,14 @@ async function renderPasturesView() {
     paddockPolygons = {};
 
     // 1. Initialize Map once if not already done
+    let mapIsNew = false;
     if (!farmMap) {
-        // Centre on this farm's paddocks or saved location, else all of South Africa
-        const startView = await getDefaultMapView();
-        const mapCenter = startView.center;
-        const mapZoom = startView.zoom;
-
+        mapIsNew = true;
+        // Create the map right away (before any await) so two overlapping calls
+        // can never both create it. It is centred on the farm further down.
         farmMap = L.map('farm-gis-map', {
             zoomControl: false
-        }).setView(mapCenter, mapZoom);
+        }).setView([-29, 24], 5);
 
         L.control.zoom({
             position: 'topleft'
@@ -1841,6 +1843,16 @@ async function renderPasturesView() {
                 addPointToDrawing(e.latlng);
             }
         });
+    }
+
+    if (mapIsNew) {
+        // Centre on this farm's paddocks or saved location, else all of South Africa
+        try {
+            const startView = await getDefaultMapView();
+            farmMap.setView(startView.center, startView.zoom);
+        } catch (err) {
+            console.warn('Could not centre the map on the farm:', err);
+        }
     }
 
     // 2. Draw all paddock polygons on the Leaflet map
@@ -1927,7 +1939,7 @@ async function renderPasturesView() {
             let thumbsHTML = '';
             if (count > 0) {
                 thumbsHTML = '<div class="paddock-thumbs-scroll">';
-                paddockCows = paddockCattle;
+                const paddockCows = paddockCattle;
                 paddockCows.slice(0, 5).forEach(cow => {
                     thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
                 });
@@ -2271,7 +2283,9 @@ function bindFormHandlers() {
 
             // Reproductive pregnancy integration from diagnostic
             if (event.type === 'Pregnancy') {
-                if (event.description.toLowerCase().includes('confirmed pregnant') || event.description.toLowerCase().includes('inseminated')) {
+                const text = event.description.toLowerCase();
+                const negated = /\b(not|un-?confirmed|negative|open|empty|no)\b/.test(text);
+                if (!negated && (text.includes('confirmed pregnant') || text.includes('inseminated'))) {
                     cow.pregnant = true;
                 } else if (event.description.toLowerCase().includes('calved') || event.description.toLowerCase().includes('gave birth')) {
                     cow.pregnant = false;
@@ -2396,7 +2410,7 @@ function bindFormHandlers() {
                 previewBox.innerHTML = ''; // Clear icon
             } catch (err) {
                 console.error("Image compression error:", err);
-                alert("Failed to process image. Try a smaller file.");
+                alert((err && err.message) ? err.message : "Failed to process image. Try a smaller file.");
             }
         }
     });
@@ -3066,7 +3080,7 @@ function openCattleFormModal(tagId = null) {
 
         // Photo loading
         if (cow.image) {
-            photoPreviewBox.style.backgroundImage = `url('${cow.image}')`;
+            photoPreviewBox.style.backgroundImage = 'url(' + JSON.stringify(String(cow.image)) + ')';
             photoPreviewBox.innerHTML = '';
         }
 
@@ -3667,6 +3681,18 @@ function esc(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+/** Makes sure an animal has the text fields the screens read (a missing breed or status must not blank the herd view). */
+function normaliseCow(cow) {
+    const c = { ...cow };
+    c.tagId = String(c.tagId === null || c.tagId === undefined ? '' : c.tagId);
+    c.name = c.name || '';
+    c.breed = String(c.breed || 'Unknown');
+    c.gender = String(c.gender || 'Cow');
+    c.status = String(c.status || 'Active');
+    if (!Array.isArray(c.history)) c.history = [];
+    return c;
 }
 
 /** One rule for ear tags everywhere: trimmed and upper case. */
