@@ -26,16 +26,16 @@ Use one term for each idea. Match the label on screen. If the app label and the 
 
 | Concept | Use | Do not use | Note |
 |---|---|---|---|
-| A fenced grazing area | **paddock** | field, kamp, enclosure | Say "camp" once per page at most, as "(some farmers say camp)". The app never says "camp". |
-| Same, on the app buttons | **Pasture** (only when quoting a button) | | Buttons read **Add Pasture**, **Edit Pasture**, **Delete Pasture**, **Save Pasture**. Screens read "Pasture Map" and "Paddock". Quote exactly what is on screen. |
+| A fenced grazing area | **paddock** | field, kamp, enclosure, pasture | Say "camp" once per page at most, as "(some farmers say camp)". The app never says "camp". |
+| Same, on the app buttons | **Paddock** | Pasture | The app now says paddock everywhere: **Add Paddock**, **Edit Paddock**, **Delete Paddock**, **Save Paddock**, **Move to Paddock**, **Confirm Move**. Fields read **Paddock Name**, **Paddock Size (Hectares)** and **Current Paddock**. Quote exactly what is on screen. |
 | One animal | **cattle record** or "animal" | cow (for all animals), head | Say cow, bull, heifer, steer, calf only for the real thing. |
 | The whole group | **herd** | stock, mob | The sidebar item is **Cattle Herd**. |
-| Ear tag / brand number | **tag number** | ID, tag ID | Match the form label when you see it. |
-| Sidebar screens | **Dashboard**, **Cattle Herd**, **Pasture Map**, **Task Board**, **Data Settings**, **App Guide** | menu, tab (for these) | Capitalise exactly as shown. |
+| Ear tag / brand number | **tag number** in running text | ID | The form field is labelled **Tag ID**. Use that label when telling the farmer what to type. |
+| Sidebar screens | **Dashboard**, **Cattle Herd**, **Paddock Map**, **Task Board**, **Data Settings**, **App Guide** | menu, tab (for these) | Capitalise exactly as shown. On a phone the bar at the bottom reads **Herd**, **Map** and **Tasks** for the middle three, and **More** opens **Data Settings**, **App Guide** and **Sign Out**. |
 | Tabs on a cattle profile | **Cattle Bio & History**, **Pedigree Links**, **Veterinary & Event Log** | section | Call them "tabs". |
-| A saved health or life entry | **event** | note, log entry | Button: **Log Event**. |
+| A saved health or life entry | **event** | note, log entry | On a profile, tap **Log Vet/Event** (or **Add Event** on the **Veterinary & Event Log** tab). Save with **Log Event**. |
 | Moving cattle between paddocks | **move** | transfer, rotate | Button: **Confirm Move**. |
-| Jobs to do | **task** | reminder, to-do | Screen: **Task Board**. |
+| Jobs to do | **task** | reminder, to-do | Screen: **Task Board**. Button: **Add New Task**. Save with **Save Task**. |
 | Spreadsheet file | **CSV file** | export sheet | Say "a spreadsheet file (CSV)" the first time. |
 | The people on a farm | **team**, **member** | user, staff | Roles: owner, admin, member. |
 | Someone's login | **account** | profile (that means the cattle profile) | |
@@ -47,9 +47,9 @@ New terms: add a row here in the same pull request that first uses them. Check t
 ## 4. How to write steps
 
 - Numbered list. One action per step. Start with a verb.
-- Write the exact on-screen label in **bold**: Tap **Add Pasture**. Do not paraphrase labels or change the capitals.
-- Put a field name in **bold** and what to type in `code font`: In **Pasture Size (Hectares)**, type `10ha`.
-- Say where to look if it is not obvious: "In the sidebar, tap **Pasture Map**."
+- Write the exact on-screen label in **bold**: Tap **Add Paddock**. Do not paraphrase labels or change the capitals.
+- Put a field name in **bold** and what to type in `code font`: In **Paddock Size (Hectares)**, type `10`.
+- Say where to look if it is not obvious: "In the sidebar, tap **Paddock Map**."
 - Mention what the farmer should see after a tricky step: "The paddock appears on the map."
 - No more than 8 steps per list. Split longer jobs into two pages or two lists with a short heading each.
 - Put warnings before the step they concern, in a line starting `**Careful:**`.
@@ -62,7 +62,7 @@ New terms: add a row here in the same pull request that first uses them. Check t
 - File name: `docs/user/img/<page>-<step>.png`, lower case, hyphens. Example: `draw-paddocks-03.png` is step 3 of `draw-paddocks.md`. Use `-overview` for a whole-screen shot.
 - Link with a path relative to the page, for example `![...](../img/draw-paddocks-03.png)`.
 - One screenshot per step only where the screen is not obvious. Crop is not allowed; show the whole viewport.
-- Alt text: describe what the farmer should notice, in one sentence, naming the button. Example: `The Add Pasture form with the name and size filled in. The Draw Boundaries button is below.`
+- Alt text: describe what the farmer should notice, in one sentence, naming the button. Example: `The Add Paddock form with the name and size filled in. The Draw Boundaries button is below.`
 - Never put information only in a screenshot. The step text must stand alone.
 - Refresh screenshots whenever the screen changes (see DOC-02).
 
@@ -127,12 +127,12 @@ Add a paddock to the map and draw its fence line. The app can then show which ca
 - About 5 minutes. A phone is fine.
 
 ## Steps
-1. In the sidebar, tap **Pasture Map**.
-2. Tap **Add Pasture**.
-3. In **Pasture / Paddock Name**, type `Ridge Pasture`.
-4. In **Pasture Size (Hectares)**, type `10ha`.
+1. In the sidebar, tap **Paddock Map**.
+2. Tap **Add Paddock**.
+3. In **Paddock Name**, type `Ridge Paddock`.
+4. In **Paddock Size (Hectares)**, type `10`.
 5. Tap **Draw Boundaries**, then tap each corner of the paddock on the map.
-6. Tap **Save Pasture**.
+6. Tap **Save Paddock**.
 
 ## What happens next
 The paddock appears on the map. Open it to see the cattle grazing there.

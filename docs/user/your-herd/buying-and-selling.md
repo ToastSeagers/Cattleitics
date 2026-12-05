@@ -1,0 +1,53 @@
+# Record buying and selling
+_Written for Cattleitics version 1.0._
+
+## What you will do
+Record what you paid for an animal, and when you sell one, record the date, price and buyer. You keep a record of where animals came from and went to, and the Dashboard adds up your purchase cost.
+
+## Before you start
+- The animal is already in your herd. See [Add and edit cattle](add-and-edit-cattle.md).
+- About 2 minutes.
+
+> **Example only.** The dates, products and amounts on this page are examples to show how Cattleitics works. They are not advice. Ask your own vet for vaccination, dosing and withdrawal-period advice for your herd. For tax, contracts, brand registration or movement permits, ask a qualified adviser or the relevant authority.
+
+Cattleitics records what you type. It does not give financial or legal advice, and it is not a tax record.
+
+## Steps: record a purchase
+1. Open the animal's profile and tap **Edit Profile**. Or tap **Add Cattle** for a new animal.
+2. Scroll to **Financial Records**.
+3. In **Purchase Date**, choose the date.
+4. In **Purchase Price (R)**, type the amount in rand, for example `12000`. Use numbers only.
+5. In **Bought from**, type the seller, for example `Local Auction`.
+6. Tap **Save Cattle**.
+
+## Steps: record a sale
+1. Open the animal's profile and tap **Edit Profile**.
+2. Change **Status** to **Sold**. Three fields appear.
+3. In **Sale Date**, choose the date.
+4. In **Sale Price (R)**, type the amount in rand.
+5. In **Sold to**, type the buyer.
+6. Tap **Save Cattle**.
+   <!-- screenshot: the Edit Cattle Record form with Status set to Sold and the sale fields showing -->
+
+**Careful:** Do not delete a sold animal. Keep the record and set the status. You lose the history if you delete it.
+
+## Steps: record a death
+1. Open the animal's profile and tap **Edit Profile**.
+2. Change **Status** to **Deceased**.
+3. Tap **Save Cattle**.
+4. Optionally, tap **Log Vet/Event** and write what happened. See [Keep a history of health and farm events](history-and-events.md).
+
+## What happens next
+- The profile's **Financial Breakdown** shows the purchase and sale details.
+- The **Dashboard** card **Herd value (purchase cost)** adds up the purchase prices of your **Active** animals. It is what you paid, not what the animals are worth today. A sold animal is no longer counted.
+- Sold and deceased animals are hidden from **Cattle Herd** at first. Choose **Status: Sold**, **Status: Deceased** or **Status: All** to see them.
+
+## Common problems
+- **The sale fields are not showing.** They appear only when **Status** is **Sold**.
+- **Sale Price shows R0.** You left **Sale Price (R)** empty. Edit the profile and type it.
+- **You changed a sold animal back to Active and the sale details are gone.** Saving with any status other than **Sold** clears the sale date, price and buyer. Type them in again if you need them.
+- **You cannot delete a paddock because of sold animals.** Sold and deceased animals still have a paddock on record. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
+
+## Related pages
+- [Add and edit cattle](add-and-edit-cattle.md)
+- [What the Dashboard tells you](../making-it-useful/what-the-dashboard-tells-you.md)

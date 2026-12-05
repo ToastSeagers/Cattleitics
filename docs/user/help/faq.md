@@ -1,0 +1,120 @@
+# Questions and answers
+_Written for Cattleitics version 1.0._
+
+## What you will do
+Find a quick answer to a common question about Cattleitics.
+
+## Before you start
+- About 2 minutes.
+
+## Steps
+1. Find your question below.
+2. Read the answer and follow the link if you want the full steps.
+3. If your question is not here, look in [Troubleshooting](troubleshooting.md).
+
+## Getting started
+**Does it cost anything?**
+No. Cattleitics is free to use.
+
+**Do I need to install anything?**
+No. Open **cattleitics.vercel.app** in your browser. There is no app to install yet.
+
+**Does it work without internet?**
+No. You need signal to sign in, load your records and save changes. Write things down in the field and type them in when you have signal.
+
+**Which language does it use?**
+English only.
+
+**Can I try it with fake data first?**
+Yes. Make an account and add made-up animals. Delete them or keep going with real ones. Use tags like `DEMO-001` so you can tell them apart.
+
+## Your herd
+**Why does Total Herd show a bigger number than my active cattle?**
+**Total Herd** counts every record, including sold and deceased animals. The line under it counts only active animals.
+
+**What is Herd value (purchase cost)?**
+It adds up what you paid for your active animals. It is not what they are worth now.
+
+**Why can I not see my sold animals?**
+The herd list starts on **Status: Active**. Change the status filter to **Sold** or **All**. See [Add and edit cattle](../your-herd/add-and-edit-cattle.md).
+
+**Can I edit or delete a history entry?**
+No. Add a new entry that explains the correction. See [Keep a history of health and farm events](../your-herd/history-and-events.md).
+
+**Can I remove a photo?**
+Not yet. You can replace it with another. See [Add a photo](../your-herd/photos.md).
+
+**Does the app work out when a cow will calve?**
+No. You type the expected date, after asking your vet. See [Record pregnancies and calvings](../your-herd/pregnancy-and-calving.md).
+
+**Can I move many animals at once?**
+Not yet. You move one animal at a time. See [Move cattle between paddocks](../your-farm/move-cattle.md).
+
+**Why does my animal show "Unknown paddock"?**
+Its paddock is empty or was deleted. Edit the animal and choose a paddock.
+
+## Paddocks and the map
+**Why can I not add cattle on a new farm?**
+Every animal needs a paddock, and a new farm has none. Draw one first. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
+
+**Why can I not delete a paddock?**
+Animals are still on record there, including sold and deceased ones. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
+
+**Is the paddock size exact?**
+No. It is worked out from the corners you tap on a satellite picture. Treat it as an estimate.
+
+## Tasks
+**Do tasks repeat or send reminders?**
+No. Add a new task for each date. Look at the **Dashboard** to see what is next. See [Use the Task Board](../tasks/the-task-board.md).
+
+**Does the app tell me what to vaccinate and when?**
+No. It only keeps your plan and your record. Ask your own vet what to give your herd.
+
+## Team and accounts
+**Can my family use the same farm?**
+Yes. Add them under **Data Settings**. See [Add people to your farm](../team/add-people.md).
+
+**Who can delete things?**
+Only owners and admins can delete animals and paddocks. Members can add and edit.
+
+**Can two people edit at the same time?**
+Yes. If you both change the same animal, the second person to save sees a message and must redo the change. Nothing is lost silently.
+
+**How do I change my password?**
+Open **Data Settings**. In **My Account**, under **Change password**, type the new password twice and tap **Change Password**. Use at least 8 characters.
+
+**I forgot my password.**
+On the sign-in screen, tap **Forgot your password?**, type your email and tap **Send Reset Link**. Follow the link in the email.
+
+**How do I sign out?**
+Open **Data Settings**. In **My Account**, tap **Sign out**. You can also use **Sign Out** in the sidebar, or under **More** on a phone.
+
+**How do I switch between farms?**
+If you belong to more than one farm, a drop-down appears at the top of the sidebar. Choose the farm there.
+
+## Your data
+**Where are my records kept?**
+In an online database run for Cattleitics. You need to sign in to see them.
+
+**Who can see my records?**
+The people on your farm's team. The people who run Cattleitics can also open a farm to help with a problem, and the app shows them a red bar when they do. See [Your data and privacy](../about/your-data-and-privacy.md).
+
+**How do I get my records out?**
+Use **Spreadsheet (CSV)** or **Full backup (JSON)** in **Data Settings**. See [Back up your data](../import-export/backups.md).
+
+**Can I bring in my spreadsheet?**
+Yes. See [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md).
+
+**Is Cattleitics veterinary or legal advice?**
+No. See [Terms](../about/terms.md).
+
+## What happens next
+If you still have a question, check [Troubleshooting](troubleshooting.md) or tell the person who looks after Cattleitics for you.
+
+## Common problems
+- **A link in this page does not open.** Open the guide's home page and use the list there: [Cattleitics user guide](../index.md).
+
+## Related pages
+- [Troubleshooting](troubleshooting.md)
+- [Glossary](glossary.md)
+- [Quick start](../quick-start.md)
