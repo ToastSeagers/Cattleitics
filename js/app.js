@@ -1577,7 +1577,12 @@ function renderDashboard() {
 
     const activeTasks = currentTaskList
         .filter(t => t.status !== 'Completed')
-        .sort((a, b) => (a.status === 'Urgent' ? -1 : 1))
+        .sort((a, b) => {
+            // Soonest due date first (overdue ones are the earliest); no date last; urgent breaks ties.
+            const da = a.dueDate || '9999-99-99', db_ = b.dueDate || '9999-99-99';
+            if (da !== db_) return da < db_ ? -1 : 1;
+            return (b.status === 'Urgent' ? 1 : 0) - (a.status === 'Urgent' ? 1 : 0);
+        })
         .slice(0, 4);
 
     if (activeTasks.length === 0) {
@@ -1651,7 +1656,13 @@ async function toggleTaskComplete(taskId) {
     try {
         await runSave(null, async () => {
             // Work on copies; the lists on screen change only after the save worked.
-            const task = { ...original, status: original.status === 'Completed' ? 'Pending' : 'Completed' };
+            // Un-completing restores Urgent from the stored priority; completing keeps it.
+            const task = { ...original };
+            if (original.status === 'Completed') task.status = original.priority === 'high' ? 'Urgent' : 'Pending';
+            else {
+                task.status = 'Completed';
+                if (original.status === 'Urgent') task.priority = 'high';
+            }
             await db.saveTask(task);
 
             // Log event for target cattle if it is associated with a specific cow
@@ -2295,9 +2306,26 @@ function bindFormHandlers() {
             status: document.getElementById('task-status-field').value
         };
 
+        // Target: "All Active" or the tag of an animal on this farm (case does not matter).
+        if (/^all( active)?$/i.test(taskData.targetCattle)) {
+            taskData.targetCattle = 'All Active';
+        } else {
+            const targetTag = normaliseTag(taskData.targetCattle);
+            if (!currentCattleList.some(c => normaliseTag(c.tagId) === targetTag)) {
+                alert(`There is no animal with the tag "${taskData.targetCattle}". Type an ear tag from your herd, or leave it as "All Active".`);
+                return;
+            }
+            taskData.targetCattle = currentCattleList.find(c => normaliseTag(c.tagId) === targetTag).tagId;
+        }
+
         if (taskId) {
             taskData.id = /^\d+$/.test(taskId) ? Number(taskId) : taskId;
         }
+        // Keep the stored priority: Urgent is "high", anything else keeps what it had.
+        const previous = taskId ? currentTaskList.find(t => String(t.id) === String(taskId)) : null;
+        taskData.priority = taskData.status === 'Urgent' ? 'high'
+            : (previous && previous.priority && previous.priority !== 'high' ? previous.priority : 'medium');
+        if (taskData.status === 'Completed' && previous && previous.status === 'Urgent') taskData.priority = 'high';
 
         const saved = await runSave(taskForm, async () => {
             await db.saveTask(taskData);
@@ -3126,7 +3154,15 @@ function openTaskFormModal(taskId = null) {
             document.getElementById('task-date-field').value = task.dueDate;
             document.getElementById('task-category-field').value = task.category;
             document.getElementById('task-cattle-field').value = task.targetCattle;
-            document.getElementById('task-status-field').value = task.status === 'Completed' ? 'Pending' : task.status;
+            // The form must be able to show "Completed", or editing a finished task would re-open it.
+            const statusSelect = document.getElementById('task-status-field');
+            if (!statusSelect.querySelector('option[value="Completed"]')) {
+                const done = document.createElement('option');
+                done.value = 'Completed';
+                done.textContent = 'Completed';
+                statusSelect.appendChild(done);
+            }
+            statusSelect.value = task.status;
         }
     } else {
         title.innerHTML = `<i class="fa-solid fa-list-check"></i> Add Schedule Task`;
