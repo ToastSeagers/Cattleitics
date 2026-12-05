@@ -550,6 +550,7 @@ async function initializeApp() {
 }
 
 async function runInitializeApp() {
+        document.body.dataset.mode = db.mode;
         // Show storage mode status badge in the sidebar
         const shutdownRow = document.getElementById('btn-shutdown-server');
         if (shutdownRow) shutdownRow.hidden = db.mode !== 'server';
@@ -1095,11 +1096,68 @@ function addSignOutButton() {
     li.innerHTML = `<a href="#"><i class="fa-solid fa-arrow-right-from-bracket"></i> <span>Sign Out</span></a>`;
     li.addEventListener('click', async (e) => {
         e.preventDefault();
-        await flushPendingOps();
-        await db.signOut();
-        window.location.reload();
+        await signOutNow();
     });
     nav.appendChild(li);
+}
+
+/** Signs out (doing any held-back deletes first) and reloads. */
+async function signOutNow() {
+    await flushPendingOps();
+    await db.signOut();
+    window.location.reload();
+}
+
+/**
+ * ==================== SETTINGS: SAVE BUTTONS THAT WAKE UP ONLY WHEN SOMETHING CHANGED ====================
+ */
+
+/** Disables `button` until one of `fields` differs from the value it had when markClean() was last called. */
+function watchDirty(button, fields) {
+    if (!button) return;
+    const els = fields.map(id => document.getElementById(id)).filter(Boolean);
+    button._dirtyFields = els;
+    const refresh = () => { button.disabled = !els.some(el => el.value !== (el.dataset.clean || '')); };
+    button._refreshDirty = refresh;
+    els.forEach(el => {
+        if (!el._dirtyBound) { el._dirtyBound = true; el.addEventListener('input', refresh); }
+    });
+    markClean(button);
+}
+
+function markClean(button) {
+    if (!button || !button._dirtyFields) return;
+    button._dirtyFields.forEach(el => { el.dataset.clean = el.value; });
+    button._refreshDirty();
+}
+
+/**
+ * ==================== BACKUP REMINDER ====================
+ */
+function backupStorageKey() {
+    return 'cattleitics-last-backup-' + (db.farmId || db.mode || 'local');
+}
+
+function recordBackupDone() {
+    try { localStorage.setItem(backupStorageKey(), new Date().toISOString()); } catch (e) { /* private mode: no reminder */ }
+    updateBackupNote();
+}
+
+function updateBackupNote() {
+    const note = document.getElementById('last-backup-note');
+    if (!note) return;
+    let iso = null;
+    try { iso = localStorage.getItem(backupStorageKey()); } catch (e) { /* ignore */ }
+    const when = iso ? new Date(iso) : null;
+    if (!when || isNaN(when.getTime())) {
+        note.textContent = 'Last full backup: never on this device. Download one now.';
+        note.classList.add('is-stale');
+        return;
+    }
+    const days = Math.floor((Date.now() - when.getTime()) / 86400000);
+    const dateText = when.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+    note.textContent = `Last full backup: ${dateText}` + (days <= 0 ? ' (today)' : days === 1 ? ' (yesterday)' : ` (${days} days ago)`);
+    note.classList.toggle('is-stale', days > 30);
 }
 
 /**
@@ -1257,9 +1315,20 @@ async function initAccountSettings() {
     const emailInput = document.getElementById('account-email');
     if (nameInput) nameInput.value = profile?.owner_name || '';
     if (emailInput) emailInput.value = db.user.email || '';
+    const signedIn = document.getElementById('account-signed-in');
+    if (signedIn) signedIn.textContent = 'Signed in as ' + (db.user.email || 'your account') + '.';
+    const signOutBtn = document.getElementById('btn-settings-signout');
+    if (signOutBtn && !signOutBtn._bound) {
+        signOutBtn._bound = true;
+        signOutBtn.addEventListener('click', async () => {
+            signOutBtn.disabled = true;
+            try { await signOutNow(); } finally { signOutBtn.disabled = false; }
+        });
+    }
 
-    // Save account button
+    // Save account button (stays off until the name is changed)
     const saveBtn = document.getElementById('btn-save-account');
+    watchDirty(saveBtn, ['account-name']);
     if (saveBtn && !saveBtn._bound) {
         saveBtn._bound = true;
         saveBtn.addEventListener('click', async () => {
@@ -1270,6 +1339,7 @@ async function initAccountSettings() {
                     .update({ owner_name: newName })
                     .eq('id', db.user.id));
                 db.userName = newName;
+                markClean(saveBtn);
                 statusEl.style.display = 'block';
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = 'Account updated successfully.';
@@ -1516,6 +1586,8 @@ async function loadAppState() {
     const farmNameLabel = document.getElementById('farm-name-label');
     if (farmNameLabel) farmNameLabel.textContent = farmName;
     document.getElementById('settings-farm-name').value = farmName;
+    markClean(document.getElementById('btn-save-farm-settings'));
+    updateBackupNote();
     
     // Breed lists (herd filter and Add/Edit form) include breeds already used on this farm
     if (typeof window.setBreedOptions === 'function') {
@@ -3683,8 +3755,10 @@ function bindDataOperations() {
         e.target.value = ''; // so choosing the same file again works
     });
 
-    // 4. Save Setup settings
-    document.getElementById('btn-save-farm-settings').addEventListener('click', async () => {
+    // 4. Save Setup settings (button stays off until the name is changed)
+    const saveFarmBtn = document.getElementById('btn-save-farm-settings');
+    watchDirty(saveFarmBtn, ['settings-farm-name']);
+    saveFarmBtn.addEventListener('click', async () => {
         const farmName = document.getElementById('settings-farm-name').value.trim();
         if (farmName) {
             try {
@@ -3694,6 +3768,7 @@ function bindDataOperations() {
                 }
                 await db.saveSetting('farm_name', farmName);
                 await loadAppState();
+                markClean(saveFarmBtn);
                 showToast(`Farm name changed successfully to: ${farmName}`, 'success');
             } catch (err) {
                 showToast('Error saving farm name: ' + err.message, 'error');
@@ -3789,6 +3864,7 @@ function bindDataOperations() {
  * differs by mode.
  */
 function applyEmergencyCard() {
+    document.body.dataset.mode = db.mode;
     const wipeBtn = document.getElementById('btn-clear-db');
     const mockBtn = document.getElementById('btn-reload-mocks');
     if (!wipeBtn) return;
@@ -3894,6 +3970,7 @@ async function exportHerdToJSON() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    recordBackupDone();
 }
 
 /**

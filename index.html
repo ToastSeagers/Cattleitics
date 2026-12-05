@@ -474,6 +474,17 @@
             <section id="settings-view" class="app-view">
                 <div class="settings-grid">
                     
+                    <!-- Backups card (first, so a backup is the easiest thing to do) -->
+                    <div class="settings-card">
+                        <h4><i class="fa-solid fa-cloud-arrow-down"></i> Backup & Export Data</h4>
+                        <p>Download a copy of your herd, tasks and paddocks and keep it somewhere safe, so your records are never lost.</p>
+                        <p class="backup-note" id="last-backup-note" role="status">Last backup: never</p>
+                        <div class="settings-actions">
+                            <button class="btn btn-primary" id="btn-export-json"><i class="fa-solid fa-file-code"></i> Full backup (JSON)</button>
+                            <button class="btn btn-secondary" id="btn-export-csv"><i class="fa-solid fa-file-csv"></i> Spreadsheet (CSV)</button>
+                        </div>
+                    </div>
+
                     <!-- Account Management (Cloud mode only) -->
                     <div class="settings-card" id="account-settings-card" style="display: none;">
                         <h4><i class="fa-solid fa-user-pen"></i> My Account</h4>
@@ -485,10 +496,12 @@
                             <label for="account-email">Email Address</label>
                             <input type="email" class="form-control" id="account-email" disabled style="opacity: 0.6;">
                         </div>
-                        <button class="btn btn-primary" id="btn-save-account" style="margin-top: 0.75rem;">
+                        <button class="btn btn-primary" id="btn-save-account" style="margin-top: 0.75rem;" disabled>
                             <i class="fa-solid fa-floppy-disk"></i> Save Account
                         </button>
                         <div id="account-status" role="status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <p class="settings-note" id="account-signed-in" style="margin-top: 1rem;"></p>
+                        <button type="button" class="btn btn-secondary" id="btn-settings-signout"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out</button>
 
                         <form id="change-password-form" style="margin-top: 1.25rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;">
                             <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-key"></i> Change password</h4>
@@ -507,16 +520,6 @@
                         </form>
                     </div>
 
-                    <!-- Backups card -->
-                    <div class="settings-card">
-                        <h4><i class="fa-solid fa-cloud-arrow-down"></i> Backup & Export Data</h4>
-                        <p>Download your complete farm database. Highly recommended to keep regular backups on your local computer so your data is never lost.</p>
-                        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-                            <button class="btn btn-primary" id="btn-export-csv"><i class="fa-solid fa-file-csv"></i> Export to CSV</button>
-                            <button class="btn btn-secondary" id="btn-export-json"><i class="fa-solid fa-file-code"></i> Export JSON</button>
-                        </div>
-                    </div>
-
                     <!-- Imports card -->
                     <div class="settings-card">
                         <h4><i class="fa-solid fa-cloud-arrow-up"></i> Import Spreadsheet Data</h4>
@@ -528,6 +531,7 @@
                             <p style="font-size: 0.75rem;">Supports standard Cattleitics layouts</p>
                             <input type="file" id="settings-import-file" style="display: none;" accept=".csv,.json">
                         </div>
+                        <p class="settings-note">Animals with a tag that is already in your herd are updated. Animals that are not in the file are left alone. Nothing is deleted.</p>
                     </div>
 
                     <!-- Custom Paddocks Configuration -->
@@ -537,7 +541,7 @@
                             <label for="settings-farm-name">Farm Name</label>
                             <input type="text" class="form-control" id="settings-farm-name" value="My Farm">
                         </div>
-                        <button class="btn btn-primary" id="btn-save-farm-settings" style="margin-top: 1rem; width: 100%; justify-content: center;">
+                        <button class="btn btn-primary" id="btn-save-farm-settings" style="margin-top: 1rem; width: 100%; justify-content: center;" disabled>
                             <i class="fa-solid fa-floppy-disk"></i> Save Setup
                         </button>
                     </div>
@@ -566,15 +570,15 @@
                         </div>
                     </div>
 
-                    <!-- Reset Options -->
-                    <div class="settings-card" style="border-color: var(--danger)">
-                        <h4 style="color: var(--danger-text)"><i class="fa-solid fa-triangle-exclamation"></i> Danger zone</h4>
-                        <p>Delete every animal, task and paddock saved here. This cannot be undone. Export a backup first!</p>
-                        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                    <!-- Danger zone (closed until opened) -->
+                    <details class="settings-card danger-card" id="danger-zone">
+                        <summary class="danger-summary"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Danger zone</summary>
+                        <p>Delete every animal and its history saved here. This cannot be undone. Download a backup first.</p>
+                        <div class="settings-actions">
                             <button class="btn btn-danger" id="btn-clear-db"><i class="fa-solid fa-trash-can"></i> Delete all herd data</button>
                             <button class="btn btn-secondary" id="btn-reload-mocks"><i class="fa-solid fa-rotate"></i> Load demo data</button>
                         </div>
-                    </div>
+                    </details>
 
                 </div>
             </section>
