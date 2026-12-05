@@ -22,10 +22,27 @@ let drawingMarkers = [];
 let activeDrawingPaddockId = null;
 
 
+// One-time setup guards (a second run must never bind a handler twice)
+let authHandlersBound = false;
+let authListenerRegistered = false;
+let appBound = false;
+
+// A reset-password email link opens the app with type=recovery in the URL.
+// Read it now, before the Supabase client tidies the address.
+let passwordRecoveryPending = /[#&?]type=recovery/.test(window.location.hash + window.location.search);
+
 // Page load initialization
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         await db.init();
+
+        // Hosted site and the cloud service could not be reached (blocked script, outage):
+        // stop here instead of falling back to demo data kept in this browser.
+        if (db.mode === 'unavailable') {
+            showBlockingScreen('fa-cloud-bolt', 'Cannot reach the cloud service',
+                'Cattleitics could not connect to its online service. Check your internet connection, turn off any ad blocker for this site, and try again. Nothing has been changed.');
+            return;
+        }
 
         // If we're in a cloud-capable environment (not local server), handle auth
         if (db.mode !== 'server' && window.supabase) {
@@ -37,6 +54,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 );
             }
 
+            // The login buttons and the auth listener are set up once, whether or
+            // not someone is signed in, so they keep working after a sign-out
+            // in another tab or an expired session.
+            bindAuthHandlers();
+            registerAuthListener();
+
             // Check for existing session
             const { data: { session } } = await db.supabase.auth.getSession();
             if (session) {
@@ -46,26 +69,224 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 // Show auth screen and wait for login
                 showAuthScreen();
-                bindAuthHandlers();
                 return; // Don't load app until authenticated
             }
-
-            // Listen for auth changes (logout, session expiry)
-            db.onAuthStateChange((event, session) => {
-                if (event === 'SIGNED_OUT') {
-                    showAuthScreen();
-                }
-            });
         }
 
         // Continue with normal app initialization
         await initializeApp();
+
+        if (passwordRecoveryPending && db.mode === 'supabase' && db.user) {
+            showPasswordRecoveryForm();
+        }
 
     } catch (err) {
         console.error("Critical error starting Cattleitics:", err);
         alert("Failed to initialize database. Please reload the browser.");
     }
 });
+
+/**
+ * Listens for sign-out (another tab, expired session) and password recovery.
+ * Registered once.
+ */
+function registerAuthListener() {
+    if (authListenerRegistered) return;
+    authListenerRegistered = true;
+    db.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+            handleSignedOut();
+        } else if (event === 'PASSWORD_RECOVERY') {
+            passwordRecoveryPending = true;
+            if (db.user && appBound) showPasswordRecoveryForm();
+        }
+    });
+}
+
+/** Clears everything from the previous session and shows the login screen. */
+function handleSignedOut() {
+    currentCattleList = [];
+    currentTaskList = [];
+    currentPaddockList = [];
+    resetViewState();
+    removeSupportBar();
+    const grid = document.getElementById('cattle-cards-grid');
+    if (grid) grid.innerHTML = '';
+    const recovery = document.getElementById('password-recovery-overlay');
+    if (recovery) recovery.remove();
+    ['login-password', 'signup-password', 'signup-password-confirm'].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = '';
+    });
+    showAuthScreen();
+}
+
+/**
+ * Clears per-farm screen state: selected paddock, open modals, drawing mode.
+ * Call after signing out or changing farm.
+ */
+function resetViewState() {
+    selectedPaddockId = null;
+    activeTargetCowTag = null;
+    if (drawingMode) stopPaddockDrawingMode();
+    document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+    const panel = document.getElementById('pasture-details-panel');
+    if (panel) panel.style.display = 'none';
+    const drawer = document.getElementById('mini-paddock-drawer');
+    if (drawer) drawer.style.display = 'none';
+}
+
+/** Moves the paddock map to the active farm's saved location (or the default). */
+async function recentreFarmMap() {
+    if (!farmMap) return;
+    const saved = await db.getSetting('farm_location').catch(() => null);
+    if (saved && typeof saved.lat === 'number' && typeof saved.lng === 'number') {
+        farmMap.setView([saved.lat, saved.lng], 15);
+    } else {
+        farmMap.setView([-33.362718, 26.503312], 16);
+    }
+}
+
+/** Full-page message with a Retry button (used when the farm or service cannot be reached). */
+function showBlockingScreen(icon, title, message) {
+    document.querySelector('.app-container').style.display = 'none';
+    const onboarding = document.getElementById('onboarding-screen');
+    if (onboarding) onboarding.style.display = 'none';
+    const authScreen = document.getElementById('auth-screen');
+    if (!authScreen) { alert(title + '. ' + message); return; }
+    authScreen.style.display = 'flex';
+    authScreen.querySelector('.auth-container').innerHTML = `
+        <div class="auth-logo">
+            <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
+            <h1 style="color: var(--gold); font-size: 1.8rem; margin-top: 0.75rem;">Cattleitics</h1>
+        </div>
+        <div class="auth-form-box">
+            <h3><i class="fa-solid ${esc(icon)}"></i> ${esc(title)}</h3>
+            <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">${esc(message)}</p>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="window.location.reload()">
+                <i class="fa-solid fa-rotate-right"></i> Retry
+            </button>
+        </div>
+    `;
+}
+
+/** Shows (or hides) the bar that tells a superadmin they are looking at someone else's farm. */
+function updateSupportBar() {
+    removeSupportBar();
+    if (!db.supportMode) return;
+    const name = (document.querySelector('.logo-text span') || {}).textContent || 'this farm';
+    const bar = document.createElement('div');
+    bar.id = 'support-mode-bar';
+    bar.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; z-index: 3000; display: flex; gap: 1rem; align-items: center; justify-content: center; padding: 0.4rem 1rem; background: var(--danger); color: #fff; font-size: 0.85rem;';
+    bar.innerHTML = `<span><i class="fa-solid fa-user-shield"></i> Support mode: viewing ${esc(name)}</span><button type="button" class="btn btn-sm" id="btn-exit-support" style="background: #fff; color: #000; padding: 0.15rem 0.6rem;">Exit</button>`;
+    document.body.appendChild(bar);
+    document.getElementById('btn-exit-support').addEventListener('click', exitSupportMode);
+}
+
+function removeSupportBar() {
+    const bar = document.getElementById('support-mode-bar');
+    if (bar) bar.remove();
+}
+
+async function exitSupportMode() {
+    try {
+        await db.exitSupportMode();
+        await afterFarmChange();
+    } catch (err) {
+        alert('Could not leave support mode: ' + err.message);
+    }
+}
+
+/** Reloads and redraws everything after the active farm changed. */
+async function afterFarmChange() {
+    resetViewState();
+    await loadAppState();
+    await recentreFarmMap();
+    updateSupportBar();
+    syncFarmSwitcher();
+    renderDashboard();
+    renderCattleHerd();
+    renderPasturesView();
+    renderTasks();
+}
+
+/** Keeps the farm drop-down in step with the active farm. */
+function syncFarmSwitcher() {
+    const select = document.getElementById('farm-switcher-select');
+    const switcher = document.getElementById('farm-switcher');
+    if (!select || !switcher) return;
+    if (db.supportMode) {
+        let option = [...select.options].find(o => o.value === db.farmId);
+        if (!option) {
+            option = document.createElement('option');
+            option.value = db.farmId;
+            option.textContent = ((document.querySelector('.logo-text span') || {}).textContent || 'Support farm') + ' (support)';
+            select.appendChild(option);
+        }
+        switcher.style.display = 'block';
+    }
+    if ([...select.options].some(o => o.value === db.farmId)) select.value = db.farmId;
+}
+
+/**
+ * Lets the person choose a new password after following a reset-email link.
+ */
+function showPasswordRecoveryForm() {
+    if (document.getElementById('password-recovery-overlay')) return;
+    passwordRecoveryPending = false;
+    const overlay = document.createElement('div');
+    overlay.id = 'password-recovery-overlay';
+    overlay.style.cssText = 'position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); padding: 1rem;';
+    overlay.innerHTML = `
+        <form id="password-recovery-form" class="auth-form-box" style="max-width: 380px; width: 100%; background: var(--bg-card, #1e1e1e); padding: 1.5rem; border-radius: 8px;">
+            <h3><i class="fa-solid fa-key"></i> Choose a new password</h3>
+            <p style="color: var(--text-muted); margin: 0.5rem 0 1rem;">Use at least 8 characters.</p>
+            <label for="recovery-password">New password</label>
+            <input type="password" id="recovery-password" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
+            <label for="recovery-password-confirm">Type it again</label>
+            <input type="password" id="recovery-password-confirm" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
+            <div id="recovery-message" style="display: none; color: var(--danger); margin-bottom: 0.75rem;"></div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Save new password</button>
+        </form>
+    `;
+    document.body.appendChild(overlay);
+    document.getElementById('password-recovery-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
+        const message = document.getElementById('recovery-message');
+        const pw = document.getElementById('recovery-password').value;
+        const again = document.getElementById('recovery-password-confirm').value;
+        message.style.display = 'none';
+        try {
+            if (pw.length < 8) throw new Error('The password must be at least 8 characters.');
+            if (pw !== again) throw new Error('The two passwords do not match.');
+            await db.updatePassword(pw);
+            overlay.remove();
+            alert('Your password has been changed.');
+        } catch (err) {
+            message.textContent = err.message || 'Could not change the password.';
+            message.style.display = 'block';
+        } finally {
+            unlock();
+        }
+    });
+}
+
+/**
+ * Locks a form while its request runs. Returns a function that unlocks it,
+ * or null if it is already busy (a double click).
+ */
+function lockForm(form) {
+    if (!form || form.dataset.busy === '1') return null;
+    form.dataset.busy = '1';
+    const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')];
+    buttons.forEach(b => { b.disabled = true; });
+    return () => {
+        delete form.dataset.busy;
+        buttons.forEach(b => { b.disabled = false; });
+    };
+}
 
 /**
  * Shows the authentication screen overlay.
@@ -89,6 +310,9 @@ function hideAuthScreen() {
  * Binds login/signup form handlers.
  */
 function bindAuthHandlers() {
+    if (authHandlersBound) return;
+    authHandlersBound = true;
+
     // Toggle between login and signup
     document.getElementById('show-signup').addEventListener('click', (e) => {
         e.preventDefault();
@@ -122,6 +346,8 @@ function bindAuthHandlers() {
         const email = document.getElementById('forgot-email').value.trim();
         const errorEl = document.getElementById('forgot-error');
         errorEl.style.display = 'none';
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
 
         try {
             const { error } = await db.supabase.auth.resetPasswordForEmail(email, {
@@ -139,6 +365,8 @@ function bindAuthHandlers() {
             errorEl.style.borderColor = 'var(--danger)';
             errorEl.style.color = 'var(--danger)';
             errorEl.style.background = 'rgba(220, 53, 69, 0.1)';
+        } finally {
+            unlock();
         }
     });
 
@@ -149,6 +377,8 @@ function bindAuthHandlers() {
         const password = document.getElementById('login-password').value;
         const errorEl = document.getElementById('login-error');
         errorEl.style.display = 'none';
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
 
         try {
             await db.signIn(email, password);
@@ -157,6 +387,8 @@ function bindAuthHandlers() {
         } catch (err) {
             errorEl.textContent = err.message || 'Sign in failed. Check your credentials.';
             errorEl.style.display = 'block';
+        } finally {
+            unlock();
         }
     });
 
@@ -177,6 +409,8 @@ function bindAuthHandlers() {
             return;
         }
 
+        const unlock = lockForm(e.currentTarget);
+        if (!unlock) return;
         try {
             const result = await db.signUp(email, password, farm, fullName);
             
@@ -203,6 +437,8 @@ function bindAuthHandlers() {
         } catch (err) {
             errorEl.textContent = err.message || 'Sign up failed. Please try again.';
             errorEl.style.display = 'block';
+        } finally {
+            unlock();
         }
     });
 }
@@ -228,19 +464,32 @@ async function initializeApp() {
             // Add sign out option
             addSignOutButton();
 
-            // Initialize farm switcher, admin panel, team members
-            await initFarmSwitcher();
-            initAdminPanel();
+            let cattle, hasCompletedOnboarding, farms = null;
+            try {
+                // A failed lookup at start-up must not look like "you have no farm".
+                if (db.farmContextError) throw db.farmContextError;
 
-            // Check if this is a new user (no cattle yet) - show onboarding
-            const cattle = await db.getAllCattle();
-            const hasCompletedOnboarding = await db.getSetting('onboarding_complete').catch(() => null);
-            
+                // Initialize farm switcher, admin panel, team members
+                await initFarmSwitcher();
+                initAdminPanel();
+
+                // Check if this is a new user (no cattle yet) - show onboarding
+                cattle = await db.getAllCattle();
+                hasCompletedOnboarding = await db.getSetting('onboarding_complete').catch(() => null);
+
+                // Check if they're a member of any farm
+                if (!db.farmId) farms = await db.getUserFarms();
+            } catch (err) {
+                console.error("Could not load the farm:", err);
+                showBlockingScreen('fa-triangle-exclamation', 'Could not load your farm',
+                    'Your farm could not be loaded just now (' + (err && err.message ? err.message : 'connection problem') + '). Your records are safe. Check your connection and try again.');
+                return;
+            }
+            updateSupportBar();
+
             // If user has no farm at all, they're a member-only user waiting to be added
             if (!db.farmId) {
-                // Check if they're a member of any farm
-                const farms = await db.getUserFarms();
-                if (farms.length === 0) {
+                if (farms && farms.length === 0) {
                     // No farm access at all — show waiting message
                     document.querySelector('.app-container').style.display = 'none';
                     const authScreen = document.getElementById('auth-screen');
@@ -279,18 +528,14 @@ async function initializeApp() {
             }
         }
 
-        await initializeDatabaseIfEmpty(db);
+        await seedDemoData();
         
         // Load initial state from Database
         await loadAppState();
 
-        // Bind core application event listeners
-        bindViewRouting();
-        bindFiltering();
-        bindFormHandlers();
-        bindModals();
-        bindDataOperations();
-        
+        // Bind core application event listeners (once only)
+        bindAppOnce();
+
         // Initial render
         renderDashboard();
         renderCattleHerd();
@@ -298,6 +543,21 @@ async function initializeApp() {
         renderTasks();
 
         console.log("Cattleitics Application fully loaded in storage mode: " + db.storageMode);
+}
+
+/**
+ * Binds the screens' event listeners the first time only. Running this twice
+ * (double click on Sign in, a retry after an error) would otherwise make every
+ * later click run twice.
+ */
+function bindAppOnce() {
+    if (appBound) return;
+    appBound = true;
+    bindViewRouting();
+    bindFiltering();
+    bindFormHandlers();
+    bindModals();
+    bindDataOperations();
 }
 
 /**
@@ -379,13 +639,9 @@ async function finishOnboarding() {
     document.getElementById('onboarding-screen').style.display = 'none';
     document.querySelector('.app-container').style.display = '';
 
-    await initializeDatabaseIfEmpty(db);
+    await seedDemoData();
     await loadAppState();
-    bindViewRouting();
-    bindFiltering();
-    bindFormHandlers();
-    bindModals();
-    bindDataOperations();
+    bindAppOnce();
     renderDashboard();
     renderCattleHerd();
     renderPasturesView();
@@ -395,7 +651,11 @@ async function finishOnboarding() {
 /**
  * Binds onboarding screen event handlers.
  */
+let onboardingHandlersBound = false;
 function bindOnboardingHandlers() {
+    if (onboardingHandlersBound) return;
+    onboardingHandlersBound = true;
+
     // Download CSV template
     document.getElementById('btn-download-template').addEventListener('click', () => {
         const headers = [
@@ -462,8 +722,18 @@ function bindOnboardingHandlers() {
     });
 
     // Finish onboarding
-    document.getElementById('btn-onboarding-finish').addEventListener('click', async () => {
-        await finishOnboarding();
+    document.getElementById('btn-onboarding-finish').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+            await finishOnboarding();
+        } catch (err) {
+            console.error('Could not finish setup:', err);
+            alert('Could not finish setup: ' + (err.message || err));
+        } finally {
+            btn.disabled = false;
+        }
     });
 }
 
@@ -564,16 +834,19 @@ async function initFarmSwitcher() {
         `<option value="${esc(f.id)}" ${esc(f.id === db.farmId ? 'selected' : '')}>${esc(f.name)} (${esc(f.role)})</option>`
     ).join('');
 
-    select.addEventListener('change', async () => {
+    // Assigned (not added), so calling this again never stacks a second listener.
+    select.onchange = async () => {
         const newFarmId = select.value;
-        await db.switchFarm(newFarmId);
-        // Reload app state for the new farm
-        await loadAppState();
-        renderDashboard();
-        renderCattleHerd();
-        renderPasturesView();
-        renderTasks();
-    });
+        const previousFarmId = db.farmId;
+        try {
+            await db.switchFarm(newFarmId);
+            // Reset the previous farm's screen state, then reload for the new farm
+            await afterFarmChange();
+        } catch (err) {
+            alert('Could not switch farm: ' + (err.message || err));
+            select.value = previousFarmId || select.value;
+        }
+    };
 }
 
 /**
@@ -662,14 +935,14 @@ async function renderAdminPanel() {
  * Admin: access a specific farm.
  */
 async function adminAccessFarm(farmId, farmName) {
-    if (!confirm(`Switch to farm "${farmName}" for support access?`)) return;
-    await db.adminAccessFarm(farmId);
-    await loadAppState();
-    renderDashboard();
-    renderCattleHerd();
-    renderPasturesView();
-    renderTasks();
-    alert(`Now viewing: ${farmName}`);
+    if (!confirm(`Switch to farm "${farmName}" for support access? This is only for this visit; the next time you sign in you will be back in your own farm.`)) return;
+    try {
+        await db.adminAccessFarm(farmId);
+        await afterFarmChange();
+        alert(`Now viewing: ${farmName}`);
+    } catch (err) {
+        alert('Could not open that farm: ' + (err.message || err));
+    }
 }
 
 /**
@@ -702,9 +975,10 @@ async function initAccountSettings() {
             const newName = document.getElementById('account-name').value.trim();
             const statusEl = document.getElementById('account-status');
             try {
-                await db.supabase.from('profiles')
+                unwrap(await db.supabase.from('profiles')
                     .update({ owner_name: newName })
-                    .eq('id', db.user.id);
+                    .eq('id', db.user.id));
+                db.userName = newName;
                 statusEl.style.display = 'block';
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = 'Account updated successfully.';
@@ -852,6 +1126,23 @@ async function removeFarmMember(userId) {
 }
 
 /**
+ * Seeds demo data into an empty local or offline install (mockData.js), but
+ * does not bring demo paddocks back after the user deleted their last one.
+ */
+async function seedDemoData() {
+    let keepPaddocksEmpty = false;
+    if (db.mode !== 'supabase') {
+        try {
+            const before = await db.getAllPaddocks();
+            const cleared = await db.getSetting('paddocks_cleared');
+            keepPaddocksEmpty = (!before || before.length === 0) && !!cleared;
+        } catch (err) { /* treat as a fresh install */ }
+    }
+    await initializeDatabaseIfEmpty(db);
+    if (keepPaddocksEmpty) await db.savePaddocks([]);
+}
+
+/**
  * Loads list values from IndexedDB into memory.
  */
 async function loadAppState() {
@@ -864,8 +1155,14 @@ async function loadAppState() {
         // Cloud users: use whatever they have (empty for new users)
         currentPaddockList = paddocksSetting || [];
     } else {
-        // Local/offline: fall back to mock paddocks if empty
-        currentPaddockList = (paddocksSetting && paddocksSetting.length > 0) ? paddocksSetting : MOCK_PADDOCKS;
+        // Local/offline: show the demo paddocks only for a fresh demo install.
+        // Once the user has deleted their last paddock, zero means zero.
+        currentPaddockList = paddocksSetting || [];
+        if (currentPaddockList.length === 0) {
+            let cleared = null;
+            try { cleared = await db.getSetting('paddocks_cleared'); } catch (err) { /* treat as fresh */ }
+            if (!cleared) currentPaddockList = MOCK_PADDOCKS;
+        }
     }
 
     // Load farm name setup
@@ -882,6 +1179,9 @@ async function loadAppState() {
     
     // Populate form pasture and parent selectors
     populateFormSelectors();
+
+    // Role or farm may have changed: show or hide the Emergency card
+    applyEmergencyCard();
 }
 
 /**
@@ -1100,31 +1400,38 @@ function renderMiniPaddockDrawer(paddock) {
 /**
  * Toggles a task status to completed in the database.
  */
-async function toggleTaskComplete(taskId) {
-    const task = currentTaskList.find(t => t.id === taskId);
-    if (task) {
-        task.status = task.status === 'Completed' ? 'Pending' : 'Completed';
-        await db.saveTask(task);
-        
-        // Log event for target cattle if it is associated with a specific cow
-        if (task.status === 'Completed' && task.targetCattle && task.targetCattle !== 'All Active' && task.targetCattle !== 'All') {
-            const cow = currentCattleList.find(c => c.tagId === task.targetCattle);
-            if (cow) {
-                const event = {
-                    id: Date.now(),
-                    date: new Date().toISOString().split('T')[0],
-                    type: 'Health',
-                    description: `Completed task: ${task.title}. ${task.description || ''}`,
-                    performer: currentPerformer()
-                };
-                cow.history.push(event);
-                await db.saveCow(cow);
-            }
-        }
+const tasksBeingToggled = new Set();
 
-        await loadAppState();
-        renderDashboard();
-        renderTasks();
+async function toggleTaskComplete(taskId) {
+    const original = currentTaskList.find(t => t.id === taskId);
+    if (!original || tasksBeingToggled.has(taskId)) return;
+    tasksBeingToggled.add(taskId);
+    try {
+        await runSave(null, async () => {
+            // Work on copies; the lists on screen change only after the save worked.
+            const task = { ...original, status: original.status === 'Completed' ? 'Pending' : 'Completed' };
+            await db.saveTask(task);
+
+            // Log event for target cattle if it is associated with a specific cow
+            if (task.status === 'Completed' && task.targetCattle && task.targetCattle !== 'All Active' && task.targetCattle !== 'All') {
+                const found = currentCattleList.find(c => c.tagId === task.targetCattle);
+                if (found) {
+                    const cow = cloneRecord(found);
+                    cow.history = cow.history || [];
+                    cow.history.push(newHistoryEntry(
+                        new Date().toISOString().split('T')[0], 'Health',
+                        `Completed task: ${task.title}. ${task.description || ''}`, currentPerformer()
+                    ));
+                    await db.saveCow(cow);
+                }
+            }
+
+            await loadAppState();
+            renderDashboard();
+            renderTasks();
+        }, 'Could not update this task');
+    } finally {
+        tasksBeingToggled.delete(taskId);
     }
 }
 
@@ -1522,10 +1829,14 @@ function renderTasks() {
         item.querySelector('.delete-task-btn').addEventListener('click', async (e) => {
             e.stopPropagation();
             if (confirm(`Delete chore task: "${task.title}"?`)) {
-                await db.deleteTask(task.id);
-                await loadAppState();
-                renderTasks();
-                renderDashboard();
+                const deleted = await runSave(e.currentTarget, async () => {
+                    await db.deleteTask(task.id);
+                    await loadAppState();
+                }, 'Could not delete this task');
+                if (deleted) {
+                    renderTasks();
+                    renderDashboard();
+                }
             }
         });
 
@@ -1597,11 +1908,16 @@ function bindFormHandlers() {
     cowForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const tagId = document.getElementById('form-tag-id').value.toUpperCase().trim();
+        const tagId = normaliseTag(document.getElementById('form-tag-id').value);
         const originalTag = cowForm.dataset.editingTag;
-        
-        // Validation: Unique tag ID checking
-        if (!originalTag && currentCattleList.some(c => c.tagId === tagId)) {
+
+        if (!tagId) {
+            alert('Please enter an ear tag.');
+            return;
+        }
+
+        // Validation: Unique tag ID checking (new animals, and renamed ones)
+        if ((!originalTag || tagId !== originalTag) && currentCattleList.some(c => c.tagId === tagId)) {
             alert(`Cattle record with Tag ID "${tagId}" already exists! Please use a unique ear tag.`);
             return;
         }
@@ -1638,26 +1954,31 @@ function bindFormHandlers() {
             dam: document.getElementById('form-dam').value || '',
             sire: document.getElementById('form-sire').value || '',
             image: base64Image,
-            history: originalTag ? (currentCattleList.find(c => c.tagId === originalTag).history || []) : [
-                { id: Date.now(), date: new Date().toISOString().split('T')[0], type: 'Financial', description: 'Cattle profile initial registration.', performer: '' }
+            history: originalTag ? [...(currentCattleList.find(c => c.tagId === originalTag).history || [])] : [
+                newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', 'Cattle profile initial registration.', '')
             ]
         };
 
-        // If editing a tag ID itself, delete the old record first
-        if (originalTag && originalTag !== tagId) {
-            await db.deleteCow(originalTag);
-        }
+        const saved = await runSave(cowForm, async () => {
+            // A tag change is one rename (the row, its history and photo stay
+            // together), never delete-then-save.
+            if (originalTag && originalTag !== tagId) {
+                await db.renameCow(originalTag, tagId);
+                await db.replaceTagReferences(originalTag, tagId, tagId);
+            }
+            await db.saveCow(newCow);
+            await loadAppState();
+        }, 'Could not save this animal');
+        if (!saved) return;
 
-        await db.saveCow(newCow);
-        await loadAppState();
-        
         // Hide Modal
         document.getElementById('cow-form-modal').classList.remove('active');
-        
+
         // Refresh views
         renderCattleHerd();
         renderDashboard();
         renderPasturesView();
+        renderTasks();
 
         alert(`Cattle "${tagId}" saved successfully.`);
     });
@@ -1667,19 +1988,21 @@ function bindFormHandlers() {
         e.preventDefault();
         
         const cowTag = document.getElementById('event-cow-tag').value;
-        const cow = currentCattleList.find(c => c.tagId === cowTag);
-        
-        if (cow) {
-            const event = {
-                id: Date.now(),
-                date: document.getElementById('event-date').value,
-                type: document.getElementById('event-type').value,
-                description: document.getElementById('event-desc').value.trim(),
-                performer: document.getElementById('event-performer').value.trim() || currentPerformer()
-            };
+        const found = currentCattleList.find(c => c.tagId === cowTag);
+
+        if (found) {
+            // Work on a copy; the animal on screen changes only after the save worked.
+            const cow = cloneRecord(found);
+            cow.history = cow.history || [];
+            const event = newHistoryEntry(
+                document.getElementById('event-date').value,
+                document.getElementById('event-type').value,
+                document.getElementById('event-desc').value.trim(),
+                document.getElementById('event-performer').value.trim() || currentPerformer()
+            );
 
             cow.history.push(event);
-            
+
             // Reproductive pregnancy integration from diagnostic
             if (event.type === 'Pregnancy') {
                 if (event.description.toLowerCase().includes('confirmed pregnant') || event.description.toLowerCase().includes('inseminated')) {
@@ -1690,8 +2013,11 @@ function bindFormHandlers() {
                 }
             }
 
-            await db.saveCow(cow);
-            await loadAppState();
+            const saved = await runSave(eventForm, async () => {
+                await db.saveCow(cow);
+                await loadAppState();
+            }, 'Could not save this event');
+            if (!saved) return;
 
             // Refresh modal tabs and UI
             document.getElementById('event-form-modal').classList.remove('active');
@@ -1718,8 +2044,11 @@ function bindFormHandlers() {
             taskData.id = /^\d+$/.test(taskId) ? Number(taskId) : taskId;
         }
 
-        await db.saveTask(taskData);
-        await loadAppState();
+        const saved = await runSave(taskForm, async () => {
+            await db.saveTask(taskData);
+            await loadAppState();
+        }, 'Could not save this task');
+        if (!saved) return;
 
         document.getElementById('task-form-modal').classList.remove('active');
         renderTasks();
@@ -1734,24 +2063,28 @@ function bindFormHandlers() {
         const newPasture = document.getElementById('move-target-pasture').value;
         const reason = document.getElementById('move-reason').value.trim() || 'Pasture rotation';
 
-        const cow = currentCattleList.find(c => c.tagId === cowTag);
-        if (cow) {
+        const found = currentCattleList.find(c => c.tagId === cowTag);
+        if (found) {
+            // Work on a copy; the animal on screen changes only after the save worked.
+            const cow = cloneRecord(found);
+            cow.history = cow.history || [];
             const oldPastureName = getPaddockName(cow.pasture);
             const newPastureName = getPaddockName(newPasture);
 
             cow.pasture = newPasture;
-            
-            // Automatically log movement in historical timeline
-            cow.history.push({
-                id: Date.now(),
-                date: new Date().toISOString().split('T')[0],
-                type: 'Move',
-                description: `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,
-                performer: currentPerformer()
-            });
 
-            await db.saveCow(cow);
-            await loadAppState();
+            // Automatically log movement in historical timeline
+            cow.history.push(newHistoryEntry(
+                new Date().toISOString().split('T')[0], 'Move',
+                `Relocated from ${oldPastureName} to ${newPastureName}. Reason: ${reason}.`,
+                currentPerformer()
+            ));
+
+            const saved = await runSave(movementForm, async () => {
+                await db.saveCow(cow);
+                await loadAppState();
+            }, 'Could not move this animal');
+            if (!saved) return;
 
             document.getElementById('movement-form-modal').classList.remove('active');
             
@@ -1839,6 +2172,8 @@ function bindFormHandlers() {
                 coordsParsed = JSON.parse(coordsFieldVal);
             } catch (err) {
                 console.error("Error parsing paddock coordinates:", err);
+                alert('The drawn boundary could not be read, so nothing was saved. Draw the boundary again.');
+                return;
             }
         }
 
@@ -1858,21 +2193,21 @@ function bindFormHandlers() {
             coordinates: coordsParsed
         };
 
-        if (idField) {
-            // Edit existing
-            const index = currentPaddockList.findIndex(p => p.id === idField);
-            if (index > -1) currentPaddockList[index] = paddockData;
-        } else {
-            // Check for duplicate ID
-            if (currentPaddockList.some(p => p.id === paddockData.id)) {
-                alert(`Pasture name "${nameVal}" is already registered. Please choose a unique name.`);
-                return;
-            }
-            currentPaddockList.push(paddockData);
+        if (!paddockData.id) {
+            alert('Please give the pasture a name.');
+            return;
+        }
+        if (!idField && currentPaddockList.some(p => p.id === paddockData.id)) {
+            alert(`Pasture name "${nameVal}" is already registered. Please choose a unique name.`);
+            return;
         }
 
-        await db.savePaddocks(currentPaddockList);
-        await loadAppState();
+        // Only this one paddock is written; the others are never touched.
+        const savedPaddock = await runSave(e.currentTarget, async () => {
+            await db.savePaddock(paddockData);
+            await loadAppState();
+        }, 'Could not save this pasture');
+        if (!savedPaddock) return;
 
         document.getElementById('paddock-form-modal').classList.remove('active');
         
@@ -2033,15 +2368,32 @@ function bindModals() {
         }
     });
 
-    document.getElementById('btn-profile-delete').addEventListener('click', async () => {
+    document.getElementById('btn-profile-delete').addEventListener('click', async (e) => {
         if (activeTargetCowTag) {
-            if (confirm(`Permanently delete cattle record: "${activeTargetCowTag}" from your herd register?`)) {
-                await db.deleteCow(activeTargetCowTag);
-                await loadAppState();
+            const tag = activeTargetCowTag;
+            const btn = e.currentTarget;
+            // Other records that point at this animal
+            const dependants = currentCattleList.filter(c => c.tagId !== tag && (c.dam === tag || c.sire === tag));
+            const linkedTasks = currentTaskList.filter(t => t.targetCattle === tag);
+            let warning = '';
+            if (dependants.length > 0) {
+                warning += `\n\n${dependants.length} other animal${dependants.length > 1 ? 's' : ''} (${dependants.slice(0, 5).map(c => c.tagId).join(', ')}${dependants.length > 5 ? ', ...' : ''}) list${dependants.length > 1 ? '' : 's'} it as dam or sire. Those links will be cleared (shown as "Not linked").`;
+            }
+            if (linkedTasks.length > 0) {
+                warning += `\n\n${linkedTasks.length} task${linkedTasks.length > 1 ? 's are' : ' is'} set for this animal and will be changed to "All Active".`;
+            }
+            if (confirm(`Permanently delete cattle record: "${tag}" from your herd register?${warning}`)) {
+                const deleted = await runSave(btn, async () => {
+                    await db.deleteCow(tag);
+                    await db.replaceTagReferences(tag, '', 'All Active');
+                    await loadAppState();
+                }, 'Could not delete this animal');
+                if (!deleted) return;
                 document.getElementById('cow-details-modal').classList.remove('active');
                 renderCattleHerd();
                 renderDashboard();
                 renderPasturesView();
+                renderTasks();
             }
         }
     });
@@ -2087,7 +2439,7 @@ function bindModals() {
     });
 
     // Paddock Delete shortcut click
-    document.getElementById('btn-delete-paddock-shortcut').addEventListener('click', async () => {
+    document.getElementById('btn-delete-paddock-shortcut').addEventListener('click', async (e) => {
         if (!selectedPaddockId) return;
         const paddockId = selectedPaddockId;
         
@@ -2097,18 +2449,34 @@ function bindModals() {
             alert(`BLOCKED: There are currently ${activeCattle.length} cattle grazing in this paddock! You must transfer/rotate them to another paddock before deleting this pasture.`);
             return;
         }
+        // Sold and deceased animals keep a pasture reference too; do not orphan them.
+        const otherCattle = currentCattleList.filter(c => c.pasture === paddockId);
+        if (otherCattle.length > 0) {
+            alert(`BLOCKED: ${otherCattle.length} sold or deceased animal${otherCattle.length > 1 ? 's' : ''} (${otherCattle.slice(0, 5).map(c => c.tagId).join(', ')}${otherCattle.length > 5 ? ', ...' : ''}) still ${otherCattle.length > 1 ? 'have' : 'has'} this pasture on record. Edit ${otherCattle.length > 1 ? 'them' : 'it'} and pick another pasture before deleting this one.`);
+            return;
+        }
 
         const paddock = currentPaddockList.find(p => p.id === paddockId);
+        if (!paddock) {
+            document.getElementById('pasture-details-panel').style.display = 'none';
+            selectedPaddockId = null;
+            return;
+        }
         if (confirm(`Are you absolutely sure you want to permanently delete the pasture paddock: "${paddock.name}"? This cannot be undone.`)) {
-            // Delete pasture
-            const updatedPaddocks = currentPaddockList.filter(p => p.id !== paddockId);
-            await db.savePaddocks(updatedPaddocks);
-            await loadAppState();
-            
+            const deleted = await runSave(e.currentTarget, async () => {
+                // Remember that an empty list is intended (local and offline modes).
+                if (db.mode !== 'supabase' && currentPaddockList.length === 1) {
+                    await db.saveSetting('paddocks_cleared', true);
+                }
+                await db.deletePaddock(paddockId);
+                await loadAppState();
+            }, 'Could not delete this pasture');
+            if (!deleted) return;
+
             // Close detail drawer
             document.getElementById('pasture-details-panel').style.display = 'none';
             selectedPaddockId = null;
-            
+
             // Refresh views
             renderDashboard();
             renderPasturesView();
@@ -2338,6 +2706,16 @@ function renderPedigreeTree(cow) {
     }
 }
 
+/** Adds an option for a stored value that the dropdown does not list, so it is kept on save. */
+function ensureSelectOption(select, value, label) {
+    if (!select || !value) return;
+    if ([...select.options].some(o => o.value === value)) return;
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    select.appendChild(option);
+}
+
 /**
  * Pre-populates and reveals the Add/Edit cow form modal.
  */
@@ -2368,10 +2746,16 @@ function openCattleFormModal(tagId = null) {
         tagInput.value = cow.tagId;
 
         document.getElementById('form-name').value = cow.name || '';
+        ensureSelectOption(document.getElementById('form-breed'), cow.breed, cow.breed);
+        ensureSelectOption(document.getElementById('form-gender'), cow.gender, cow.gender);
+        ensureSelectOption(document.getElementById('form-status'), cow.status, cow.status);
         document.getElementById('form-breed').value = cow.breed;
         document.getElementById('form-gender').value = cow.gender;
         document.getElementById('form-dob').value = cow.dob;
         document.getElementById('form-status').value = cow.status;
+        // Keep a stored value that is not in the list (deleted pasture, bought-in dam,
+        // steer as sire, ...) so saving the form does not silently clear it.
+        ensureSelectOption(document.getElementById('form-pasture'), cow.pasture, `${cow.pasture} (not in your pastures)`);
         document.getElementById('form-pasture').value = cow.pasture;
 
         // Photo loading
@@ -2407,6 +2791,12 @@ function openCattleFormModal(tagId = null) {
         }
 
         // Pedigree values
+        const parentLabel = (tag) => {
+            const known = currentCattleList.find(c => c.tagId === tag);
+            return known ? `${tag} - ${known.name || 'Unnamed'}` : `${tag} (not in herd)`;
+        };
+        ensureSelectOption(document.getElementById('form-dam'), cow.dam, parentLabel(cow.dam));
+        ensureSelectOption(document.getElementById('form-sire'), cow.sire, parentLabel(cow.sire));
         document.getElementById('form-dam').value = cow.dam || '';
         document.getElementById('form-sire').value = cow.sire || '';
 
@@ -2536,43 +2926,109 @@ function bindDataOperations() {
     });
 
     // 5. Database Wipe
-    document.getElementById('btn-clear-db').addEventListener('click', async () => {
-        if (confirm("WARNING: Are you absolutely sure you want to delete all Cattle profiles and history? This cannot be undone! Make sure you have downloaded a CSV backup first.")) {
+    document.getElementById('btn-clear-db').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (db.mode === 'supabase' && (!db.isFarmAdmin() || db.supportMode)) {
+            alert('Only a farm owner or admin can wipe the herd.');
+            return;
+        }
+        const farmName = (document.querySelector('.logo-text span').textContent || '').trim();
+        const count = currentCattleList.length;
+        if (count === 0) {
+            alert('There are no animals to delete.');
+            return;
+        }
+        if (confirm('Download a backup of your herd before wiping it?\n\nPress OK to download a backup now (recommended). You can still cancel the wipe afterwards.')) {
+            await exportHerdToJSON();
+        }
+        const typed = prompt(
+            `This permanently deletes all ${count} animals and their history in "${farmName}". Tasks, paddocks and settings are kept. It cannot be undone.\n\nType the farm name exactly to continue:`
+        );
+        if (typed === null) return;
+        if (typed.trim() !== farmName) {
+            alert('The name did not match. Nothing was deleted.');
+            return;
+        }
+        const done = await runSave(btn, async () => {
             await db.clearAllCattle();
             await loadAppState();
             renderDashboard();
             renderCattleHerd();
             renderPasturesView();
-            alert("Database cleared completely.");
-        }
+        }, 'Could not wipe the herd');
+        if (done) alert('All animals and their history were deleted.');
     });
 
-    // 6. Reload Mock data
-    document.getElementById('btn-reload-mocks').addEventListener('click', async () => {
-        if (confirm("WARNING: This DELETES all your current cattle, history and tasks, and replaces them with demo data. This cannot be undone. Export a backup first. Proceed?")) {
-            await db.clearAllCattle();
-            // Clear tasks to re-initialize them
-            const tasks = await db.getAllTasks();
-            for (const t of tasks) {
-                await db.deleteTask(t.id);
+    // 6. Reload Mock data (demo and offline use only, never in cloud mode)
+    document.getElementById('btn-reload-mocks').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        if (db.mode === 'supabase') {
+            alert('Demo data is not available for cloud farms.');
+            return;
+        }
+        if (!confirm("WARNING: This DELETES all your current cattle, history, tasks and paddocks, and replaces them with demo data. This cannot be undone. Export a backup first. Proceed?")) return;
+
+        await runSave(btn, async () => {
+            // Keep a copy so a failure part-way can be put back.
+            const snapshot = {
+                cattle: await db.getAllCattle(),
+                tasks: await db.getAllTasks(),
+                paddocks: await db.getAllPaddocks()
+            };
+            try {
+                await db.clearAllCattle();
+                for (const t of snapshot.tasks) await db.deleteTask(t.id);
+                await db.bulkSaveCattle(MOCK_CATTLE);
+                for (const task of MOCK_TASKS) await db.saveTask({ ...task });
+                await db.savePaddocks(MOCK_PADDOCKS);
+            } catch (err) {
+                try {
+                    await db.clearAllCattle();
+                    for (const t of await db.getAllTasks()) await db.deleteTask(t.id);
+                    await db.bulkSaveCattle(snapshot.cattle);
+                    for (const t of snapshot.tasks) await db.saveTask({ ...t });
+                    await db.savePaddocks(snapshot.paddocks);
+                } catch (restoreErr) {
+                    console.error('Could not put the herd back after a failed demo load:', restoreErr);
+                    throw new Error(`${err.message}. Your previous data could not be fully put back, so restore from your backup.`);
+                }
+                throw new Error(`${err.message}. Your previous data was put back.`);
             }
 
-            // Load mock data regardless of mode
-            console.log("Loading demo data...");
-            await db.bulkSaveCattle(MOCK_CATTLE);
-            for (const task of MOCK_TASKS) {
-                await db.saveTask(task);
-            }
-            await db.savePaddocks(MOCK_PADDOCKS);
-            
             await loadAppState();
             renderDashboard();
             renderCattleHerd();
             renderPasturesView();
             renderTasks();
             alert("Demo data loaded successfully (" + MOCK_CATTLE.length + " cattle records).");
-        }
+        }, 'Could not load demo data');
     });
+
+    applyEmergencyCard();
+}
+
+/**
+ * Shows the Emergency card only to people who may use it, and removes the
+ * demo-data button in cloud mode. The card's own text is set here because it
+ * differs by mode.
+ */
+function applyEmergencyCard() {
+    const wipeBtn = document.getElementById('btn-clear-db');
+    const mockBtn = document.getElementById('btn-reload-mocks');
+    if (!wipeBtn) return;
+    const card = wipeBtn.closest('.settings-card');
+    const cloud = db.mode === 'supabase';
+    const allowed = !cloud || (db.isFarmAdmin() && !db.supportMode);
+    if (card) {
+        card.style.display = allowed ? '' : 'none';
+        const text = card.querySelector('p');
+        if (text) {
+            text.textContent = cloud
+                ? 'Delete every animal and its history from this farm. Tasks, paddocks and settings are kept. You will be asked to type the farm name. Download a backup first.'
+                : 'Delete every animal and its history stored on this computer, or replace everything with demo data. Export a backup first.';
+        }
+    }
+    if (mockBtn) mockBtn.style.display = cloud ? 'none' : '';
 }
 
 /**
@@ -2633,17 +3089,25 @@ function exportHerdToCSV() {
 /**
  * JSON Exporter (Includes pictures and full histories!)
  */
-function exportHerdToJSON() {
-    if (currentCattleList.length === 0) {
-        alert("No cattle records found to export!");
+const BACKUP_SCHEMA_VERSION = 2;
+
+async function exportHerdToJSON() {
+    if (currentCattleList.length === 0 && currentPaddockList.length === 0 && currentTaskList.length === 0) {
+        alert("No records found to export!");
         return;
     }
 
+    let farmLocation = null;
+    try { farmLocation = await db.getSetting('farm_location'); } catch (err) { console.warn("Could not read farm location for the backup:", err.message); }
+
     const backupData = {
+        schemaVersion: BACKUP_SCHEMA_VERSION,
         farmName: document.querySelector('.logo-text span').textContent,
         exportDate: new Date().toISOString(),
+        farm_location: farmLocation,
         cattle: currentCattleList,
-        tasks: currentTaskList
+        tasks: currentTaskList,
+        paddocks: currentPaddockList
     };
 
     const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
@@ -2657,6 +3121,37 @@ function exportHerdToJSON() {
 }
 
 /**
+ * Checks the shape of a JSON backup. Returns a plain-English problem, or
+ * null if the file is safe to restore.
+ */
+function validateBackupFile(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return 'it does not look like a Cattleitics backup.';
+    if (!Array.isArray(data.cattle)) return 'the list of animals ("cattle") is missing.';
+    for (let i = 0; i < data.cattle.length; i++) {
+        const c = data.cattle[i];
+        if (!c || typeof c !== 'object' || typeof c.tagId !== 'string' || !normaliseTag(c.tagId)) {
+            return `animal number ${i + 1} has no ear tag.`;
+        }
+        if (c.history !== undefined && !Array.isArray(c.history)) return `the history of animal ${c.tagId} is not a list.`;
+    }
+    if (data.tasks !== undefined) {
+        if (!Array.isArray(data.tasks)) return 'the task list is not a list.';
+        for (let i = 0; i < data.tasks.length; i++) {
+            const t = data.tasks[i];
+            if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) return `task number ${i + 1} has no title.`;
+        }
+    }
+    if (data.paddocks !== undefined) {
+        if (!Array.isArray(data.paddocks)) return 'the paddock list is not a list.';
+        for (let i = 0; i < data.paddocks.length; i++) {
+            const p = data.paddocks[i];
+            if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !p.id || typeof p.name !== 'string') return `paddock number ${i + 1} has no id or name.`;
+        }
+    }
+    return null;
+}
+
+/**
  * General parser for file inputs (JSON/CSV).
  */
 function importDataFile(file) {
@@ -2664,33 +3159,73 @@ function importDataFile(file) {
 
     if (file.name.endsWith('.json')) {
         reader.onload = async (event) => {
+            let parsed;
             try {
-                const parsed = JSON.parse(event.target.result);
-                if (parsed.cattle && Array.isArray(parsed.cattle)) {
-                    const result = await importCattle(parsed.cattle);
-                    if (parsed.tasks && Array.isArray(parsed.tasks)) {
-                        for (const t of parsed.tasks) {
-                            // Ensure task gets written
-                            await db.saveTask(t);
-                        }
-                    }
-                    if (parsed.farmName) {
-                        await db.saveSetting('farm_name', parsed.farmName);
-                    }
-
-                    await loadAppState();
-                    renderDashboard();
-                    renderCattleHerd();
-                    renderPasturesView();
-                    renderTasks();
-
-                    alert(`Imported successfully: ${result.added} cattle added, ${result.updated} updated. Cattle that were not in the file were left as they are.`);
-                } else {
-                    alert("Invalid JSON layout. Missing cattle array.");
-                }
+                parsed = JSON.parse(event.target.result);
             } catch (err) {
                 console.error("JSON Import Error:", err);
-                alert("Failed to parse JSON file. Ensure it is a valid backup.");
+                alert("Failed to read this file. Ensure it is a valid Cattleitics backup (.json).");
+                return;
+            }
+            // Check the whole file before anything is written.
+            const problem = validateBackupFile(parsed);
+            if (problem) {
+                alert("This file is not a usable backup: " + problem + "\n\nNothing was changed.");
+                return;
+            }
+
+            const existingTags = new Set(currentCattleList.map(c => normaliseTag(c.tagId)));
+            const newAnimals = parsed.cattle.filter(c => !existingTags.has(normaliseTag(c.tagId))).length;
+            const existingPaddockIds = new Set(currentPaddockList.map(p => p.id));
+            const backupPaddocks = Array.isArray(parsed.paddocks) ? parsed.paddocks : [];
+            const newPaddocks = backupPaddocks.filter(p => !existingPaddockIds.has(p.id));
+            const taskKey = t => [t.title, t.dueDate, t.targetCattle].map(v => String(v || '').trim().toLowerCase()).join('|');
+            const knownTaskKeys = new Set(currentTaskList.map(taskKey));
+            const newTasks = [];
+            (Array.isArray(parsed.tasks) ? parsed.tasks : []).forEach(t => {
+                const k = taskKey(t);
+                if (!knownTaskKeys.has(k)) { knownTaskKeys.add(k); newTasks.push(t); }
+            });
+
+            const preview = `This backup has ${parsed.cattle.length} animals (${newAnimals} new, ${parsed.cattle.length - newAnimals} already here and will be updated), `
+                + `${backupPaddocks.length} paddocks (${newPaddocks.length} new) and ${(parsed.tasks || []).length} tasks (${newTasks.length} new).\n\n`
+                + 'Nothing is deleted. Animals not in the file are left as they are.\n\nRestore it?';
+            if (!confirm(preview)) return;
+
+            const currentName = (document.querySelector('.logo-text span').textContent || '').trim();
+            let renameFarm = false;
+            if (parsed.farmName && String(parsed.farmName).trim() && String(parsed.farmName).trim() !== currentName) {
+                renameFarm = confirm(`The backup is from a farm called "${parsed.farmName}". Your farm is called "${currentName}".\n\nPress OK to also rename your farm to "${parsed.farmName}", or Cancel to keep "${currentName}".`);
+            }
+
+            let result = null;
+            const done = await runSave(null, async () => {
+                // Paddocks first, so the animals' pasture ids have something to point at.
+                for (const p of newPaddocks) await db.savePaddock(p);
+                result = await importCattle(parsed.cattle);
+                for (const t of newTasks) {
+                    const { id, ...fresh } = t; // ids from another farm mean nothing here
+                    await db.saveTask(fresh);
+                }
+                if (parsed.farm_location) {
+                    let current = null;
+                    try { current = await db.getSetting('farm_location'); } catch (e) { /* ignore */ }
+                    if (!current) await db.saveSetting('farm_location', parsed.farm_location);
+                }
+                if (renameFarm) {
+                    const name = String(parsed.farmName).trim();
+                    if (db.mode === 'supabase' && db.farmId) await db.updateFarm({ name });
+                    await db.saveSetting('farm_name', name);
+                }
+                await loadAppState();
+                renderDashboard();
+                renderCattleHerd();
+                renderPasturesView();
+                renderTasks();
+            }, 'Could not restore this backup');
+
+            if (done) {
+                alert(`Restored: ${result.added} animals added, ${result.updated} updated, ${newPaddocks.length} paddocks added, ${newTasks.length} tasks added. Cattle that were not in the file were left as they are.`);
             }
         };
         reader.readAsText(file);
@@ -2698,49 +3233,15 @@ function importDataFile(file) {
     } else if (file.name.endsWith('.csv')) {
         reader.onload = async (event) => {
             try {
-                const lines = event.target.result.split('\n');
-                if (lines.length < 2) {
+                const text = String(event.target.result || '').replace(/^﻿/, '');
+                if (text.split(/\r?\n/).length < 2) {
                     alert("Empty CSV file.");
                     return;
                 }
 
-                const parsedCattle = [];
-                // Simple CSV row parser (handles quotation marks)
-                for (let i = 1; i < lines.length; i++) {
-                    const line = lines[i].trim();
-                    if (!line) continue;
-
-                    const cols = parseCSVRow(line);
-                    if (cols.length < 6) continue; // Minimum columns check
-
-                    const tagId = cols[0].toUpperCase().trim();
-                    if (!tagId) continue;
-
-                    parsedCattle.push({
-                        tagId: tagId,
-                        name: cols[1] || '',
-                        breed: cols[2] || 'Nguni',
-                        gender: cols[3] || 'Cow',
-                        dob: cols[4] || new Date().toISOString().split('T')[0],
-                        status: cols[5] || 'Active',
-                        pasture: cols[6] || 'house_paddock',
-                        pregnant: cols[7] ? cols[7].toUpperCase() === 'TRUE' : false,
-                        expectedCalvingDate: cols[8] || null,
-                        inseminationMethod: cols[9] || null,
-                        dam: cols[10] || '',
-                        sire: cols[11] || '',
-                        purchaseDate: cols[12] || null,
-                        purchasePrice: Number(cols[13]) || 0,
-                        supplier: cols[14] || null,
-                        saleDate: cols[15] || null,
-                        salePrice: cols[16] ? Number(cols[16]) : null,
-                        buyer: cols[17] || null,
-                        image: null, // Photos cannot import from flat CSV
-                        history: [
-                            { id: Date.now() + i, date: new Date().toISOString().split('T')[0], type: 'Financial', description: CSV_IMPORT_NOTE, performer: currentPerformer() }
-                        ]
-                    });
-                }
+                // Only the columns that are in the file, and only the cells
+                // that are filled in, are returned (see parseSettingsCsv).
+                const parsedCattle = parseSettingsCsv(text);
 
                 if (parsedCattle.length > 0) {
                     const result = await importCattle(parsedCattle);
@@ -2830,6 +3331,57 @@ function esc(value) {
         .replace(/'/g, '&#39;');
 }
 
+/** One rule for ear tags everywhere: trimmed and upper case. */
+function normaliseTag(value) {
+    return String(value === null || value === undefined ? '' : value).trim().toUpperCase();
+}
+
+/** A new unique id (used for history entries so they never collide). */
+function newId() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    // Fallback for very old browsers: RFC 4122 version 4 shape.
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+        const r = Math.random() * 16 | 0;
+        return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+}
+
+/** A deep copy, so a record can be changed and saved without touching the one on screen. */
+function cloneRecord(record) {
+    return (typeof structuredClone === 'function') ? structuredClone(record) : JSON.parse(JSON.stringify(record));
+}
+
+/** Builds a history entry with its own unique id. */
+function newHistoryEntry(date, type, description, performer) {
+    return { id: newId(), date, type, description, performer: performer || '' };
+}
+
+/**
+ * Runs a save action with a visible error, a disabled submit button while it
+ * runs, and protection against a double click. `el` is the form or button.
+ * Returns true when the action finished without an error.
+ */
+async function runSave(el, action, errorLabel = 'Could not save') {
+    if (el && el.dataset && el.dataset.saving === '1') return false;
+    const buttons = !el ? [] : (el.matches('button, input') ? [el]
+        : [...el.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]')]);
+    if (el && el.dataset) el.dataset.saving = '1';
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+        await action();
+        return true;
+    } catch (err) {
+        console.error(errorLabel, err);
+        alert(`${errorLabel}: ${(err && err.message) ? err.message : err}`);
+        // Show what is really stored, in case part of the action did go through.
+        try { await loadAppState(); } catch (e) { /* offline: keep what we have */ }
+        return false;
+    } finally {
+        if (el && el.dataset) delete el.dataset.saving;
+        buttons.forEach(b => { b.disabled = false; });
+    }
+}
+
 /** Name recorded against history entries made by the signed-in person. */
 function currentPerformer() {
     return db.userName || (db.user && db.user.email) || 'Farm staff';
@@ -2843,18 +3395,95 @@ const CSV_IMPORT_NOTE = 'Profile imported via CSV spreadsheet.';
  * file are left untouched.
  */
 async function importCattle(incoming) {
-    const existing = new Map((await db.getAllCattle()).map(c => [c.tagId, c]));
+    const existing = new Map((await db.getAllCattle()).map(c => [normaliseTag(c.tagId), c]));
     const key = h => [h.date || '', h.type || '', h.description || ''].join('|');
-    const merged = incoming.filter(cow => cow && cow.tagId).map(cow => {
-        const old = existing.get(cow.tagId);
-        if (!old) return { ...cow, history: cow.history || [] };
+    // A cell counts as "present" only if it has a value (false and 0 do).
+    const isBlank = v => v === undefined || v === null || v === '' || (typeof v === 'number' && Number.isNaN(v));
+    const present = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !isBlank(v)));
+    // Defaults are applied when an animal is created, never when it is updated.
+    const newAnimalDefaults = {
+        name: '', breed: 'Nguni', gender: 'Cow', dob: '', status: 'Active', pasture: '',
+        pregnant: false, expectedCalvingDate: null, inseminationMethod: null, dam: '', sire: '',
+        purchaseDate: '', purchasePrice: 0, supplier: '', saleDate: null, salePrice: null, buyer: null, image: ''
+    };
+    const seenTags = new Set();
+    const merged = [];
+    incoming.forEach(raw => {
+        if (!raw || !normaliseTag(raw.tagId)) return;
+        const tag = normaliseTag(raw.tagId);
+        if (seenTags.has(tag)) return; // same tag twice in one file: first row wins
+        seenTags.add(tag);
+        const patch = present({ ...raw, tagId: tag });
+        if (patch.dam) patch.dam = normaliseTag(patch.dam);
+        if (patch.sire) patch.sire = normaliseTag(patch.sire);
+        const old = existing.get(tag);
+        if (!old) {
+            merged.push({ ...newAnimalDefaults, ...patch, history: raw.history || [], isNew: true });
+            return;
+        }
         const oldHistory = old.history || [];
         const seen = new Set(oldHistory.map(key));
-        const extra = (cow.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seen.has(key(h)));
-        return { ...old, ...cow, image: cow.image || old.image || '', history: [...oldHistory, ...extra] };
+        const seenIds = new Set(oldHistory.map(h => String(h.id)));
+        const extra = (raw.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seenIds.has(String(h.id)) && !seen.has(key(h)));
+        delete patch.history;
+        delete patch.image;
+        merged.push({ ...old, ...patch, tagId: old.tagId, image: raw.image || old.image || '', history: [...oldHistory, ...extra] });
     });
-    await db.bulkSaveCattle(merged);
-    return { added: merged.filter(c => !existing.has(c.tagId)).length, updated: merged.filter(c => existing.has(c.tagId)).length };
+    const toSave = merged.map(({ isNew, ...cow }) => cow);
+    await db.bulkSaveCattle(toSave);
+    return { added: merged.filter(c => c.isNew).length, updated: merged.filter(c => !c.isNew).length };
+}
+
+/**
+ * Settings-page CSV reader. Columns are found by their header names (the
+ * export headers and a few common alternatives). If the first row has no
+ * tag column the export column order is assumed. Only cells that are filled
+ * in are returned, so a file with just "Tag ID,Status" changes only status.
+ */
+function parseSettingsCsv(text) {
+    const exportOrder = ['tagId', 'name', 'breed', 'gender', 'dob', 'status', 'pasture', 'pregnant',
+        'expectedCalvingDate', 'inseminationMethod', 'dam', 'sire', 'purchaseDate', 'purchasePrice',
+        'supplier', 'saleDate', 'salePrice', 'buyer'];
+    const aliases = {
+        tagid: 'tagId', tag: 'tagId', eartag: 'tagId', tagnumber: 'tagId',
+        name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
+        dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
+        status: 'status', currentpasture: 'pasture', pasture: 'pasture', paddock: 'pasture',
+        ispregnant: 'pregnant', ispregnanttruefalse: 'pregnant', pregnant: 'pregnant',
+        expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
+        damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
+        purchasedate: 'purchaseDate', purchasepricezar: 'purchasePrice', purchaseprice: 'purchasePrice',
+        supplier: 'supplier', saledate: 'saleDate', salepricezar: 'salePrice', saleprice: 'salePrice', buyer: 'buyer'
+    };
+    const numberFields = ['purchasePrice', 'salePrice'];
+    const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+    if (lines.length < 2) return [];
+
+    let headerFields = parseCSVRow(lines[0]).map(h => aliases[h.toLowerCase().replace(/[^a-z0-9]/g, '')] || null);
+    if (!headerFields.includes('tagId')) headerFields = exportOrder;
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const cols = parseCSVRow(line);
+        const cow = {};
+        headerFields.forEach((field, c) => {
+            if (!field) return;
+            const cell = (cols[c] === undefined ? '' : String(cols[c])).trim();
+            if (cell === '') return;
+            if (field === 'tagId') cow.tagId = normaliseTag(cell);
+            else if (field === 'pregnant') cow.pregnant = ['TRUE', 'YES', '1'].includes(cell.toUpperCase());
+            else if (numberFields.includes(field)) {
+                const n = Number(cell.replace(/[R\s]/gi, ''));
+                if (!Number.isNaN(n)) cow[field] = n;
+            } else cow[field] = cell;
+        });
+        if (!cow.tagId) continue;
+        cow.history = [newHistoryEntry(new Date().toISOString().split('T')[0], 'Financial', CSV_IMPORT_NOTE, currentPerformer())];
+        rows.push(cow);
+    }
+    return rows;
 }
 
 function escapeCSV(val) {

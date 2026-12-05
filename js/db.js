@@ -12,6 +12,15 @@
 const SUPABASE_URL = 'https://pgerylvrwlyhviptwtym.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_s-Ckau-hOE1wxEbQaiTziw_URHdCODa';
 
+/**
+ * supabase-js does not throw; it returns { data, error }. This throws the
+ * error (so a failure can never look like success) and returns the data.
+ */
+function unwrap(result) {
+    if (result && result.error) throw result.error;
+    return result ? result.data : null;
+}
+
 class CattleiticsDB {
     constructor() {
         this.dbName = 'CattleiticsDB';
@@ -49,21 +58,38 @@ class CattleiticsDB {
         }
 
         // Mode 2: Supabase cloud
+        let cloudFailed = true;
         if (window.supabase) {
             try {
                 this.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
                 const { data: { session } } = await this.supabase.auth.getSession();
+                cloudFailed = false;
                 if (session) {
                     this.user = session.user;
                     this.mode = 'supabase';
                     this.storageMode = 'Cloud Sync (Supabase)';
-                    await this._loadFarmContext();
+                    try {
+                        await this._loadFarmContext();
+                    } catch (ctxErr) {
+                        // Stay in cloud mode. The app shows a "could not load your farm, retry" screen.
+                        console.warn("Could not load farm context:", ctxErr.message);
+                        this.farmContextError = ctxErr;
+                    }
                     console.log("Cattleitics: Authenticated. Farm:", this.farmId);
                     return this;
                 }
             } catch (err) {
                 console.warn("Supabase connection failed:", err.message);
             }
+        }
+
+        // On the hosted site, never fall back to demo data kept in this browser
+        // when the cloud service could not be reached (blocked script, outage).
+        const hosted = window.location.protocol.startsWith('http') && !this.isLocalServer;
+        if (hosted && cloudFailed) {
+            this.mode = 'unavailable';
+            this.storageMode = 'Cloud service unreachable';
+            return this;
         }
 
         // Mode 3: Offline IndexedDB fallback
@@ -102,52 +128,82 @@ class CattleiticsDB {
     /**
      * Loads the user's active farm and role after authentication.
      */
-    async _loadFarmContext() {
+    _loadFarmContext() {
+        // Calls that arrive while a load is already running share that load.
+        if (this._farmContextPromise) return this._farmContextPromise;
+        this._farmContextPromise = this._loadFarmContextNow().finally(() => { this._farmContextPromise = null; });
+        return this._farmContextPromise;
+    }
+
+    /**
+     * Throws if the profile or memberships cannot be read, so the app can show
+     * "could not load your farm, retry" instead of "you have no farm".
+     */
+    async _loadFarmContextNow() {
+        this.farmContextError = null;
         // Get profile with active_farm_id and global_role
         const { data: profile, error } = await this.supabase
             .from('profiles')
             .select('active_farm_id, global_role, owner_name')
             .eq('id', this.user.id)
-            .single();
-
-        if (error || !profile) {
-            console.warn("Could not load profile:", error?.message);
+            .maybeSingle();
+        if (error) throw error;
+        if (!profile) {
+            // No profile row yet: nothing to load (the user has no farm).
+            this.farmId = null;
+            this.farmRole = null;
             return;
         }
 
         this.globalRole = profile.global_role || 'user';
         this.userName = profile.owner_name || '';
         this.farmId = profile.active_farm_id;
+        this.farmRole = null;
+        this.supportMode = false;
 
-        // If no active farm, try to find one they're a member of
-        if (!this.farmId) {
-            const { data: memberships } = await this.supabase
-                .from('farm_members')
-                .select('farm_id, role')
-                .eq('user_id', this.user.id)
-                .limit(1);
-            if (memberships && memberships.length > 0) {
-                this.farmId = memberships[0].farm_id;
-                this.farmRole = memberships[0].role;
-                // Save as active
-                await this.supabase.from('profiles')
-                    .update({ active_farm_id: this.farmId })
-                    .eq('id', this.user.id);
-            }
-        } else {
-            // Get role for this farm
-            const { data: membership } = await this.supabase
+        if (this.farmId) {
+            // Make sure the user really belongs to the farm they were last in.
+            const { data: membership, error: mErr } = await this.supabase
                 .from('farm_members')
                 .select('role')
                 .eq('farm_id', this.farmId)
                 .eq('user_id', this.user.id)
-                .single();
-            this.farmRole = membership?.role || (this.globalRole === 'superadmin' ? 'owner' : 'member');
+                .maybeSingle();
+            if (mErr) throw mErr;
+            if (membership) {
+                this.farmRole = membership.role;
+            } else if (this.globalRole === 'superadmin') {
+                // A superadmin looking at someone else's farm.
+                this.farmRole = 'owner';
+                this.supportMode = true;
+            } else {
+                // Removed from that farm: forget it and pick another one, if any.
+                this.farmId = null;
+            }
+        }
+
+        // If no (valid) active farm, try to find one they're a member of
+        if (!this.farmId) {
+            const { data: memberships, error: msErr } = await this.supabase
+                .from('farm_members')
+                .select('farm_id, role')
+                .eq('user_id', this.user.id)
+                .limit(1);
+            if (msErr) throw msErr;
+            const next = memberships && memberships.length > 0 ? memberships[0] : null;
+            this.farmId = next ? next.farm_id : null;
+            this.farmRole = next ? next.role : null;
+            if (profile.active_farm_id !== this.farmId) {
+                // Save as active (or clear a farm the user can no longer see)
+                unwrap(await this.supabase.from('profiles')
+                    .update({ active_farm_id: this.farmId })
+                    .eq('id', this.user.id));
+            }
         }
     }
 
     /**
-     * Get list of farms the user belongs to.
+     * Get list of farms the user belongs to. Throws if they cannot be read.
      */
     async getUserFarms() {
         if (!this.supabase) return [];
@@ -155,26 +211,28 @@ class CattleiticsDB {
             .from('farm_members')
             .select('farm_id, role, farms(id, name, location)')
             .eq('user_id', this.user.id);
-        if (error) return [];
-        return data.map(m => ({ id: m.farms.id, name: m.farms.name, location: m.farms.location, role: m.role }));
+        if (error) throw error;
+        return data.filter(m => m.farms).map(m => ({ id: m.farms.id, name: m.farms.name, location: m.farms.location, role: m.role }));
     }
 
     /**
      * Switch active farm context.
      */
     async switchFarm(farmId) {
-        this.farmId = farmId;
-        await this.supabase.from('profiles')
+        // Change the active farm only after the database accepted it.
+        unwrap(await this.supabase.from('profiles')
             .update({ active_farm_id: farmId })
-            .eq('id', this.user.id);
+            .eq('id', this.user.id));
         // Reload role
         const { data: membership } = await this.supabase
             .from('farm_members')
             .select('role')
             .eq('farm_id', farmId)
             .eq('user_id', this.user.id)
-            .single();
+            .maybeSingle();
+        this.farmId = farmId;
         this.farmRole = membership?.role || (this.globalRole === 'superadmin' ? 'owner' : 'member');
+        this.supportMode = false;
     }
 
     /**
@@ -217,6 +275,12 @@ class CattleiticsDB {
             .eq('farm_id', this.farmId)
             .eq('user_id', userId);
         if (error) throw error;
+        // Best effort: stop the removed person's profile pointing at this farm.
+        // (Row-level security may refuse this; _loadFarmContext also copes on their next sign-in.)
+        const { error: clearErr } = await this.supabase.from('profiles')
+            .update({ active_farm_id: null })
+            .eq('id', userId).eq('active_farm_id', this.farmId);
+        if (clearErr) console.warn("Could not clear the removed member's active farm:", clearErr.message);
     }
 
     /**
@@ -272,6 +336,7 @@ class CattleiticsDB {
                     .rpc('create_farm', { farm_name: farmName });
                 if (farmErr) {
                     console.error("Farm creation error:", farmErr.message);
+                    throw new Error(`Your account was created, but the farm could not be set up (${farmErr.message}). Please sign in and try again, or contact support.`);
                 } else if (newFarmId) {
                     this.farmId = newFarmId;
                     this.farmRole = 'owner';
@@ -301,8 +366,15 @@ class CattleiticsDB {
         return data;
     }
 
+    /** Sets a new password for the signed-in user (used after a reset-email link). */
+    async updatePassword(newPassword) {
+        if (!this.supabase) throw new Error("Cloud mode not available");
+        unwrap(await this.supabase.auth.updateUser({ password: newPassword }));
+    }
+
     async signOut() {
         if (!this.supabase) return;
+        this.supportMode = false;
         await this.supabase.auth.signOut();
         this.user = null;
         this.farmId = null;
@@ -317,12 +389,30 @@ class CattleiticsDB {
 
     onAuthStateChange(callback) {
         if (!this.supabase) return;
-        this.supabase.auth.onAuthStateChange(async (event, session) => {
-            this.user = session?.user || null;
-            if (this.user) {
+        // Keep this callback synchronous: awaiting other Supabase calls inside it
+        // can deadlock the auth lock. Heavy work is deferred with setTimeout.
+        this.supabase.auth.onAuthStateChange((event, session) => {
+            const newUser = session?.user || null;
+            if (event === 'SIGNED_OUT') {
+                this.user = null;
+                this.farmId = null;
+                this.farmRole = null;
+                this.globalRole = null;
+                this.supportMode = false;
+            } else if (newUser) {
+                const changedUser = !this.user || this.user.id !== newUser.id;
+                this.user = newUser;
                 this.mode = 'supabase';
                 this.storageMode = 'Cloud Sync (Supabase)';
-                await this._loadFarmContext();
+                // Only a real sign-in needs the farm looked up; a token refresh must
+                // not reset the active farm. A sign-in through signIn() loads it itself.
+                if (event === 'SIGNED_IN' && changedUser) {
+                    setTimeout(() => {
+                        if (this.user && !this.farmId) {
+                            this._loadFarmContext().catch(err => { this.farmContextError = err; });
+                        }
+                    }, 0);
+                }
             }
             callback(event, session);
         });
@@ -346,7 +436,8 @@ class CattleiticsDB {
                     .from('cattle_history').select('*')
                     .in('cattle_id', cattleIds)
                     .order('date');
-                if (!hErr) historyRows = hData;
+                if (hErr) throw hErr;
+                historyRows = hData;
             }
             return cattleRows.map(row => this._dbRowToAppFormat(row, historyRows.filter(h => h.cattle_id === row.id)));
         }
@@ -433,6 +524,107 @@ class CattleiticsDB {
             req.onsuccess = () => resolve(true);
             req.onerror = () => reject(req.error);
         });
+    }
+
+    /**
+     * Renames an animal's tag as one operation. In the cloud the same row is
+     * updated (so its history stays attached); offline the new record is
+     * written and the old one removed inside a single transaction.
+     * Throws, and changes nothing, if the new tag is already in use.
+     */
+    async renameCow(oldTag, newTag) {
+        if (!oldTag || !newTag) throw new Error("Both the old and new tag are needed");
+        if (oldTag === newTag) return true;
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { data: clash, error: clashErr } = await this.supabase.from('cattle').select('id')
+                .eq('farm_id', this.farmId).eq('tag_id', newTag).limit(1);
+            if (clashErr) throw clashErr;
+            if (clash.length > 0) throw new Error(`Tag "${newTag}" is already used by another animal`);
+            const { data, error } = await this.supabase.from('cattle').update({ tag_id: newTag })
+                .eq('farm_id', this.farmId).eq('tag_id', oldTag).select('id');
+            if (error) throw error;
+            if (!data || data.length === 0) throw new Error(`Animal "${oldTag}" was not found`);
+            return true;
+        }
+        if (this.mode === 'server') {
+            const list = await this.getAllCattle();
+            if (list.some(c => c.tagId === newTag)) throw new Error(`Tag "${newTag}" is already used by another animal`);
+            const idx = list.findIndex(c => c.tagId === oldTag);
+            if (idx === -1) throw new Error(`Animal "${oldTag}" was not found`);
+            list[idx] = { ...list[idx], tagId: newTag };
+            const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
+            if (!r.ok) throw new Error("Failed to rename cow on server");
+            return true;
+        }
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(['cattle'], 'readwrite');
+            const store = tx.objectStore('cattle');
+            let failure = null;
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(failure || tx.error);
+            tx.onabort = () => reject(failure || tx.error || new Error("Rename was cancelled"));
+            const getNew = store.get(newTag);
+            getNew.onsuccess = () => {
+                if (getNew.result) { failure = new Error(`Tag "${newTag}" is already used by another animal`); tx.abort(); return; }
+                const getOld = store.get(oldTag);
+                getOld.onsuccess = () => {
+                    if (!getOld.result) { failure = new Error(`Animal "${oldTag}" was not found`); tx.abort(); return; }
+                    store.put({ ...getOld.result, tagId: newTag });
+                    store.delete(oldTag);
+                };
+            };
+        });
+    }
+
+    /**
+     * Points every other animal's dam/sire, and every task's target, that is
+     * oldTag at a new value. Used after a rename (newTag) or a delete ('' for
+     * pedigree, a task target such as 'All Active' for tasks).
+     * Returns how many records changed.
+     */
+    async replaceTagReferences(oldTag, newCattleValue, newTaskValue) {
+        if (!oldTag) return { cattle: 0, tasks: 0 };
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            let cattleChanged = 0;
+            for (const col of ['dam', 'sire']) {
+                const { data, error } = await this.supabase.from('cattle').update({ [col]: newCattleValue })
+                    .eq('farm_id', this.farmId).eq(col, oldTag).select('id');
+                if (error) throw error;
+                cattleChanged += data.length;
+            }
+            const { data: tData, error: tErr } = await this.supabase.from('tasks').update({ cattle_tag: newTaskValue })
+                .eq('farm_id', this.farmId).eq('cattle_tag', oldTag).select('id');
+            if (tErr) throw tErr;
+            return { cattle: cattleChanged, tasks: tData.length };
+        }
+        const list = await this.getAllCattle();
+        const touched = [];
+        list.forEach(c => {
+            let changed = false;
+            if (c.dam === oldTag) { c.dam = newCattleValue; changed = true; }
+            if (c.sire === oldTag) { c.sire = newCattleValue; changed = true; }
+            if (changed) touched.push(c);
+        });
+        if (touched.length > 0) {
+            if (this.mode === 'server') {
+                const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
+                if (!r.ok) throw new Error("Failed to update pedigree links on server");
+            } else {
+                await new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(['cattle'], 'readwrite');
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                    touched.forEach(c => tx.objectStore('cattle').put(c));
+                });
+            }
+        }
+        const tasks = (await this.getAllTasks()).filter(t => t.targetCattle === oldTag);
+        for (const t of tasks) {
+            await this.saveTask({ ...t, targetCattle: newTaskValue });
+        }
+        return { cattle: touched.length, tasks: tasks.length };
     }
 
     async bulkSaveCattle(cattleList) {
@@ -560,8 +752,10 @@ class CattleiticsDB {
         }
         if (this.mode === 'server') {
             const list = await this.getAllTasks();
-            if (taskData.id) { const i = list.findIndex(t => t.id === taskData.id); if (i > -1) list[i] = taskData; }
-            else { taskData.id = Date.now(); list.push(taskData); }
+            if (taskData.id) {
+                const i = list.findIndex(t => t.id === taskData.id);
+                if (i > -1) list[i] = taskData; else list.push(taskData);
+            } else { taskData.id = Date.now(); list.push(taskData); }
             const r = await fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(list) });
             if (!r.ok) throw new Error("Failed to save task");
             return taskData;
@@ -614,13 +808,52 @@ class CattleiticsDB {
         return offline || [];
     }
 
+    _paddockRow(p) {
+        return { farm_id: this.farmId, paddock_id: p.id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates };
+    }
+
+    /** Adds or updates one paddock. Never touches the others. */
+    async savePaddock(paddock) {
+        if (!paddock || !paddock.id) throw new Error("Paddock has no id");
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { error } = await this.supabase.from('paddocks')
+                .upsert(this._paddockRow(paddock), { onConflict: 'farm_id,paddock_id' });
+            if (error) throw error;
+            return paddock;
+        }
+        const list = (await this.getAllPaddocks()) || [];
+        const idx = list.findIndex(p => p.id === paddock.id);
+        if (idx > -1) list[idx] = paddock; else list.push(paddock);
+        await this.savePaddocks(list);
+        return paddock;
+    }
+
+    /** Removes one paddock. Never touches the others. */
+    async deletePaddock(paddockId) {
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { error } = await this.supabase.from('paddocks').delete()
+                .eq('farm_id', this.farmId).eq('paddock_id', paddockId);
+            if (error) throw error;
+            return true;
+        }
+        const list = (await this.getAllPaddocks()) || [];
+        await this.savePaddocks(list.filter(p => p.id !== paddockId));
+        return true;
+    }
+
+    /**
+     * Saves a list of paddocks. In the cloud this only adds or updates (it
+     * never deletes; use deletePaddock for that). In local and offline modes
+     * it writes the whole list.
+     */
     async savePaddocks(paddocksList) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
-            await this.supabase.from('paddocks').delete().eq('farm_id', this.farmId);
             if (paddocksList.length > 0) {
-                const rows = paddocksList.map(p => ({ farm_id: this.farmId, paddock_id: p.id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates }));
-                const { error } = await this.supabase.from('paddocks').insert(rows);
+                const { error } = await this.supabase.from('paddocks')
+                    .upsert(paddocksList.map(p => this._paddockRow(p)), { onConflict: 'farm_id,paddock_id' });
                 if (error) throw error;
             }
             return true;
@@ -712,30 +945,52 @@ class CattleiticsDB {
         const knownIds = new Set(existing.map(h => String(h.id)));
         const knownKeys = new Set(existing.map(h => h.cattle_id + '|' + this._historyKey(h)));
 
+        // Entries created by the app carry their own UUID, so identity is the id:
+        // two genuine entries with the same text are two rows, and sending the
+        // same entry twice is harmless. Only legacy entries (numeric or missing
+        // ids, from old backups and local storage) are matched by date, type
+        // and text, because they have no usable id.
         const fresh = [];
+        const queued = new Set();
         wanted.forEach(e => e.history.forEach(h => {
-            if (knownIds.has(String(h.id))) return;
-            if (knownKeys.has(e.cattleId + '|' + this._historyKey(h))) return;
-            fresh.push({ source: h, row: {
+            let id = h.id;
+            if (this._isUuid(id)) {
+                if (knownIds.has(String(id)) || queued.has(String(id))) return;
+            } else {
+                if (knownKeys.has(e.cattleId + '|' + this._historyKey(h))) return;
+                id = this._newUuid();
+                h.id = id; // remember it so a retry or second save does not insert it again
+            }
+            queued.add(String(id));
+            fresh.push({
+                id: id,
                 farm_id: this.farmId,
                 cattle_id: e.cattleId,
                 date: h.date || '',
                 type: h.type || 'General',
                 description: h.description || '',
                 performer: h.performer || ''
-            } });
+            });
         }));
 
         for (let i = 0; i < fresh.length; i += 200) {
-            const chunk = fresh.slice(i, i + 200);
-            const { data, error } = await this.supabase
+            const { error } = await this.supabase
                 .from('cattle_history')
-                .insert(chunk.map(f => f.row))
-                .select('id');
+                .upsert(fresh.slice(i, i + 200), { onConflict: 'id', ignoreDuplicates: true });
             if (error) throw error;
-            // Remember the database ids so a second save does not insert them again.
-            if (data && data.length === chunk.length) chunk.forEach((f, n) => { f.source.id = data[n].id; });
         }
+    }
+
+    _isUuid(value) {
+        return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+    }
+
+    _newUuid() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+            const r = Math.random() * 16 | 0;
+            return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
     }
 
     _dbRowToAppFormat(row, historyRows = []) {
@@ -798,9 +1053,17 @@ class CattleiticsDB {
      */
     async adminAccessFarm(farmId) {
         if (!this.isSuperAdmin()) throw new Error("Not authorized");
+        // Support access lives in memory only. It is never saved to the profile,
+        // so the next sign-in puts the superadmin back in their own farm.
         this.farmId = farmId;
         this.farmRole = 'owner';
-        await this.supabase.from('profiles').update({ active_farm_id: farmId }).eq('id', this.user.id);
+        this.supportMode = true;
+    }
+
+    /** Leaves support mode and returns to the signed-in person's own farm. */
+    async exitSupportMode() {
+        this.supportMode = false;
+        await this._loadFarmContext();
     }
 
     /**
