@@ -1,5 +1,5 @@
 /**
- * Glenthorpe Cattleitics - Core Application Controller (app.js)
+ * Cattleitics - Core Application Controller (app.js)
  * Manages Single Page App routing, views rendering, dynamic calculations, form validation, 
  * pedigree trees, pasture relocation logs, and CSV/JSON backups.
  */
@@ -136,15 +136,35 @@ function resetViewState() {
     if (drawer) drawer.style.display = 'none';
 }
 
-/** Moves the paddock map to the active farm's saved location (or the default). */
-async function recentreFarmMap() {
-    if (!farmMap) return;
+/**
+ * Where the paddock map should look when nothing is selected: the middle of this
+ * farm's own paddock boundaries, else the farm's saved location, else all of
+ * South Africa.
+ */
+async function getDefaultMapView() {
+    const points = [];
+    currentPaddockList.forEach(p => (p.coordinates || []).forEach(pt => {
+        if (Array.isArray(pt) && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1]))) {
+            points.push([Number(pt[0]), Number(pt[1])]);
+        }
+    }));
+    if (points.length > 0) {
+        const lat = points.reduce((t, pt) => t + pt[0], 0) / points.length;
+        const lng = points.reduce((t, pt) => t + pt[1], 0) / points.length;
+        return { center: [lat, lng], zoom: 15 };
+    }
     const saved = await db.getSetting('farm_location').catch(() => null);
     if (saved && typeof saved.lat === 'number' && typeof saved.lng === 'number') {
-        farmMap.setView([saved.lat, saved.lng], 15);
-    } else {
-        farmMap.setView([-33.362718, 26.503312], 16);
+        return { center: [saved.lat, saved.lng], zoom: 15 };
     }
+    return { center: [-29.0, 25.0], zoom: 5 };
+}
+
+/** Moves the paddock map to the active farm's default view. */
+async function recentreFarmMap() {
+    if (!farmMap) return;
+    const view = await getDefaultMapView();
+    farmMap.setView(view.center, view.zoom);
 }
 
 /** Full-page message with a Retry button (used when the farm or service cannot be reached). */
@@ -245,7 +265,7 @@ function showPasswordRecoveryForm() {
             <input type="password" id="recovery-password" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
             <label for="recovery-password-confirm">Type it again</label>
             <input type="password" id="recovery-password-confirm" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
-            <div id="recovery-message" style="display: none; color: var(--danger); margin-bottom: 0.75rem;"></div>
+            <div id="recovery-message" style="display: none; color: var(--danger-text); margin-bottom: 0.75rem;"></div>
             <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Save new password</button>
         </form>
     `;
@@ -363,7 +383,7 @@ function bindAuthHandlers() {
             errorEl.textContent = err.message || 'Failed to send reset link.';
             errorEl.style.display = 'block';
             errorEl.style.borderColor = 'var(--danger)';
-            errorEl.style.color = 'var(--danger)';
+            errorEl.style.color = 'var(--danger-text)';
             errorEl.style.background = 'rgba(220, 53, 69, 0.1)';
         } finally {
             unlock();
@@ -448,18 +468,17 @@ function bindAuthHandlers() {
  */
 async function initializeApp() {
         // Show storage mode status badge in the sidebar
+        const shutdownRow = document.getElementById('btn-shutdown-server');
+        if (shutdownRow) shutdownRow.hidden = db.mode !== 'server';
         const statusBadge = document.getElementById('storage-status-badge');
         if (statusBadge) {
             const isCloud = db.mode === 'supabase';
             const isServer = db.mode === 'server';
             const color = (isCloud || isServer) ? 'var(--success)' : 'var(--warning)';
-            statusBadge.innerHTML = `<i class="fa-solid fa-circle" style="color: ${color}; font-size: 0.55rem; margin-right: 0.25rem;"></i> ${db.storageMode}`;
+            statusBadge.innerHTML = `<i class="fa-solid fa-circle" style="color: ${color}; font-size: 0.55rem; margin-right: 0.25rem;"></i> ${esc(storageLabel(db))}`;
         }
 
-        // Hide shutdown button in cloud mode (not relevant)
         if (db.mode === 'supabase') {
-            const shutdownBtn = document.getElementById('btn-shutdown-server');
-            if (shutdownBtn) shutdownBtn.style.display = 'none';
 
             // Add sign out option
             addSignOutButton();
@@ -660,7 +679,7 @@ function bindOnboardingHandlers() {
     document.getElementById('btn-download-template').addEventListener('click', () => {
         const headers = [
             'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status',
-            'Current Pasture', 'Is Pregnant (TRUE/FALSE)', 'Expected Calving Date',
+            'Current Paddock', 'Is Pregnant (TRUE/FALSE)', 'Expected Calving Date',
             'Insemination Method', 'Dam Tag', 'Sire Tag', 'Purchase Date',
             'Purchase Price (ZAR)', 'Supplier', 'Sale Date', 'Sale Price (ZAR)', 'Buyer'
         ];
@@ -706,7 +725,7 @@ function bindOnboardingHandlers() {
             }
 
             if (cattleList.length === 0) {
-                statusEl.style.color = 'var(--danger)';
+                statusEl.style.color = 'var(--danger-text)';
                 statusEl.textContent = 'No valid cattle records found in file.';
                 return;
             }
@@ -716,7 +735,7 @@ function bindOnboardingHandlers() {
             statusEl.style.color = 'var(--success)';
             statusEl.innerHTML = `<i class="fa-solid fa-check-circle"></i> Successfully imported ${cattleList.length} cattle records!`;
         } catch (err) {
-            statusEl.style.color = 'var(--danger)';
+            statusEl.style.color = 'var(--danger-text)';
             statusEl.textContent = 'Error: ' + (err.message || 'Could not process file.');
         }
     });
@@ -888,7 +907,7 @@ async function renderAdminPanel() {
                 }).join('');
             }
         } catch (err) {
-            farmsContainer.innerHTML = `<p style="color: var(--danger);">${esc(err.message)}</p>`;
+            farmsContainer.innerHTML = `<p style="color: var(--danger-text);">${esc(err.message)}</p>`;
         }
     }
 
@@ -904,7 +923,7 @@ async function renderAdminPanel() {
                     const farmsList = u.memberships.map(m => 
                         `<span style="display: inline-block; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; margin: 0.15rem;">${esc(m.farm_name)} <em style="color: var(--text-muted);">(${esc(m.role)})</em></span>`
                     ).join(' ') || '<em style="color: var(--text-muted); font-size: 0.8rem;">No farm assigned</em>';
-                    const createdDate = u.created_at ? new Date(u.created_at).toLocaleDateString() : 'Unknown';
+                    const createdDate = u.created_at ? (Number.isNaN(new Date(u.created_at).getTime()) ? 'Unknown' : new Date(u.created_at).toLocaleDateString()) : 'Unknown';
 
                     return `
                         <div class="admin-item" style="flex-direction: column; align-items: stretch; cursor: pointer;" onclick="this.querySelector('.admin-detail').style.display = this.querySelector('.admin-detail').style.display === 'none' ? 'block' : 'none'">
@@ -926,7 +945,7 @@ async function renderAdminPanel() {
                 }).join('');
             }
         } catch (err) {
-            usersContainer.innerHTML = `<p style="color: var(--danger);">${esc(err.message)}</p>`;
+            usersContainer.innerHTML = `<p style="color: var(--danger-text);">${esc(err.message)}</p>`;
         }
     }
 }
@@ -985,30 +1004,38 @@ async function initAccountSettings() {
                 setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
             } catch (err) {
                 statusEl.style.display = 'block';
-                statusEl.style.color = 'var(--danger)';
+                statusEl.style.color = 'var(--danger-text)';
                 statusEl.textContent = 'Error: ' + err.message;
             }
         });
     }
 
-    // Change password button
-    const pwBtn = document.getElementById('btn-change-password');
-    if (pwBtn && !pwBtn._bound) {
-        pwBtn._bound = true;
-        pwBtn.addEventListener('click', async () => {
-            const statusEl = document.getElementById('account-status');
+    // Change password form
+    const pwForm = document.getElementById('change-password-form');
+    if (pwForm && !pwForm._bound) {
+        pwForm._bound = true;
+        pwForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const statusEl = document.getElementById('password-status');
+            const show = (ok, text) => {
+                statusEl.style.display = 'block';
+                statusEl.style.color = ok ? 'var(--success)' : 'var(--danger-text)';
+                statusEl.textContent = text;
+            };
+            const pw = document.getElementById('account-new-password').value;
+            const again = document.getElementById('account-confirm-password').value;
+            if (pw.length < 8) return show(false, 'The password must be at least 8 characters.');
+            if (pw !== again) return show(false, 'The two passwords do not match. Please type them again.');
+            const unlock = lockForm(pwForm);
+            if (!unlock) return;
             try {
-                const { error } = await db.supabase.auth.resetPasswordForEmail(db.user.email, {
-                    redirectTo: window.location.origin
-                });
-                if (error) throw error;
-                statusEl.style.display = 'block';
-                statusEl.style.color = 'var(--success)';
-                statusEl.textContent = 'Password reset link sent to your email.';
+                await db.updatePassword(pw);
+                pwForm.reset();
+                show(true, 'Your password has been changed. Use the new one next time you sign in.');
             } catch (err) {
-                statusEl.style.display = 'block';
-                statusEl.style.color = 'var(--danger)';
-                statusEl.textContent = 'Error: ' + err.message;
+                show(false, 'Your password was not changed. ' + (err && err.message ? err.message : 'Please try again.'));
+            } finally {
+                unlock();
             }
         });
     }
@@ -1029,6 +1056,15 @@ async function initTeamMembers() {
         return;
     }
     card.style.display = '';
+
+    // Only an owner (or system administrator) may add owners and admins.
+    // An admin can only add ordinary members.
+    const roleSelect = document.getElementById('invite-role');
+    if (roleSelect) {
+        const options = [['member', 'Member']];
+        if (canManageElevatedRoles()) options.push(['admin', 'Admin'], ['owner', 'Owner']);
+        roleSelect.innerHTML = options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    }
 
     await renderTeamMembers();
 
@@ -1052,28 +1088,45 @@ async function initTeamMembers() {
                     .rpc('find_user_by_email', { user_email: email });
                 
                 if (lookupErr) {
-                    statusEl.style.color = 'var(--danger)';
+                    statusEl.style.color = 'var(--danger-text)';
                     statusEl.textContent = 'Error looking up user: ' + lookupErr.message;
                     return;
                 }
 
                 if (!foundUserId) {
-                    statusEl.style.color = 'var(--danger)';
+                    statusEl.style.color = 'var(--danger-text)';
                     statusEl.textContent = 'No account found for that email. They need to sign up at cattleitics.vercel.app first.';
                     return;
                 }
 
+                if (role !== 'member' && !canManageElevatedRoles()) {
+                    throw new Error('Only a farm owner can add owners and admins.');
+                }
                 await db.inviteFarmMember(foundUserId, role);
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = `Successfully added ${email} as ${role}! They'll see this farm next time they log in.`;
                 document.getElementById('invite-email').value = '';
                 await renderTeamMembers();
             } catch (err) {
-                statusEl.style.color = 'var(--danger)';
+                statusEl.style.color = 'var(--danger-text)';
                 statusEl.textContent = err.message || 'Failed to invite member.';
             }
         });
     }
+}
+
+/** Owners (and system administrators) manage owners and admins. Admins manage ordinary members only. */
+function canManageElevatedRoles() {
+    return db.globalRole === 'superadmin' || db.farmRole === 'owner';
+}
+
+/** Shows a message under the team list. */
+function showTeamStatus(ok, text) {
+    const el = document.getElementById('team-status');
+    if (!el) return;
+    el.style.display = text ? 'block' : 'none';
+    el.style.color = ok ? 'var(--success)' : 'var(--danger-text)';
+    el.textContent = text || '';
 }
 
 /**
@@ -1090,25 +1143,49 @@ async function renderTeamMembers() {
             return;
         }
 
+        const elevated = canManageElevatedRoles();
+        const ownerCount = members.filter(m => m.role === 'owner').length;
         container.innerHTML = members.map(m => {
             const isCurrentUser = m.user_id === db.user.id;
+            const isSoleOwner = m.role === 'owner' && ownerCount <= 1;
+            // Admins can only touch ordinary members; nobody can remove the last owner.
+            const canChange = !isCurrentUser && !isSoleOwner && (elevated || m.role === 'member');
             const displayName = m.profiles?.farm_name || m.profiles?.owner_name || m.user_id.substring(0, 8) + '...';
             const roleColor = m.role === 'owner' ? 'var(--gold)' : m.role === 'admin' ? 'var(--info)' : 'var(--text-muted)';
-            const removeBtn = (!isCurrentUser && db.isFarmAdmin()) 
-                ? `<button class="btn btn-sm" style="color: var(--danger); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="removeFarmMember('${esc(m.user_id)}')"><i class="fa-solid fa-xmark"></i></button>`
+            const removeBtn = canChange
+                ? `<button type="button" class="btn btn-sm" aria-label="Remove ${esc(displayName)} from this farm" style="color: var(--danger-text); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="removeFarmMember('${esc(m.user_id)}')"><i class="fa-solid fa-xmark"></i></button>`
                 : '';
+            const roleControl = (canChange && elevated)
+                ? `<select class="select-filter" data-member-role="${esc(m.user_id)}" aria-label="Role of ${esc(displayName)}" style="width: auto; padding: 0.2rem 0.4rem; font-size: 0.8rem;">
+                        ${['member', 'admin', 'owner'].map(r => `<option value="${r}"${r === m.role ? ' selected' : ''}>${r.charAt(0).toUpperCase() + r.slice(1)}</option>`).join('')}
+                   </select>`
+                : '';
+            const roleLabel = roleControl || `<span style="color: ${esc(roleColor)}; font-size: 0.8rem; text-transform: capitalize;">${esc(m.role)}${isSoleOwner ? ' (the only owner)' : ''}</span>`;
             return `
                 <div class="admin-item" style="padding: 0.5rem 0; border-bottom: 1px dashed var(--border-color);">
                     <div class="admin-item-info">
                         <strong>${esc(displayName)}${esc(isCurrentUser ? ' (you)' : '')}</strong>
-                        <span style="color: ${esc(roleColor)}; font-size: 0.8rem; text-transform: capitalize;">${esc(m.role)}</span>
+                        ${roleLabel}
                     </div>
                     ${removeBtn}
                 </div>
             `;
         }).join('');
+
+        container.querySelectorAll('select[data-member-role]').forEach(sel => {
+            sel.addEventListener('change', async () => {
+                showTeamStatus(true, '');
+                try {
+                    await db.updateFarmMemberRole(sel.dataset.memberRole, sel.value);
+                    showTeamStatus(true, 'Role changed.');
+                } catch (err) {
+                    showTeamStatus(false, (err && err.message) || 'The role could not be changed.');
+                }
+                await renderTeamMembers();
+            });
+        });
     } catch (err) {
-        container.innerHTML = `<p style="color: var(--danger); font-size: 0.85rem;">${esc(err.message)}</p>`;
+        container.innerHTML = `<p style="color: var(--danger-text); font-size: 0.85rem;">${esc(err.message)}</p>`;
     }
 }
 
@@ -1117,29 +1194,24 @@ async function renderTeamMembers() {
  */
 async function removeFarmMember(userId) {
     if (!confirm('Remove this member from your farm?')) return;
+    showTeamStatus(true, '');
     try {
         await db.removeFarmMember(userId);
         await renderTeamMembers();
+        showTeamStatus(true, 'Member removed.');
     } catch (err) {
-        alert('Failed to remove member: ' + err.message);
+        showTeamStatus(false, (err && err.message) || 'The member could not be removed.');
+        await renderTeamMembers();
     }
 }
 
 /**
- * Seeds demo data into an empty local or offline install (mockData.js), but
- * does not bring demo paddocks back after the user deleted their last one.
+ * Seeds demo data into an empty local or offline install (mockData.js). Demo
+ * paddocks are only added once, so deleting them all keeps them gone.
  */
 async function seedDemoData() {
-    let keepPaddocksEmpty = false;
-    if (db.mode !== 'supabase') {
-        try {
-            const before = await db.getAllPaddocks();
-            const cleared = await db.getSetting('paddocks_cleared');
-            keepPaddocksEmpty = (!before || before.length === 0) && !!cleared;
-        } catch (err) { /* treat as a fresh install */ }
-    }
+    // initializeDatabaseIfEmpty only seeds demo paddocks once ('paddocks_seeded').
     await initializeDatabaseIfEmpty(db);
-    if (keepPaddocksEmpty) await db.savePaddocks([]);
 }
 
 /**
@@ -1155,20 +1227,14 @@ async function loadAppState() {
         // Cloud users: use whatever they have (empty for new users)
         currentPaddockList = paddocksSetting || [];
     } else {
-        // Local/offline: show the demo paddocks only for a fresh demo install.
-        // Once the user has deleted their last paddock, zero means zero.
+        // Local/offline: demo paddocks are seeded once into storage, so zero means zero.
         currentPaddockList = paddocksSetting || [];
-        if (currentPaddockList.length === 0) {
-            let cleared = null;
-            try { cleared = await db.getSetting('paddocks_cleared'); } catch (err) { /* treat as fresh */ }
-            if (!cleared) currentPaddockList = MOCK_PADDOCKS;
-        }
     }
 
     // Load farm name setup
     let farmName = 'My Farm';
     try {
-        farmName = await db.getSetting('farm_name') || (db.mode === 'supabase' ? 'My Farm' : 'Glenthorpe Farm');
+        farmName = await db.getSetting('farm_name') || (db.mode === 'supabase' ? 'My Farm' : 'My Farm');
     } catch (err) {
         console.warn("Could not load farm name:", err.message);
     }
@@ -1177,6 +1243,11 @@ async function loadAppState() {
     if (farmNameLabel) farmNameLabel.textContent = farmName;
     document.getElementById('settings-farm-name').value = farmName;
     
+    // Breed lists (herd filter and Add/Edit form) include breeds already used on this farm
+    if (typeof window.setBreedOptions === 'function') {
+        window.setBreedOptions(currentCattleList.map(c => c.breed).filter(Boolean));
+    }
+
     // Populate form pasture and parent selectors
     populateFormSelectors();
 
@@ -1193,14 +1264,42 @@ function bindViewRouting() {
     const viewTitle = document.getElementById('view-title');
     const viewSubtitle = document.getElementById('view-subtitle');
 
+    // Close the phone "More" sheet when the user taps outside it or presses Escape
+    const moreToggleEl = document.getElementById('nav-more-toggle');
+    if (moreToggleEl && !moreToggleEl._bound) {
+        moreToggleEl._bound = true;
+        document.addEventListener('click', (e) => {
+            if (!moreToggleEl.checked) return;
+            if (e.target.closest && e.target.closest('.nav-more-item, .nav-secondary')) return;
+            moreToggleEl.checked = false;
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && moreToggleEl.checked) {
+                moreToggleEl.checked = false;
+                moreToggleEl.focus();
+            }
+        });
+    }
+
     navItems.forEach(item => {
         item.addEventListener('click', (e) => {
             e.preventDefault();
             const target = item.dataset.target;
 
+            // Any tap on a menu row closes the phone "More" sheet
+            const moreToggle = document.getElementById('nav-more-toggle');
+            if (moreToggle) moreToggle.checked = false;
+            if (!target) return; // sign out and shutdown rows have their own handlers
+
             // Update navigation active status
-            navItems.forEach(i => i.classList.remove('active'));
+            navItems.forEach(i => {
+                i.classList.remove('active');
+                const l = i.querySelector('.nav-link');
+                if (l) l.removeAttribute('aria-current');
+            });
             item.classList.add('active');
+            const activeLink = item.querySelector('.nav-link');
+            if (activeLink) activeLink.setAttribute('aria-current', 'page');
 
             // Show appropriate panel
             views.forEach(v => {
@@ -1214,42 +1313,42 @@ function bindViewRouting() {
             // Set Header context text
             switch(target) {
                 case 'dashboard-view':
-                    viewTitle.textContent = "Dashboard Overview";
-                    viewSubtitle.textContent = "Real-time agricultural telemetry & herd metrics";
+                    viewTitle.textContent = "Dashboard";
+                    viewSubtitle.textContent = "Your herd and tasks at a glance";
                     renderDashboard();
                     break;
                 case 'cattle-view':
-                    viewTitle.textContent = "Cattle Herd Register";
-                    viewSubtitle.textContent = "Comprehensive inventory, biological profiles & pedigree tracking";
+                    viewTitle.textContent = "Cattle Herd";
+                    viewSubtitle.textContent = "Every animal, its records and its family tree";
                     renderCattleHerd();
                     break;
                 case 'pastures-view':
-                    viewTitle.textContent = "Pasture Rotations";
-                    viewSubtitle.textContent = "Manage paddock density, movement logs, and grazing load";
+                    viewTitle.textContent = "Paddock Map";
+                    viewSubtitle.textContent = "Your paddocks, who is grazing where, and animal moves";
                     renderPasturesView();
                     if (farmMap) {
                         setTimeout(() => farmMap.invalidateSize(), 100);
                     }
                     break;
                 case 'tasks-view':
-                    viewTitle.textContent = "Task & Vaccination Scheduler";
-                    viewSubtitle.textContent = "Plan veterinary procedures, dipping cycles, and supplements";
+                    viewTitle.textContent = "Task Board";
+                    viewSubtitle.textContent = "Vaccinations, dipping and other jobs to do";
                     renderTasks();
                     break;
                 case 'settings-view':
-                    viewTitle.textContent = "Data & Configuration Control";
-                    viewSubtitle.textContent = "Spreadsheet CSV import/export, backup data, and paddock adjustments";
+                    viewTitle.textContent = "Data Settings";
+                    viewSubtitle.textContent = "Backups, imports and your farm settings";
                     initTeamMembers();
                     initAccountSettings();
                     break;
                 case 'readme-view':
-                    viewTitle.textContent = "Cattleitics User Manual & Guide";
-                    viewSubtitle.textContent = "Complete project documentation, workflows, and server operations";
+                    viewTitle.textContent = "App Guide";
+                    viewSubtitle.textContent = "How to use Cattleitics";
                     loadAndRenderReadme();
                     break;
                 case 'admin-view':
                     viewTitle.textContent = "Admin Panel";
-                    viewSubtitle.textContent = "Manage all farms and users (superadmin only)";
+                    viewSubtitle.textContent = "All farms and users (system administrators only)";
                     renderAdminPanel();
                     break;
             }
@@ -1299,7 +1398,7 @@ function renderDashboard() {
         if (count > 0) {
             thumbsHTML = '<div class="paddock-thumbs-scroll">';
             paddockCows.slice(0, 5).forEach(cow => {
-                thumbsHTML += `<img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);">`;
+                thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
             });
             if (count > 5) {
                 thumbsHTML += `<span style="font-size: 0.6rem; color: var(--text-muted); align-self: center; margin-left: 0.15rem;">+${count - 5}</span>`;
@@ -1454,15 +1553,16 @@ function renderCattleHerd() {
         const matchesSearch = !searchVal || 
             cow.tagId.toLowerCase().includes(searchVal) || 
             (cow.name && cow.name.toLowerCase().includes(searchVal)) || 
-            cow.breed.toLowerCase().includes(searchVal);
+            String(cow.breed || '').toLowerCase().includes(searchVal);
 
-        const matchesBreed = !breedVal || cow.breed === breedVal;
+        const matchesBreed = !breedVal || String(cow.breed || '').toLowerCase() === breedVal.toLowerCase();
         
         // Gender match (Heifers/Cows mapped to female, Bulls/Steers mapped to male)
         let matchesGender = true;
         if (genderVal) {
             if (genderVal === 'Calf') {
-                matchesGender = cow.gender === 'Calf' || computeAgeMonths(cow.dob) <= 8;
+                const ageMonths = computeAgeMonths(cow.dob);
+                matchesGender = cow.gender === 'Calf' || (ageMonths !== null && ageMonths <= 8);
             } else {
                 matchesGender = cow.gender === genderVal;
             }
@@ -1562,10 +1662,10 @@ async function renderPasturesView() {
 
     // 1. Initialize Map once if not already done
     if (!farmMap) {
-        // Use saved farm location or default to Eastern Cape
-        const savedLocation = await db.getSetting('farm_location').catch(() => null);
-        const mapCenter = savedLocation ? [savedLocation.lat, savedLocation.lng] : [-33.362718, 26.503312];
-        const mapZoom = savedLocation ? 15 : 16;
+        // Centre on this farm's paddocks or saved location, else all of South Africa
+        const startView = await getDefaultMapView();
+        const mapCenter = startView.center;
+        const mapZoom = startView.zoom;
 
         farmMap = L.map('farm-gis-map', {
             zoomControl: false
@@ -1613,7 +1713,7 @@ async function renderPasturesView() {
             });
 
             // Interactive popup telemetries list
-            let popupHTML = `<h4>${esc(paddock.name)} Telemetries</h4>`;
+            let popupHTML = `<h4>${esc(paddock.name)}</h4>`;
             popupHTML += `<p style="margin: 0.2rem 0;"><strong>Veld Class:</strong> ${esc(paddock.type)}</p>`;
             popupHTML += `<p style="margin: 0.2rem 0;"><strong>Hectares:</strong> ${esc(paddock.size)}</p>`;
             popupHTML += `<p style="margin: 0.2rem 0;"><strong>Headcount:</strong> ${count} active stock</p>`;
@@ -1675,7 +1775,7 @@ async function renderPasturesView() {
                 thumbsHTML = '<div class="paddock-thumbs-scroll">';
                 paddockCows = paddockCattle;
                 paddockCows.slice(0, 5).forEach(cow => {
-                    thumbsHTML += `<img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);">`;
+                    thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
                 });
                 if (count > 5) {
                     thumbsHTML += `<span style="font-size: 0.6rem; color: var(--text-muted); align-self: center; margin-left: 0.15rem;">+${count - 5}</span>`;
@@ -1714,7 +1814,7 @@ async function renderPasturesView() {
                     poly.openPopup();
                 } else {
                     // Fallback centering for paddocks without map points defined yet
-                    farmMap.setView([-33.362718, 26.503312], 16);
+                    recentreFarmMap();
                 }
             });
 
@@ -1748,7 +1848,7 @@ function renderPaddockDetailsPanel(paddock, paddockCattle) {
     list.innerHTML = '';
 
     if (paddockCattle.length === 0) {
-        list.innerHTML = `<div class="pasture-desc">No cattle currently grazing here. Select another pasture.</div>`;
+        list.innerHTML = `<div class="pasture-desc">No cattle currently grazing here. Select another paddock.</div>`;
     } else {
         paddockCattle.forEach(cow => {
             const pill = document.createElement('div');
@@ -1808,7 +1908,7 @@ function renderTasks() {
                 </div>
                 <div style="display: flex; gap: 0.5rem;">
                     <button class="btn btn-secondary btn-sm edit-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem;"><i class="fa-solid fa-pen"></i></button>
-                    <button class="btn btn-secondary btn-sm delete-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem; color: var(--danger); border-color: rgba(217, 4, 41, 0.2);"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn btn-secondary btn-sm delete-task-btn" data-id="${esc(task.id)}" style="padding: 0.4rem 0.6rem; color: var(--danger-text); border-color: rgba(217, 4, 41, 0.2);"><i class="fa-solid fa-trash"></i></button>
                 </div>
             </div>
         `;
@@ -1934,10 +2034,19 @@ function bindFormHandlers() {
         }
 
         const isPregChecked = document.getElementById('form-pregnant').checked;
+        let chosenBreed = document.getElementById('form-breed').value;
+        if (chosenBreed === 'Other') {
+            chosenBreed = document.getElementById('form-breed-other').value.trim();
+            if (!chosenBreed) {
+                alert('Please type the breed, or pick one from the list.');
+                document.getElementById('form-breed-other').focus();
+                return;
+            }
+        }
         const newCow = {
             tagId: tagId,
             name: document.getElementById('form-name').value.trim(),
-            breed: document.getElementById('form-breed').value,
+            breed: chosenBreed,
             gender: document.getElementById('form-gender').value,
             dob: document.getElementById('form-dob').value,
             status: document.getElementById('form-status').value,
@@ -2061,7 +2170,7 @@ function bindFormHandlers() {
 
         const cowTag = document.getElementById('move-cow-tag').value;
         const newPasture = document.getElementById('move-target-pasture').value;
-        const reason = document.getElementById('move-reason').value.trim() || 'Pasture rotation';
+        const reason = document.getElementById('move-reason').value.trim() || 'Paddock rotation';
 
         const found = currentCattleList.find(c => c.tagId === cowTag);
         if (found) {
@@ -2194,11 +2303,11 @@ function bindFormHandlers() {
         };
 
         if (!paddockData.id) {
-            alert('Please give the pasture a name.');
+            alert('Please give the paddock a name.');
             return;
         }
         if (!idField && currentPaddockList.some(p => p.id === paddockData.id)) {
-            alert(`Pasture name "${nameVal}" is already registered. Please choose a unique name.`);
+            alert(`Paddock name "${nameVal}" is already registered. Please choose a unique name.`);
             return;
         }
 
@@ -2206,7 +2315,7 @@ function bindFormHandlers() {
         const savedPaddock = await runSave(e.currentTarget, async () => {
             await db.savePaddock(paddockData);
             await loadAppState();
-        }, 'Could not save this pasture');
+        }, 'Could not save this paddock');
         if (!savedPaddock) return;
 
         document.getElementById('paddock-form-modal').classList.remove('active');
@@ -2446,13 +2555,13 @@ function bindModals() {
         // Safeguard: Check if any active cattle are grazing here!
         const activeCattle = currentCattleList.filter(c => c.status === 'Active' && c.pasture === paddockId);
         if (activeCattle.length > 0) {
-            alert(`BLOCKED: There are currently ${activeCattle.length} cattle grazing in this paddock! You must transfer/rotate them to another paddock before deleting this pasture.`);
+            alert(`BLOCKED: There are currently ${activeCattle.length} cattle grazing in this paddock! You must transfer/rotate them to another paddock before deleting this paddock.`);
             return;
         }
         // Sold and deceased animals keep a pasture reference too; do not orphan them.
         const otherCattle = currentCattleList.filter(c => c.pasture === paddockId);
         if (otherCattle.length > 0) {
-            alert(`BLOCKED: ${otherCattle.length} sold or deceased animal${otherCattle.length > 1 ? 's' : ''} (${otherCattle.slice(0, 5).map(c => c.tagId).join(', ')}${otherCattle.length > 5 ? ', ...' : ''}) still ${otherCattle.length > 1 ? 'have' : 'has'} this pasture on record. Edit ${otherCattle.length > 1 ? 'them' : 'it'} and pick another pasture before deleting this one.`);
+            alert(`BLOCKED: ${otherCattle.length} sold or deceased animal${otherCattle.length > 1 ? 's' : ''} (${otherCattle.slice(0, 5).map(c => c.tagId).join(', ')}${otherCattle.length > 5 ? ', ...' : ''}) still ${otherCattle.length > 1 ? 'have' : 'has'} this paddock on record. Edit ${otherCattle.length > 1 ? 'them' : 'it'} and pick another paddock before deleting this one.`);
             return;
         }
 
@@ -2462,15 +2571,11 @@ function bindModals() {
             selectedPaddockId = null;
             return;
         }
-        if (confirm(`Are you absolutely sure you want to permanently delete the pasture paddock: "${paddock.name}"? This cannot be undone.`)) {
+        if (confirm(`Are you absolutely sure you want to permanently delete the paddock: "${paddock.name}"? This cannot be undone.`)) {
             const deleted = await runSave(e.currentTarget, async () => {
-                // Remember that an empty list is intended (local and offline modes).
-                if (db.mode !== 'supabase' && currentPaddockList.length === 1) {
-                    await db.saveSetting('paddocks_cleared', true);
-                }
                 await db.deletePaddock(paddockId);
                 await loadAppState();
-            }, 'Could not delete this pasture');
+            }, 'Could not delete this paddock');
             if (!deleted) return;
 
             // Close detail drawer
@@ -2493,10 +2598,8 @@ function bindModals() {
     // 3. Shutdown Server click listener
     const shutdownBtn = document.getElementById('btn-shutdown-server');
     if (shutdownBtn) {
-        if (db.mode !== 'server') {
-            // Hide if not in server mode (offline cache mode)
-            shutdownBtn.style.display = 'none';
-        } else {
+        shutdownBtn.hidden = db.mode !== 'server'; // only the local server has anything to shut down
+        if (db.mode === 'server') {
             shutdownBtn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 if (confirm("Are you sure you want to save all data and shutdown the Cattleitics server? This browser tab will be closed automatically.")) {
@@ -2506,7 +2609,7 @@ function bindModals() {
                             // Show premium shutdown confirmation overlay
                             document.body.innerHTML = `
                                 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background-color: #060a07; color: var(--text-main); font-family: 'Outfit', sans-serif; text-align: center; padding: 2rem;">
-                                    <div style="width: 80px; height: 80px; border-radius: 50%; background-color: rgba(217, 4, 41, 0.1); border: 2px solid var(--danger); display: flex; align-items: center; justify-content: center; color: var(--danger); font-size: 2.5rem; margin-bottom: 1.5rem; animation: pulse 2s infinite;"><i class="fa-solid fa-power-off"></i></div>
+                                    <div style="width: 80px; height: 80px; border-radius: 50%; background-color: rgba(217, 4, 41, 0.1); border: 2px solid var(--danger); display: flex; align-items: center; justify-content: center; color: var(--danger-text); font-size: 2.5rem; margin-bottom: 1.5rem; animation: pulse 2s infinite;"><i class="fa-solid fa-power-off"></i></div>
                                     <h1 style="color: var(--gold); margin-bottom: 0.5rem; font-size: 2rem;">Server Shutdown Successful</h1>
                                     <p style="color: var(--text-muted); max-width: 450px; line-height: 1.5; font-size: 1rem;">Cattleitics database has been physically synchronized and saved. The local Node.js server process was terminated successfully. You can now close this tab safely.</p>
                                 </div>
@@ -2557,7 +2660,7 @@ function openCattleDetailsModal(tagId) {
     
     const statusVal = document.getElementById('profile-stat-status');
     statusVal.textContent = cow.status;
-    statusVal.style.color = cow.status === 'Active' ? 'var(--success)' : cow.status === 'Sold' ? 'var(--info)' : 'var(--danger)';
+    statusVal.style.color = cow.status === 'Active' ? 'var(--success)' : cow.status === 'Sold' ? 'var(--info)' : 'var(--danger-text)';
     
     document.getElementById('profile-stat-location').textContent = getPaddockName(cow.pasture);
     document.getElementById('profile-stat-age').textContent = formatAgeString(cow.dob);
@@ -2566,7 +2669,7 @@ function openCattleDetailsModal(tagId) {
     document.getElementById('bio-tag').textContent = cow.tagId;
     document.getElementById('bio-name').textContent = cow.name || 'Unnamed';
     document.getElementById('bio-breed').textContent = cow.breed;
-    document.getElementById('bio-dob').textContent = cow.dob;
+    document.getElementById('bio-dob').textContent = parseDob(cow.dob) ? cow.dob : 'Unknown';
 
     // Repro logs
     const reproBox = document.getElementById('pregnancy-details-box');
@@ -2603,7 +2706,7 @@ function openCattleDetailsModal(tagId) {
     const timeline = document.getElementById('profile-timeline');
     timeline.innerHTML = '';
 
-    const sortedHistory = (cow.history || []).sort((a, b) => new Date(b.date) - new Date(a.date));
+    const sortedHistory = (cow.history || []).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 
     if (sortedHistory.length === 0) {
         timeline.innerHTML = `<div class="pasture-desc">No veterinary records logged. Click 'Log Vet/Event' to record a treatment.</div>`;
@@ -2706,6 +2809,28 @@ function renderPedigreeTree(cow) {
     }
 }
 
+/**
+ * Selects a breed in the Add/Edit form. A breed that is not in the list (matched
+ * ignoring capitals) is added just before "Other" so it is kept on save.
+ */
+function selectBreed(breed) {
+    const select = document.getElementById('form-breed');
+    const other = document.getElementById('form-breed-other');
+    if (other) { other.value = ''; other.hidden = true; other.required = false; }
+    if (!select) return;
+    const wanted = String(breed || '').trim();
+    if (!wanted) { select.value = 'Nguni'; return; }
+    let option = [...select.options].find(o => o.value.toLowerCase() === wanted.toLowerCase());
+    if (!option) {
+        option = document.createElement('option');
+        option.value = wanted;
+        option.textContent = wanted;
+        const otherOption = [...select.options].find(o => o.value === 'Other');
+        select.insertBefore(option, otherOption || null);
+    }
+    select.value = option.value;
+}
+
 /** Adds an option for a stored value that the dropdown does not list, so it is kept on save. */
 function ensureSelectOption(select, value, label) {
     if (!select || !value) return;
@@ -2746,16 +2871,15 @@ function openCattleFormModal(tagId = null) {
         tagInput.value = cow.tagId;
 
         document.getElementById('form-name').value = cow.name || '';
-        ensureSelectOption(document.getElementById('form-breed'), cow.breed, cow.breed);
         ensureSelectOption(document.getElementById('form-gender'), cow.gender, cow.gender);
         ensureSelectOption(document.getElementById('form-status'), cow.status, cow.status);
-        document.getElementById('form-breed').value = cow.breed;
+        selectBreed(cow.breed);
         document.getElementById('form-gender').value = cow.gender;
-        document.getElementById('form-dob').value = cow.dob;
+        document.getElementById('form-dob').value = parseDob(cow.dob) ? cow.dob : '';
         document.getElementById('form-status').value = cow.status;
         // Keep a stored value that is not in the list (deleted pasture, bought-in dam,
         // steer as sire, ...) so saving the form does not silently clear it.
-        ensureSelectOption(document.getElementById('form-pasture'), cow.pasture, `${cow.pasture} (not in your pastures)`);
+        ensureSelectOption(document.getElementById('form-pasture'), cow.pasture, `${cow.pasture} (not in your paddocks)`);
         document.getElementById('form-pasture').value = cow.pasture;
 
         // Photo loading
@@ -2807,9 +2931,9 @@ function openCattleFormModal(tagId = null) {
         
         // Defaults
         document.getElementById('form-status').value = 'Active';
-        document.getElementById('form-breed').value = 'Nguni';
+        selectBreed('Nguni');
         document.getElementById('form-gender').value = 'Cow';
-        document.getElementById('form-dob').value = new Date().toISOString().split('T')[0];
+        document.getElementById('form-dob').value = '';
     }
 
     document.getElementById('cow-form-modal').classList.add('active');
@@ -2873,7 +2997,7 @@ function openRelocationModal(tagId) {
     
     // Select current pasture
     document.getElementById('move-target-pasture').value = cow.pasture;
-    document.getElementById('move-reason').value = 'Pasture rotation';
+    document.getElementById('move-reason').value = 'Paddock rotation';
 
     document.getElementById('movement-form-modal').classList.add('active');
 }
@@ -2981,6 +3105,7 @@ function bindDataOperations() {
                 await db.bulkSaveCattle(MOCK_CATTLE);
                 for (const task of MOCK_TASKS) await db.saveTask({ ...task });
                 await db.savePaddocks(MOCK_PADDOCKS);
+                await db.saveSetting('paddocks_seeded', true);
             } catch (err) {
                 try {
                     await db.clearAllCattle();
@@ -3043,7 +3168,7 @@ function exportHerdToCSV() {
     }
 
     const headers = [
-        'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status', 'Current Pasture', 
+        'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status', 'Current Paddock', 
         'Is Pregnant', 'Expected Calving Date', 'Insemination Method', 
         'Dam Tag', 'Sire Tag', 'Purchase Date', 'Purchase Price (ZAR)', 'Supplier',
         'Sale Date', 'Sale Price (ZAR)', 'Buyer'
@@ -3273,9 +3398,17 @@ function formatCurrencyZAR(value) {
     return 'R' + Number(value).toLocaleString('en-ZA', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
+/** Plain-words text for the sidebar storage badge. */
+function storageLabel(database) {
+    if (database.mode === 'supabase') return 'Saved online';
+    if (database.mode === 'server') return 'Saved on this computer';
+    if (/unreachable/i.test(database.storageMode || '')) return 'Online service not reachable, saved in this browser only';
+    return 'Saved in this browser only';
+}
+
 function getPaddockName(paddockId) {
     const paddock = currentPaddockList.find(p => p.id === paddockId);
-    return paddock ? paddock.name : 'Unknown Pasture';
+    return paddock ? paddock.name : 'Unknown paddock';
 }
 
 function getPaddockIcon(category) {
@@ -3289,19 +3422,27 @@ function getPaddockIcon(category) {
     }
 }
 
+/** Parses a YYYY-MM-DD date. Returns null when it is empty or not a real date. */
+function parseDob(dobString) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dobString || '').trim());
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Age in whole months, or null when the date of birth is not known. */
 function computeAgeMonths(dobString) {
-    if (!dobString) return 0;
-    const dob = new Date(dobString);
-    const diffMs = Date.now() - dob.getTime();
-    const ageDate = new Date(diffMs);
-    const years = Math.abs(ageDate.getUTCFullYear() - 1970);
-    const months = ageDate.getUTCMonth();
-    return (years * 12) + months;
+    const dob = parseDob(dobString);
+    if (!dob) return null;
+    const now = new Date();
+    let months = (now.getFullYear() - dob.getFullYear()) * 12 + (now.getMonth() - dob.getMonth());
+    if (now.getDate() < dob.getDate()) months -= 1;
+    return Math.max(0, months);
 }
 
 function formatAgeString(dobString) {
-    if (!dobString) return 'Age unknown';
     const totalMonths = computeAgeMonths(dobString);
+    if (totalMonths === null) return 'Unknown';
     
     if (totalMonths < 1) {
         return 'Calf (<1 mo)';
@@ -3448,7 +3589,7 @@ function parseSettingsCsv(text) {
         tagid: 'tagId', tag: 'tagId', eartag: 'tagId', tagnumber: 'tagId',
         name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
         dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
-        status: 'status', currentpasture: 'pasture', pasture: 'pasture', paddock: 'pasture',
+        status: 'status', currentpasture: 'pasture', currentpaddock: 'pasture', pasture: 'pasture', paddock: 'pasture',
         ispregnant: 'pregnant', ispregnanttruefalse: 'pregnant', pregnant: 'pregnant',
         expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
         damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
@@ -3535,7 +3676,7 @@ function openPaddockFormModal(paddockId = null) {
         // EDIT MODE
         const paddock = currentPaddockList.find(p => p.id === paddockId);
         if (paddock) {
-            title.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Edit Pasture: ${esc(paddock.name)}`;
+            title.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Edit Paddock: ${esc(paddock.name)}`;
             idField.value = paddock.id;
             document.getElementById('paddock-name-field').value = paddock.name;
             document.getElementById('paddock-size-field').value = paddock.size;
@@ -3550,7 +3691,7 @@ function openPaddockFormModal(paddockId = null) {
         }
     } else {
         // ADD MODE
-        title.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Add Pasture / Paddock`;
+        title.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Add Paddock`;
         document.getElementById('paddock-type-field').value = 'Sweetveld';
         document.getElementById('paddock-category-field').value = 'Grassland';
     }
@@ -3580,7 +3721,7 @@ function startPaddockDrawingMode(paddockId, existingCoords) {
     banner.innerHTML = `
         <span>
             <i class="fa-solid fa-draw-polygon" style="color: var(--gold); margin-right: 0.5rem;"></i> 
-            Drawing <strong>${esc(document.getElementById('paddock-name-field').value || 'New Pasture')}</strong> boundary
+            Drawing <strong>${esc(document.getElementById('paddock-name-field').value || 'New Paddock')}</strong> boundary
             <span id="map-drawing-size-status" style="margin-left: 0.5rem; color: var(--gold); font-weight: bold;"></span>
         </span>
         <div class="map-drawing-actions">
@@ -3675,7 +3816,7 @@ function clearPaddockDrawing() {
 
 function finishPaddockDrawing() {
     if (currentDrawingCoords.length < 3) {
-        alert("A pasture boundary polygon must have at least 3 points! Please click on the map to define the field nodes.");
+        alert("A paddock boundary must have at least 3 points! Please click on the map to define the field nodes.");
         return;
     }
 
@@ -3784,19 +3925,19 @@ async function loadAndRenderReadme() {
         <h2>Primary Farm Workflows</h2>
         
         <h3>1. Relocating Cattle</h3>
-        <p>Go to the <strong>Pasture Map</strong>, click on a paddock cell, select any animal grazing inside, and click <strong>Move Pasture</strong>. Movements are automatically logged in the cow's history.</p>
+        <p>Go to the <strong>Paddock Map</strong>, click on a paddock, select any animal grazing inside, and click <strong>Move to Paddock</strong>. Movements are automatically logged in the cow's history.</p>
         
         <h3>2. Dosing & Vaccination Tasks</h3>
         <p>Review active vet tasks on the <strong>Task Board</strong>. Checking off a task marks it complete and automatically records the treatment in the animal's history.</p>
 
-        <h3>3. Defining Pasture Boundaries</h3>
-        <p>Create paddocks by clicking <strong>Add Pasture</strong> in the map tab. Specify sizes and veld types. You cannot delete a pasture until all cattle have been moved out of it.</p>
+        <h3>3. Defining Paddock Boundaries</h3>
+        <p>Create paddocks by clicking <strong>Add Paddock</strong> on the Paddock Map. Specify sizes and veld types. You cannot delete a paddock until all cattle have been moved out of it.</p>
 
         <h2>Backing Up Your Data</h2>
         <p>Go to <strong>Data Settings</strong> and click <strong>Export to CSV</strong> or <strong>Export JSON</strong> to download a complete backup of your herd records. You can open the CSV in Excel or LibreOffice at any time.</p>
 
         <h2>Importing Data</h2>
-        <p>In <strong>Data Settings</strong>, click the import box to upload a CSV or JSON file. The CSV should have columns: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Pasture, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price, Supplier, Sale Date, Sale Price, Buyer.</p>
+        <p>In <strong>Data Settings</strong>, click the import box to upload a CSV or JSON file. The CSV should have columns: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price, Supplier, Sale Date, Sale Price, Buyer.</p>
     `;
 }
 
@@ -3832,7 +3973,7 @@ function parseMarkdownToHTML(md) {
 
     // 6. Match GitHub Alert blockquotes (Gfm alerts)
     html = html.replace(/^&gt; \[!IMPORTANT\]\s*\r?\n&gt; (.*?)$/gm, 
-        '<blockquote style="border-left-color: var(--danger);"><p style="color: var(--danger); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-circle-exclamation"></i> IMPORTANT</p><p>$1</p></blockquote>');
+        '<blockquote style="border-left-color: var(--danger);"><p style="color: var(--danger-text); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-circle-exclamation"></i> IMPORTANT</p><p>$1</p></blockquote>');
     html = html.replace(/^&gt; \[!WARNING\]\s*\r?\n&gt; (.*?)$/gm, 
         '<blockquote style="border-left-color: var(--warning);"><p style="color: var(--warning); font-weight: bold; margin-bottom: 0.25rem;"><i class="fa-solid fa-triangle-exclamation"></i> WARNING</p><p>$1</p></blockquote>');
     html = html.replace(/^&gt; \[!TIP\]\s*\r?\n&gt; (.*?)$/gm, 
