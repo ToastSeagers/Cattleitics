@@ -18,7 +18,7 @@ const HOST = '127.0.0.1';
 const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_ORIGINS = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);
 // Static allow-list: exact files and top-level folders that may be served
-const STATIC_FILES = new Set(['index.html', 'favicon.ico', 'favicon.png', 'favicon.svg']);
+const STATIC_FILES = new Set(['index.html', 'README.md', 'favicon.ico', 'favicon.png', 'favicon.svg']);
 const STATIC_DIRS = new Set(['css', 'js', 'assets']);
 const DATA_DIR = path.join(__dirname, 'data');
 const CATTLE_JSON = path.join(DATA_DIR, 'cattle.json');

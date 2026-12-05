@@ -9,11 +9,13 @@ const src = JSON.parse(fs.readFileSync(path.join(dir, 'tasks.json'), 'utf8'));
 const css = fs.readFileSync(path.join(dir, 'tracker.css'), 'utf8');
 const js = fs.readFileSync(path.join(dir, 'tracker.js'), 'utf8');
 
+const statusFile = path.join(dir, 'status.json');
+const saved = fs.existsSync(statusFile) ? JSON.parse(fs.readFileSync(statusFile, 'utf8')) : {};
 const state = {
   updated: new Date().toISOString(),
   briefs: src.briefs.map(b => ({ id: b.id, file: b.file, title: b.title, goal: b.goal })),
   tasks: src.briefs.flatMap(b => b.tasks.map(([id, title, size, model, deps, owner]) =>
-    ({ id, brief: b.id, title, size, model, deps, owner, status: 'todo', note: '' })))
+    ({ id, brief: b.id, title, size, model, deps, owner, status: (saved[id] || [])[0] || 'todo', note: (saved[id] || [])[1] || '' })))
 };
 
 const ids = new Set(state.tasks.map(t => t.id));
