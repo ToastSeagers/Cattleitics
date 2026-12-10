@@ -44,7 +44,7 @@ Write the product, the amount and the batch number from the label. You will want
 - **A new calf:** tap **Add Cattle**, give it a tag number, and choose its **Dam (Mother)** and **Sire (Father)** if you know them.
 - **The mother:** open her, tap **Edit Profile**, untick **Pregnant?** and tap **Save Cattle**. Then log a **Pregnancy** event with the calving date.
 - **A sale:** open the animal, tap **Edit Profile**, set **Status** to `Sold`, and fill in **Sale Date**, **Sale Price (R)** and **Sold to**.
-- **A death:** set **Status** to `Deceased` and log a **General / Notes** event saying what happened.
+- **A death or a missing animal:** set **Status** to `Deceased` or `Missing`, and fill in the date and cause. The app writes the history entry. See [Record a death or a missing animal](../your-herd/deaths-and-losses.md).
 
 Do not delete sold or dead animals. Keep them so their calves still show who their parents were.
 

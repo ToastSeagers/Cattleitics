@@ -81,6 +81,8 @@ Look up a farming word or an app word you do not know.
 
 **Deceased.** An animal that has died. Its record stays.
 
+**Missing.** An animal that has strayed, or may have been stolen. Its record stays. If it turns up, set **Status** back to **Active**.
+
 **Event.** A dated entry in an animal's history, such as a treatment or a move. See [Keep a history of health and farm events](../your-herd/history-and-events.md).
 
 **Farm.** Your set of records. A farm has a name, paddocks, animals, tasks and a team.

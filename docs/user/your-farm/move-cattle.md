@@ -24,12 +24,26 @@ Record that an animal moved to another paddock. The app updates the map and head
 3. Under **Animals Currently Grazing Here:**, tap the animal.
 4. Tap **Move to Paddock** and carry on from step 4 above.
 
+## Steps: move several animals at once
+1. In the sidebar, tap **Cattle Herd**. On a phone, tap **Herd**.
+2. To find the group, use the filters. For example, choose a paddock in the paddock filter. The choices are **All Paddocks**, each paddock and **No paddock yet**. On a phone, tap **Filters** first.
+3. Under the filters you see a count, for example `37 animals`. Tap **Select several**.
+4. Tap each animal's card to tick it. A gold tick shows on the card. Tap it again to untick. While you are selecting, tapping a card does not open the profile.
+5. To tick every animal in the list, tap **Select all shown (37)** in the bar at the bottom. It becomes **Clear selection** once everything is ticked.
+6. Tap **Move**. The form says `Moving: 3 animals`.
+7. Choose the paddock. Add a reason if you like. Tap **Confirm Move**.
+8. Tap **Done** when you have finished.
+
+Each animal gets its own move entry in its history. An animal that is already in that paddock is left alone, and the message tells you. For example: `Moved 2 animals to House Paddock. 1 animal was already there.`
+
+Tap **Done**, tap **Stop selecting**, or leave the **Cattle Herd** screen to stop selecting. Saving needs a connection, like everything else. If some animals could not be saved, the message names their tags and they stay ticked so you can try again.
+
 ## What happens next
 - The animal's **Location** changes. The head counts on the **Dashboard**, the **Paddock Map** and the **Paddock List** change too.
 - A **Move** entry appears on the **Veterinary & Event Log** tab. For example: `Relocated from House Paddock to River Paddock. Reason: Fresh grazing.` It carries today's date and your name.
 
 ## Good to know
-- You move one animal at a time. There is no way yet to move a whole group in one go.
+- To move a whole group in one go, see "Steps: move several animals at once" above.
 - The move is dated today. You cannot choose another date.
 - The app does not stop you moving an animal to the paddock it is already in. That would log a move that did not happen.
 - Only **Active** animals count in paddock head counts.
@@ -43,5 +57,6 @@ Record that an animal moved to another paddock. The app updates the map and head
 
 ## Related pages
 - [Read the paddock map](reading-the-map.md)
+- [Record a death or a missing animal](../your-herd/deaths-and-losses.md)
 - [Keep a history of health and farm events](../your-herd/history-and-events.md)
 - [Troubleshooting](../help/troubleshooting.md)

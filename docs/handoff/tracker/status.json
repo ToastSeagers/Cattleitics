@@ -346,5 +346,21 @@
  "WEB-01": [
   "done",
   "Deployed to seagers.co.za on 10 Dec 2026."
+ ],
+ "FEAT-02": [
+  "done",
+  "Select several on the Herd screen, then move or log one event for all. Bulk change of status is not built."
+ ],
+ "FEAT-09": [
+  "done",
+  "Status has Missing; deaths and losses ask for date and cause and go into the history."
+ ],
+ "OFF-10": [
+  "done",
+  "Tested on a real Android phone: screens, install, offline reading, adding and editing."
+ ],
+ "CODE-07": [
+  "done",
+  "Done as part of UX-18: no inline handlers remain."
  ]
 }

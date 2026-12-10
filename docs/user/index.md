@@ -40,6 +40,7 @@ The app is at **cattle.seagers.co.za**. You must sign in to use it.
 - [Link mothers, fathers and calves](your-herd/pedigree.md)
 - [Record pregnancies and calvings](your-herd/pregnancy-and-calving.md)
 - [Record buying and selling](your-herd/buying-and-selling.md)
+- [Record a death or a missing animal](your-herd/deaths-and-losses.md)
 - [Keep a history of health and farm events](your-herd/history-and-events.md)
 
 ## Your farm

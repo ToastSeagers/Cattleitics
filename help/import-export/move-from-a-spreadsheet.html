@@ -103,7 +103,7 @@
 <tr>
 <td><strong>Status</strong></td>
 <td>Where the animal stands.</td>
-<td><code>Active</code>, <code>Sold</code>, <code>Deceased</code>. Also <code>Dead</code> (read as Deceased). If empty on a new animal, it becomes <code>Active</code>.</td>
+<td><code>Active</code>, <code>Sold</code>, <code>Deceased</code>, <code>Missing</code>. Also <code>Dead</code> or <code>Died</code> (read as Deceased), and <code>Lost</code> or <code>Stolen</code> (read as Missing). If empty on a new animal, it becomes <code>Active</code>.</td>
 <td><code>Active</code></td>
 </tr>
 <tr>
@@ -237,7 +237,7 @@
 <li><strong><code>The file is empty.</code></strong> Choose the right file, and check it has data.</li>
 <li><strong><code>The first row must name the columns, and one must be &quot;Tag ID&quot;.</code></strong> The first row must be the column names, and one must be <strong>Tag ID</strong>.</li>
 <li><strong><code>Gender &quot;X&quot; is not one of Cow, Bull, Heifer, Steer, Calf</code></strong> Fix that cell.</li>
-<li><strong><code>Status &quot;X&quot; is not one of Active, Sold, Deceased</code></strong> Fix that cell.</li>
+<li><strong><code>Status &quot;X&quot; is not one of Active, Sold, Deceased, Missing</code></strong> Fix that cell.</li>
 <li><strong><code>&quot;X&quot; is not TRUE or FALSE</code></strong> Use <code>TRUE</code> or <code>FALSE</code> in the pregnancy column.</li>
 <li><strong><code>Date &quot;X&quot; is not a real date (use YYYY-MM-DD or DD/MM/YYYY)</code></strong> The date is not a real one, for example <code>31/02/2020</code>, or Excel changed it. Retype it as <code>2019-05-15</code>.</li>
 <li><strong><code>&quot;X&quot; is not an amount</code></strong> Use numbers only in the price columns.</li>
@@ -264,7 +264,7 @@
 <nav id="contents" class="sidebar" aria-label="Help pages">
 <p><a href="../index.html">Help home</a></p>
 <h2>Start here</h2><ul><li><a href="../quick-start.html">Quick start</a></li><li><a href="../one-pager.html">One-page cheat sheet</a></li><li><a href="../install-on-your-phone.html">Install Cattleitics on your phone</a></li><li><a href="../using-it-without-signal.html">Use Cattleitics without signal</a></li></ul>
-<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
+<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
 <h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>

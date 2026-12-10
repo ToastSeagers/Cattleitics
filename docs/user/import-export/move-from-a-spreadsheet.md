@@ -36,7 +36,7 @@ Columns are found by the names in the first row. The order does not matter and e
 | **Breed** | The breed. | Any text. If empty on a new animal, it becomes `Nguni`. | `Bonsmara` |
 | **Gender** | Cow, bull and so on. | `Cow`, `Bull`, `Heifer`, `Steer`, `Calf`. Also `Female` (read as Cow) and `Male` (read as Bull). Also accepted as `Sex`. If empty on a new animal, it becomes `Cow`. | `Heifer` |
 | **Date of Birth** | Date of birth. | `2019-05-15`, `2019/05/15` or `15/05/2019`. Day first, so `05/06/2019` is 5 June. Also accepted as `DOB` or `Birth Date`. | `2019-05-15` |
-| **Status** | Where the animal stands. | `Active`, `Sold`, `Deceased`. Also `Dead` (read as Deceased). If empty on a new animal, it becomes `Active`. | `Active` |
+| **Status** | Where the animal stands. | `Active`, `Sold`, `Deceased`, `Missing`. Also `Dead` or `Died` (read as Deceased), and `Lost` or `Stolen` (read as Missing). If empty on a new animal, it becomes `Active`. | `Active` |
 | **Current Paddock** | The paddock now. | The name or id of a paddock already in Cattleitics. Capitals do not matter. Optional. | `House Paddock` |
 | **Is Pregnant (TRUE/FALSE)** | In calf or not. | `TRUE`, `YES`, `Y`, `1` or `FALSE`, `NO`, `N`, `0`. | `TRUE` |
 | **Expected Calving Date** | Due date. | A date, as for **Date of Birth**. | `2027-02-10` |
@@ -96,7 +96,7 @@ Rows with problems are listed as `Line 4: NGU-007: <message>`. The app shows the
 - **`The file is empty.`** Choose the right file, and check it has data.
 - **`The first row must name the columns, and one must be "Tag ID".`** The first row must be the column names, and one must be **Tag ID**.
 - **`Gender "X" is not one of Cow, Bull, Heifer, Steer, Calf`** Fix that cell.
-- **`Status "X" is not one of Active, Sold, Deceased`** Fix that cell.
+- **`Status "X" is not one of Active, Sold, Deceased, Missing`** Fix that cell.
 - **`"X" is not TRUE or FALSE`** Use `TRUE` or `FALSE` in the pregnancy column.
 - **`Date "X" is not a real date (use YYYY-MM-DD or DD/MM/YYYY)`** The date is not a real one, for example `31/02/2020`, or Excel changed it. Retype it as `2019-05-15`.
 - **`"X" is not an amount`** Use numbers only in the price columns.

@@ -33,7 +33,7 @@ Why: the **Pregnant Only** filter on **Cattle Herd** then shows who is due, and 
 ### Calving (example: late winter to spring)
 1. Add each calf with **Add Cattle**. Choose its **Dam (Mother)** and, if known, **Sire (Father)**.
 2. On the mother, untick **Pregnant?** and log a **Pregnancy** event with the calving date and any trouble.
-3. If a calf dies, still add it, set **Status** to `Deceased`, and log what happened.
+3. If a calf dies, still add it, set **Status** to `Deceased`, and fill in the date and cause.
 
 Why: calving dates and losses per cow show you which cows to keep.
 

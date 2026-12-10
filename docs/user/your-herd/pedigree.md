@@ -32,7 +32,7 @@ Leave a list on **Unknown / None** if you do not know the parent.
 
 ## Good to know
 - The **Dam (Mother)** list shows your cows and heifers. The **Sire (Father)** list shows your bulls. Sold and deceased animals are listed too.
-- A parent who is not in your herd cannot be linked. Add the animal first. You can give it the status **Sold** or **Deceased** if it has left.
+- A parent who is not in your herd cannot be linked. Add the animal first. You can give it the status **Sold**, **Deceased** or **Missing** if it has left.
 - The tab shows parents and calves only. It does not show grandparents.
 - If you change a parent's **Tag ID**, the links follow the new tag.
 - If you delete a parent, the calves show **Not linked**. The message after you delete says the links will be cleared.

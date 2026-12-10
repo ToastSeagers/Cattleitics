@@ -36,7 +36,7 @@ Yes. Make an account and add made-up animals. Delete them or keep going with rea
 It adds up what you paid for your active animals. It is not what they are worth now.
 
 **Why can I not see my sold animals?**
-The herd list starts on **Status: Active**. Change the status filter to **Sold** or **All**. See [Add and edit cattle](../your-herd/add-and-edit-cattle.md).
+The herd list starts on **Status: Active**. Change the status filter to **Sold**, **Deceased**, **Missing** or **All**. See [Add and edit cattle](../your-herd/add-and-edit-cattle.md).
 
 **Can I edit or delete a history entry?**
 You cannot edit one, but you can delete it with **Delete event**. A message says `Event deleted.` with **Undo**. In the cloud, only owners and admins see **Delete event**. Otherwise add a new entry that explains the correction. See [Keep a history of health and farm events](../your-herd/history-and-events.md).
@@ -48,7 +48,7 @@ Yes. Tap **Edit Profile**, then **Remove photo**, then **Save Cattle**. You can 
 No. You type the expected date, after asking your vet. See [Record pregnancies and calvings](../your-herd/pregnancy-and-calving.md).
 
 **Can I move many animals at once?**
-Not yet. You move one animal at a time. See [Move cattle between paddocks](../your-farm/move-cattle.md).
+Yes. On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Move**. See [Move cattle between paddocks](../your-farm/move-cattle.md).
 
 **Why does my animal show "No paddock yet" or "Unknown paddock"?**
 No paddock yet means it was added without one. Unknown paddock means its paddock was deleted. Open the animal and tap **Move to Paddock**.

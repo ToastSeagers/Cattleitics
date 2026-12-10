@@ -31,8 +31,8 @@ A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cat
 ## Steps: find animals
 1. In **Cattle Herd**, type in the search box. It looks at **Tag ID**, name and breed.
 2. On a phone, tap **Filters** to show the drop-down lists.
-3. Narrow the list by breed, gender, pregnancy or status. The list starts on **Status: Active**.
-4. Choose **Status: All** to see sold and deceased animals too. If nothing fits, the screen says `No animals match`. Tap **Clear search and filters**.
+3. Narrow the list by breed, gender, pregnancy, status or paddock. The list starts on **Status: Active**.
+4. Choose **Status: All** to see sold, deceased and missing animals too. If nothing fits, the screen says `No animals match`. Tap **Clear search and filters**.
 
 ## Steps: delete an animal
 1. Open the animal's profile.
@@ -40,7 +40,7 @@ A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cat
 3. The app asks you to confirm. Tap **Delete animal**.
 4. A message says `Deleted DEMO-001.` with an **Undo** button. Tap **Undo** within 8 seconds to put the animal back.
 
-**Careful:** After 8 seconds the delete is final, and it removes the animal's whole history. If the animal was sold or died, do not delete it. Set **Status** to **Sold** or **Deceased** instead. See [Record buying and selling](buying-and-selling.md).
+**Careful:** After 8 seconds the delete is final, and it removes the animal's whole history. If the animal was sold, died or went missing, do not delete it. Set **Status** to **Sold**, **Deceased** or **Missing** instead. See [Record buying and selling](buying-and-selling.md) and [Record a death or a missing animal](deaths-and-losses.md).
 
 ## Field guide
 | Field | What to put | Notes |
@@ -51,7 +51,7 @@ A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cat
 | **Gender** | **Cow**, **Bull**, **Heifer**, **Steer** or **Calf** | Required. A heifer is a young female that has not calved yet. A steer is a castrated male. |
 | **Date of Birth (if known)** | A date | Cannot be in the future. The app works out the age from it. |
 | **Current Paddock (optional)** | One of your paddocks, or **No paddock yet** | Optional. An animal with no paddock shows `No paddock yet` and sits on the **Unassigned** card on the **Dashboard** and **Paddock Map**. Move it into a paddock later. See [Move cattle between paddocks](../your-farm/move-cattle.md). |
-| **Status** | **Active**, **Sold** or **Deceased** | Required. Only **Active** animals count on the Dashboard and the map. |
+| **Status** | **Active**, **Sold**, **Deceased** or **Missing** | Required. Only **Active** animals count on the Dashboard and the map. **Deceased** and **Missing** show extra fields. See [Record a death or a missing animal](deaths-and-losses.md). |
 | **Pregnant?**, **Insemination Method**, **Expected Calving Date** | See [Record pregnancies and calvings](pregnancy-and-calving.md) | Show for **Cow** and **Heifer** only. |
 | **Purchase Date**, **Purchase Price (R)**, **Bought from**, **Sale Date**, **Sale Price (R)**, **Sold to** | See [Record buying and selling](buying-and-selling.md) | The sale fields show when **Status** is **Sold**. |
 | **Dam (Mother)**, **Sire (Father)** | See [Link mothers, fathers and calves](pedigree.md) | Optional. |

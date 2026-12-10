@@ -29,27 +29,27 @@ Cattleitics records what you type. It does not give financial or legal advice, a
 6. Tap **Save Cattle**.
    <!-- screenshot: the Edit Cattle Record form with Status set to Sold and the sale fields showing -->
 
+When you save a sale, the app adds a history entry for you, for example `Sold to J. Smith for R9 500.`
+
 A new animal's first history entry is filed under **General**. If you give a purchase price or date, it is filed under **Financial** instead.
 
 **Careful:** Do not delete a sold animal. Keep the record and set the status. You lose the history if you delete it.
 
-## Steps: record a death
-1. Open the animal's profile and tap **Edit Profile**.
-2. Change **Status** to **Deceased**.
-3. Tap **Save Cattle**.
-4. Optionally, tap **Log Vet/Event** and write what happened. See [Keep a history of health and farm events](history-and-events.md).
+## Steps: record a death or a missing animal
+Set **Status** to **Deceased** or **Missing**, then give the date and the cause. See [Record a death or a missing animal](deaths-and-losses.md).
 
 ## What happens next
 - The profile's **Financial Breakdown** shows the purchase and sale details.
 - The **Dashboard** card **Herd value (purchase cost)** adds up the purchase prices of your **Active** animals. It is what you paid, not what the animals are worth today. A sold animal is no longer counted.
-- Sold and deceased animals are hidden from **Cattle Herd** at first. Choose **Status: Sold**, **Status: Deceased** or **Status: All** to see them.
+- Sold, deceased and missing animals are hidden from **Cattle Herd** at first. Choose **Status: Sold**, **Status: Deceased**, **Status: Missing** or **Status: All** to see them.
 
 ## Common problems
 - **The sale fields are not showing.** They appear only when **Status** is **Sold**.
 - **Sale Price shows R0.** You left **Sale Price (R)** empty. Edit the profile and type it.
 - **You changed a sold animal back to Active and the sale details are gone.** Saving with any status other than **Sold** clears the sale date, price and buyer. Type them in again if you need them.
-- **You cannot delete a paddock because of sold animals.** Sold and deceased animals still have a paddock on record. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
+- **You cannot delete a paddock because of sold animals.** Sold, deceased and missing animals still have a paddock on record. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
 
 ## Related pages
 - [Add and edit cattle](add-and-edit-cattle.md)
+- [Record a death or a missing animal](deaths-and-losses.md)
 - [What the Dashboard tells you](../making-it-useful/what-the-dashboard-tells-you.md)

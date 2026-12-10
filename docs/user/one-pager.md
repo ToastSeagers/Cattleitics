@@ -21,8 +21,10 @@ Open the animal. Tap **Log Vet/Event**, choose **Health**. Write the product, th
 In calf: **Edit Profile**, tick **Pregnant?**, fill in **Expected Calving Date**.
 Calved: untick **Pregnant?**, then add the calf (see 1).
 
-**5. Every sale or death**
-**Edit Profile**, set **Status** to `Sold` or `Deceased`. For a sale, fill in the date, price and buyer. Do not delete the animal.
+**5. Every sale, death or lost animal**
+**Edit Profile**, set **Status** to `Sold`, `Deceased` or `Missing`. For a sale, fill in the date, price and buyer. For a death or a missing animal, fill in the date and the cause. Do not delete the animal.
+
+**Same job for many animals?** On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Move** or **Log event**.
 
 ## Once a week
 Tick off done jobs on the **Task Board**. Add next week's jobs with **Add New Task**.
