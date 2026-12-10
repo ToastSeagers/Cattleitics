@@ -3022,6 +3022,7 @@ async function renderPasturesView() {
         farmMap.on('popupopen popupclose', (ev) => {
             const bar = document.querySelector('.map-toolbar');
             if (bar) bar.classList.toggle('is-behind-popup', ev.type === 'popupopen');
+            farmMap.getContainer().classList.toggle('has-popup', ev.type === 'popupopen');
         });
         farmMap.on('zoomend moveend', updatePaddockLabels);
 
