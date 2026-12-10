@@ -39,6 +39,8 @@ Read this first when picking the project up again. The per-task status is in the
 
 - **Address (10 December 2026):** the app now lives at https://cattle.seagers.co.za (a CNAME at 1-grid pointing to Vercel). The old cattleitics.vercel.app address still works. Supabase Authentication URL settings must list the new address (owner task).
 
+- **Git history restarted (10 December 2026):** the repository now has one starting commit; the earlier 110 commits, which held a real farm's records and photos, were removed from `main` and the old branch was deleted. A scan of every old commit found no credentials (only the public Supabase key). A private backup of the old history is kept outside the repository by the owner. GitHub still keeps the old commits reachable by commit ID through pull request 1 until the repository is deleted and recreated, or GitHub Support purges them. Old Vercel deployments are behind Vercel sign-in.
+
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
 
 Passed, with a throwaway animal that was deleted afterwards: add an animal without a paddock, duplicate tag refused, HTML in a name shown as text, add and delete a history event, add a task and complete it with "Yes, record it", rename a tag (history and the task followed), delete the animal (the task's link was cleared), paddock map tiles and outlines, team list, Settings, service worker active and the offline copy saved. No console errors.
