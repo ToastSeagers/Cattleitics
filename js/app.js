@@ -5002,6 +5002,7 @@ function openModal(id, options) {
 
     modalStack.forEach(m => { const lower = document.getElementById(m.id); if (lower) lower.inert = true; });
     modalStack.push(entry);
+    modalHistoryPush(id);
     overlay.classList.add('active');
     document.documentElement.classList.add('modal-open');
     document.body.classList.add('modal-open');
@@ -5032,6 +5033,7 @@ function closeModal(id, options) {
     const index = modalStack.findIndex(m => m.id === id);
     if (index === -1) return;
     const entry = modalStack.splice(index, 1)[0];
+    modalHistoryRelease(id);
     if (options.suspend) suspendedModals[id] = entry;
 
     const top = modalStack[modalStack.length - 1];
@@ -5080,6 +5082,46 @@ async function requestCloseModal(id) {
     }
     closeModal(id);
 }
+
+/*
+ * The phone's Back button. While any pop-up is open the app keeps one extra step in the
+ * browser history, so Back closes the top pop-up (like its X) instead of leaving the app.
+ * When the last pop-up is closed another way, that step is taken back quietly.
+ */
+let modalHistoryHeld = false;   // the extra history step is in place
+let modalHistoryIgnore = 0;     // Back moves made by the app itself, to be ignored
+
+function modalHistoryHold() {
+    // A quiet Back is still on its way: the step is added once it has landed (see popstate)
+    if (modalHistoryHeld || modalHistoryIgnore > 0) return;
+    try { history.pushState({ modal: true }, ''); modalHistoryHeld = true; } catch (e) { /* history not available */ }
+}
+
+function modalHistoryPush() { modalHistoryHold(); }
+
+function modalHistoryRelease() {
+    // Wait a moment: one pop-up often closes just as the next one opens
+    setTimeout(() => {
+        if (!modalHistoryHeld || modalStack.length > 0) return;
+        modalHistoryHeld = false;
+        modalHistoryIgnore++;
+        try { history.back(); } catch (e) { modalHistoryIgnore--; }
+    }, 0);
+}
+
+window.addEventListener('popstate', async () => {
+    if (modalHistoryIgnore > 0) {
+        modalHistoryIgnore--;
+        if (modalStack.length > 0) modalHistoryHold();
+        return;
+    }
+    modalHistoryHeld = false;
+    const top = modalStack[modalStack.length - 1];
+    if (!top) return;
+    await requestCloseModal(top.id);
+    // Something is still open (a pop-up underneath, or "Keep editing" was chosen)
+    if (modalStack.length > 0) modalHistoryHold();
+});
 
 let modalKeysBound = false;
 function bindModalKeys() {
