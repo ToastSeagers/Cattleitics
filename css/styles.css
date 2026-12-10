@@ -2096,6 +2096,12 @@ body.map-fullscreen { overflow: hidden; }
     padding-right: 0.5rem;
 }
 
+/* The list scrolls; its cards must keep their full height instead of being squeezed
+   (squeezed cards pushed each head count onto the card below) */
+.pastures-list-column .pasture-grid .paddock-cell {
+    flex-shrink: 0;
+}
+
 /* Styled scrollbar for the vertical paddock column */
 .pastures-list-column .pasture-grid::-webkit-scrollbar {
     width: 6px;
