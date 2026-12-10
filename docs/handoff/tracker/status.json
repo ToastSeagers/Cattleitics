@@ -362,5 +362,9 @@
  "CODE-07": [
   "done",
   "Done as part of UX-18: no inline handlers remain."
+ ],
+ "FEAT-08": [
+  "done",
+  "Reports screen with herd register, calving summary, sales and purchases, deaths and losses and an animal record sheet; prints or saves as PDF."
  ]
 }

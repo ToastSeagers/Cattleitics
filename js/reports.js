@@ -1,0 +1,327 @@
+/*
+ * ==================== REPORTS AND PRINTOUTS (FEAT-08) ====================
+ * The Reports screen builds a plain, printable page from the records already loaded
+ * in app.js (currentCattleList). Nothing here saves anything. The report is drawn as a
+ * white "sheet" on screen, and the print stylesheet prints only that sheet.
+ *
+ * Uses these from app.js: currentCattleList, esc, getPaddockName, formatCurrencyZAR,
+ * formatAgeString, todayLocal, parseDob, showView, closeModal, db.
+ */
+
+const REPORT_TYPES = {
+    register: { title: 'Herd register', range: false },
+    calving: { title: 'Calving summary', range: true },
+    money: { title: 'Sales and purchases', range: true },
+    losses: { title: 'Deaths and losses', range: true },
+    animal: { title: 'Animal record', range: false }
+};
+
+let reportFarmName = '';
+
+/** 2026-12-10 becomes 10 Dec 2026. Anything that is not a date comes back as a dash. */
+function reportDate(iso) {
+    const d = iso ? parseDob(String(iso).slice(0, 10)) : null;
+    if (!d) return '-';
+    return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function reportInRange(iso, from, to) {
+    if (!iso) return false;
+    const day = String(iso).slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
+}
+
+function reportAnimalName(cow) {
+    return cow.name ? cow.name : '';
+}
+
+/** Builds a table. `columns` is [{ label, num }], `rows` is an array of arrays of plain text. */
+function reportTable(columns, rows, emptyText) {
+    if (rows.length === 0) return '<p class="report-empty">' + esc(emptyText || 'Nothing to show.') + '</p>';
+    const head = columns.map(c => '<th' + (c.num ? ' class="num"' : '') + '>' + esc(c.label) + '</th>').join('');
+    const body = rows.map(r => '<tr>' + r.map((cell, i) =>
+        '<td' + (columns[i] && columns[i].num ? ' class="num"' : '') + '>' + esc(cell === null || cell === undefined || cell === '' ? '-' : cell) + '</td>').join('') + '</tr>').join('');
+    return '<div class="report-table-wrap"><table class="report-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+
+function reportFacts(pairs) {
+    return '<dl class="report-facts">' + pairs.map(p =>
+        '<div><dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1] === null || p[1] === undefined || p[1] === '' ? '-' : p[1]) + '</dd></div>').join('') + '</dl>';
+}
+
+function byTag(a, b) {
+    return String(a.tagId).localeCompare(String(b.tagId), undefined, { numeric: true });
+}
+
+/* ---------- the five reports: each returns { subtitle, html } ---------- */
+
+function buildRegisterReport(options) {
+    const list = currentCattleList.filter(c => options.who === 'all' || c.status === 'Active').slice().sort(byTag);
+    const rows = list.map(c => [
+        c.tagId, reportAnimalName(c), c.breed, c.gender, reportDate(c.dob), c.dob ? formatAgeString(c.dob) : '-',
+        c.status === 'Active' ? getPaddockName(c.pasture) : '-', c.status, c.dam, c.sire,
+        c.pregnant ? (c.expectedCalvingDate ? 'Due ' + reportDate(c.expectedCalvingDate) : 'Yes') : ''
+    ]);
+    const counts = {};
+    list.forEach(c => { counts[c.gender || 'Unknown'] = (counts[c.gender || 'Unknown'] || 0) + 1; });
+    const summary = Object.keys(counts).sort().map(k => [k, String(counts[k])]);
+    return {
+        subtitle: options.who === 'all' ? 'All animals, including sold, deceased and missing' : 'Active animals',
+        html: reportFacts([['Animals', String(list.length)]].concat(summary)) +
+            reportTable([{ label: 'Tag' }, { label: 'Name' }, { label: 'Breed' }, { label: 'Sex' }, { label: 'Born' }, { label: 'Age' },
+                { label: 'Paddock' }, { label: 'Status' }, { label: 'Dam' }, { label: 'Sire' }, { label: 'Pregnant' }], rows, 'No animals yet.')
+    };
+}
+
+function buildCalvingReport(options) {
+    // Bought-in animals have a date of birth too, but were not born here
+    const boughtIn = c => !!(c.purchaseDate || Number(c.purchasePrice) > 0 || c.supplier);
+    const born = currentCattleList.filter(c => reportInRange(c.dob, options.from, options.to) && !boughtIn(c))
+        .slice().sort((a, b) => String(a.dob).localeCompare(String(b.dob)));
+    const due = currentCattleList.filter(c => c.status === 'Active' && c.pregnant)
+        .slice().sort((a, b) => String(a.expectedCalvingDate || '9999').localeCompare(String(b.expectedCalvingDate || '9999')));
+    const females = currentCattleList.filter(c => c.status === 'Active' && (c.gender === 'Cow' || c.gender === 'Heifer')).length;
+    const lost = born.filter(c => c.status === 'Deceased' || c.status === 'Missing').length;
+    const sexes = {};
+    born.forEach(c => { sexes[c.gender || 'Unknown'] = (sexes[c.gender || 'Unknown'] || 0) + 1; });
+    const sexText = Object.keys(sexes).sort().map(k => sexes[k] + ' ' + k.toLowerCase()).join(', ');
+
+    return {
+        html: reportFacts([
+            ['Born on the farm in this period', String(born.length)],
+            ['What they are now', sexText || '-'],
+            ['Of those, since died or missing', String(lost)],
+            ['Cows and heifers in the herd now', String(females)],
+            ['Pregnant now', String(due.length)]
+        ]) +
+        '<h3>Born in this period</h3>' +
+        reportTable([{ label: 'Born' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Breed' }, { label: 'Dam' }, { label: 'Sire' }, { label: 'Status' }],
+            born.map(c => [reportDate(c.dob), c.tagId, reportAnimalName(c), c.gender, c.breed, c.dam, c.sire, c.status]),
+            'No animals born on the farm in this period.') +
+        '<h3>Pregnant now</h3>' +
+        reportTable([{ label: 'Due' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Paddock' }, { label: 'Method' }],
+            due.map(c => [c.expectedCalvingDate ? reportDate(c.expectedCalvingDate) : 'No date', c.tagId, reportAnimalName(c), getPaddockName(c.pasture), c.inseminationMethod]),
+            'No animals are marked pregnant.') +
+        '<p class="report-note">Calves are counted from the date of birth on each animal\'s record. Bought-in animals are left out, and a calf that was never added to the herd is not counted.</p>'
+    };
+}
+
+function buildMoneyReport(options) {
+    const bought = currentCattleList.filter(c => reportInRange(c.purchaseDate, options.from, options.to))
+        .slice().sort((a, b) => String(a.purchaseDate).localeCompare(String(b.purchaseDate)));
+    const sold = currentCattleList.filter(c => c.status === 'Sold' && reportInRange(c.saleDate, options.from, options.to))
+        .slice().sort((a, b) => String(a.saleDate).localeCompare(String(b.saleDate)));
+    const soldNoDate = currentCattleList.filter(c => c.status === 'Sold' && !c.saleDate).length;
+    const spent = bought.reduce((sum, c) => sum + (Number(c.purchasePrice) || 0), 0);
+    const earned = sold.reduce((sum, c) => sum + (Number(c.salePrice) || 0), 0);
+    const noPrice = sold.filter(c => !(Number(c.salePrice) > 0)).length;
+    const money = v => (Number(v) > 0 ? formatCurrencyZAR(v) : '-');
+
+    return {
+        html: reportFacts([
+            ['Animals bought', String(bought.length)],
+            ['Paid for purchases', formatCurrencyZAR(spent)],
+            ['Animals sold', String(sold.length)],
+            ['Received from sales', formatCurrencyZAR(earned)],
+            ['Sales less purchases', (earned - spent < 0 ? '-' : '') + formatCurrencyZAR(Math.abs(earned - spent))]
+        ]) +
+        '<h3>Sales</h3>' +
+        reportTable([{ label: 'Date' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Sold to' }, { label: 'Price', num: true }],
+            sold.map(c => [reportDate(c.saleDate), c.tagId, reportAnimalName(c), c.gender, c.buyer, money(c.salePrice)]),
+            'No sales with a sale date in this period.') +
+        '<h3>Purchases</h3>' +
+        reportTable([{ label: 'Date' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Bought from' }, { label: 'Price', num: true }],
+            bought.map(c => [reportDate(c.purchaseDate), c.tagId, reportAnimalName(c), c.gender, c.supplier, money(c.purchasePrice)]),
+            'No purchases with a purchase date in this period.') +
+        (noPrice > 0 ? '<p class="report-note">' + noPrice + ' of these sales ' + (noPrice === 1 ? 'has' : 'have') + ' no price, so the total received is too low.</p>' : '') +
+        (soldNoDate > 0 ? '<p class="report-note">' + soldNoDate + ' sold ' + (soldNoDate === 1 ? 'animal has' : 'animals have') + ' no sale date and cannot be placed in any period.</p>' : '') +
+        '<p class="report-note">This is a summary of what was typed into Cattleitics. It is not a tax or accounting record.</p>'
+    };
+}
+
+function buildLossesReport(options) {
+    const rows = [];
+    const dated = new Set();
+    currentCattleList.forEach(c => {
+        (c.history || []).forEach(h => {
+            const text = String(h.description || '');
+            const died = /^Died\./.test(text);
+            const missing = /^Went missing\./.test(text);
+            if (!died && !missing) return;
+            dated.add(c.tagId);
+            if (!reportInRange(h.date, options.from, options.to)) return;
+            const cause = (text.match(/^(?:Died\. Cause|Went missing\. What happened): ([^.]*)\./) || [])[1] || '';
+            const rest = text.replace(/^(?:Died\. Cause|Went missing\. What happened): [^.]*\.\s*/, '');
+            rows.push({ date: String(h.date), cells: [reportDate(h.date), c.tagId, reportAnimalName(c), c.gender, died ? 'Died' : 'Went missing', cause, rest, c.status] });
+        });
+    });
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    const undated = currentCattleList.filter(c => (c.status === 'Deceased' || c.status === 'Missing') && !dated.has(c.tagId)).sort(byTag);
+    const causes = {};
+    rows.forEach(r => { const k = r.cells[5] || 'Unknown'; causes[k] = (causes[k] || 0) + 1; });
+    const causeText = Object.keys(causes).sort((a, b) => causes[b] - causes[a]).map(k => k + ': ' + causes[k]).join(', ');
+
+    return {
+        html: reportFacts([
+            ['Died in this period', String(rows.filter(r => r.cells[4] === 'Died').length)],
+            ['Went missing in this period', String(rows.filter(r => r.cells[4] === 'Went missing').length)],
+            ['By cause', causeText || '-']
+        ]) +
+        reportTable([{ label: 'Date' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'What' }, { label: 'Cause' }, { label: 'Notes' }, { label: 'Status now' }],
+            rows.map(r => r.cells), 'No deaths or missing animals recorded in this period.') +
+        (undated.length > 0
+            ? '<h3>Recorded without a date or cause</h3>' +
+              reportTable([{ label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Status' }], undated.map(c => [c.tagId, reportAnimalName(c), c.gender, c.status])) +
+              '<p class="report-note">These animals were marked deceased or missing before the app asked for a date and cause, so they are not counted above.</p>'
+            : '')
+    };
+}
+
+function buildAnimalReport(options) {
+    const cow = currentCattleList.find(c => c.tagId === options.tag);
+    if (!cow) return { subtitle: '', html: '<p class="report-empty">Choose an animal above.</p>' };
+    const parent = tag => {
+        if (!tag) return '-';
+        const p = currentCattleList.find(c => c.tagId === tag);
+        return p && p.name ? tag + ' (' + p.name + ')' : tag;
+    };
+    const calves = currentCattleList.filter(c => c.dam === cow.tagId || c.sire === cow.tagId)
+        .slice().sort((a, b) => String(a.dob || '').localeCompare(String(b.dob || '')));
+    const history = (cow.history || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const facts = [
+        ['Tag', cow.tagId], ['Name', cow.name], ['Breed', cow.breed], ['Sex', cow.gender],
+        ['Born', reportDate(cow.dob)], ['Age', cow.dob ? formatAgeString(cow.dob) : '-'],
+        ['Status', cow.status], ['Paddock', cow.status === 'Active' ? getPaddockName(cow.pasture) : '-'],
+        ['Dam', parent(cow.dam)], ['Sire', parent(cow.sire)]
+    ];
+    if (cow.gender === 'Cow' || cow.gender === 'Heifer') {
+        facts.push(['Pregnant', cow.pregnant ? (cow.expectedCalvingDate ? 'Yes, due ' + reportDate(cow.expectedCalvingDate) : 'Yes') : 'No']);
+    }
+    if (cow.purchaseDate || Number(cow.purchasePrice) > 0 || cow.supplier) {
+        facts.push(['Bought', [cow.purchaseDate ? reportDate(cow.purchaseDate) : '', cow.supplier ? 'from ' + cow.supplier : '',
+            Number(cow.purchasePrice) > 0 ? 'for ' + formatCurrencyZAR(cow.purchasePrice) : ''].filter(Boolean).join(' ')]);
+    }
+    if (cow.status === 'Sold') {
+        facts.push(['Sold', [cow.saleDate ? reportDate(cow.saleDate) : '', cow.buyer ? 'to ' + cow.buyer : '',
+            Number(cow.salePrice) > 0 ? 'for ' + formatCurrencyZAR(cow.salePrice) : ''].filter(Boolean).join(' ')]);
+    }
+    const photo = cow.image ? '<img class="report-photo" src="' + esc(cow.image) + '" alt="">' : '';
+    return {
+        subtitle: cow.tagId + (cow.name ? ' - ' + cow.name : ''),
+        html: '<div class="report-animal-top">' + photo + reportFacts(facts) + '</div>' +
+            '<h3>Calves</h3>' +
+            reportTable([{ label: 'Born' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Status' }],
+                calves.map(c => [reportDate(c.dob), c.tagId, reportAnimalName(c), c.gender, c.status]), 'No calves linked to this animal.') +
+            '<h3>History</h3>' +
+            reportTable([{ label: 'Date' }, { label: 'Type' }, { label: 'What happened' }, { label: 'By' }],
+                history.map(h => [reportDate(h.date), h.type, h.description, h.performer]), 'No history yet.')
+    };
+}
+
+/* ---------- the screen ---------- */
+
+function reportOptions() {
+    return {
+        type: document.getElementById('report-type').value,
+        who: document.getElementById('report-who').value,
+        from: document.getElementById('report-from').value,
+        to: document.getElementById('report-to').value,
+        tag: document.getElementById('report-animal').value
+    };
+}
+
+function fillReportAnimals() {
+    const select = document.getElementById('report-animal');
+    const chosen = select.value;
+    const list = currentCattleList.slice().sort(byTag);
+    select.innerHTML = '';
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = 'Choose an animal';
+    select.appendChild(first);
+    list.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c.tagId;
+        o.textContent = c.tagId + (c.name ? ' - ' + c.name : '') + (c.status !== 'Active' ? ' (' + c.status.toLowerCase() + ')' : '');
+        select.appendChild(o);
+    });
+    if (list.some(c => c.tagId === chosen)) select.value = chosen;
+}
+
+/** Draws the chosen report. Called when the Reports screen opens and when an option changes. */
+function renderReport() {
+    const out = document.getElementById('report-output');
+    if (!out) return;
+    const fromField = document.getElementById('report-from');
+    const toField = document.getElementById('report-to');
+    if (!toField.value && !fromField.value) {
+        // First visit: the last twelve months
+        const today = todayLocal();
+        toField.value = today;
+        fromField.value = (Number(today.slice(0, 4)) - 1) + today.slice(4);
+    }
+    fillReportAnimals();
+
+    const options = reportOptions();
+    const type = REPORT_TYPES[options.type] ? options.type : 'register';
+    document.getElementById('report-who-group').classList.toggle('is-hidden', type !== 'register');
+    document.querySelectorAll('.report-range-group').forEach(g => g.classList.toggle('is-hidden', !REPORT_TYPES[type].range));
+    document.getElementById('report-animal-group').classList.toggle('is-hidden', type !== 'animal');
+
+    let built;
+    if (REPORT_TYPES[type].range && options.from && options.to && options.from > options.to) {
+        built = { html: '<p class="report-empty">The "From" date is after the "To" date. Change one of them.</p>' };
+    } else {
+        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport }[type](options);
+    }
+    const period = REPORT_TYPES[type].range
+        ? (options.from ? reportDate(options.from) : 'the start') + ' to ' + (options.to ? reportDate(options.to) : 'today')
+        : (built.subtitle || '');
+
+    out.innerHTML =
+        '<header class="report-head">' +
+            '<div><p class="report-farm">' + esc(reportFarmName || 'My Farm') + '</p>' +
+            '<h2>' + esc(REPORT_TYPES[type].title) + '</h2>' +
+            (period ? '<p class="report-period">' + esc(period) + '</p>' : '') + '</div>' +
+            '<p class="report-printed">Printed ' + esc(reportDate(todayLocal())) + '<br>Cattleitics</p>' +
+        '</header>' + built.html;
+
+    // The farm name comes from the settings; fetch it once and redraw
+    if (!reportFarmName && typeof db !== 'undefined' && db.getSetting) {
+        Promise.resolve(db.getSetting('farm_name')).then(name => {
+            if (name && !reportFarmName) { reportFarmName = String(name); renderReport(); }
+        }).catch(() => { /* keep the default */ });
+    }
+}
+
+/** Opens the Reports screen on one animal's record sheet (from the profile). */
+function openAnimalReport(tagId) {
+    closeModal('cow-details-modal');
+    showView('reports-view');
+    document.getElementById('report-type').value = 'animal';
+    fillReportAnimals();
+    document.getElementById('report-animal').value = tagId;
+    renderReport();
+    window.scrollTo(0, 0);
+}
+
+(function bindReports() {
+    const ids = ['report-type', 'report-who', 'report-from', 'report-to', 'report-animal'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', renderReport);
+    });
+    const print = document.getElementById('btn-report-print');
+    if (print) print.addEventListener('click', () => { renderReport(); window.print(); });
+    const fromProfile = document.getElementById('btn-profile-print');
+    if (fromProfile) fromProfile.addEventListener('click', () => {
+        const tag = document.getElementById('profile-tag-id').textContent.trim();
+        if (tag) openAnimalReport(tag);
+    });
+})();
+
+/** Called by the menu each time the Reports screen opens (the farm may have changed). */
+function openReportsView() {
+    reportFarmName = '';
+    renderReport();
+}

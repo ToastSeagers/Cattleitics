@@ -25,6 +25,7 @@ const PRECACHE = [
     '/js/form-helpers.js',
     '/js/breeds.js',
     '/js/app.js',
+    '/js/reports.js',
     '/js/pwa.js',
     '/manifest.webmanifest',
     '/favicon.ico',

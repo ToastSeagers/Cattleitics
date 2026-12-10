@@ -2047,6 +2047,11 @@ function bindViewRouting() {
                     initTeamMembers();
                     initAccountSettings();
                     break;
+                case 'reports-view':
+                    viewTitle.textContent = "Reports";
+                    viewSubtitle.textContent = "Lists and summaries you can print or save as a PDF";
+                    openReportsView();
+                    break;
                 case 'readme-view':
                     viewTitle.textContent = "App Guide";
                     viewSubtitle.textContent = "How to use Cattleitics";

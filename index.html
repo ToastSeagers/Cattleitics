@@ -264,6 +264,9 @@
                         <input type="checkbox" id="nav-more-toggle" class="nav-more-toggle" aria-label="More: settings, guide and sign out">
                         <span class="nav-more-label" aria-hidden="true"><i class="fa-solid fa-ellipsis"></i><span>More</span></span>
                     </li>
+                    <li class="nav-item nav-secondary" data-target="reports-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-print" aria-hidden="true"></i> <span>Reports</span></button>
+                    </li>
                     <li class="nav-item nav-secondary" data-target="settings-view">
                         <button type="button" class="nav-link"><i class="fa-solid fa-gears" aria-hidden="true"></i> <span>Data Settings</span></button>
                     </li>
@@ -642,6 +645,49 @@
                 </div>
             </section>
 
+            <!-- ==================== VIEW: REPORTS AND PRINTOUTS (js/reports.js) ==================== -->
+            <section id="reports-view" class="app-view">
+                <div class="dashboard-panel report-controls">
+                    <div class="report-controls-grid">
+                        <div class="form-group">
+                            <label for="report-type">Report</label>
+                            <select class="form-control" id="report-type">
+                                <option value="register">Herd register</option>
+                                <option value="calving">Calving summary</option>
+                                <option value="money">Sales and purchases</option>
+                                <option value="losses">Deaths and losses</option>
+                                <option value="animal">Animal record</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="report-who-group">
+                            <label for="report-who">Which animals</label>
+                            <select class="form-control" id="report-who">
+                                <option value="active">Active only</option>
+                                <option value="all">All, including sold, deceased and missing</option>
+                            </select>
+                        </div>
+                        <div class="form-group report-range-group is-hidden">
+                            <label for="report-from">From</label>
+                            <input type="date" class="form-control" id="report-from">
+                        </div>
+                        <div class="form-group report-range-group is-hidden">
+                            <label for="report-to">To</label>
+                            <input type="date" class="form-control" id="report-to">
+                        </div>
+                        <div class="form-group is-hidden" id="report-animal-group">
+                            <label for="report-animal">Animal</label>
+                            <select class="form-control" id="report-animal"></select>
+                        </div>
+                    </div>
+                    <div class="report-actions">
+                        <button type="button" class="btn btn-gold" id="btn-report-print"><i class="fa-solid fa-print" aria-hidden="true"></i> Print or save as PDF</button>
+                        <span class="settings-note">The page below is what will be printed. On a phone, choose "Save as PDF" to keep or share it.</span>
+                    </div>
+                </div>
+
+                <article class="report-sheet" id="report-output" aria-live="polite"></article>
+            </section>
+
             <!-- ==================== VIEW: APP GUIDE (static text, works with no network) ==================== -->
             <section id="readme-view" class="app-view">
                 <div class="dashboard-panel" style="max-width: 850px; margin: 0 auto; line-height: 1.6;">
@@ -808,6 +854,9 @@
                             </button>
                             <button class="btn btn-secondary" id="btn-profile-log-event" style="justify-content: center;">
                                 <i class="fa-solid fa-notes-medical"></i> Log Vet/Event
+                            </button>
+                            <button class="btn btn-secondary" id="btn-profile-print" style="justify-content: center;">
+                                <i class="fa-solid fa-print"></i> Print Record
                             </button>
                             <button class="btn btn-danger btn-danger-outline" id="btn-profile-delete" style="justify-content: center;">
                                 <i class="fa-solid fa-trash-can"></i> Delete Cattle
@@ -1411,6 +1460,7 @@
     <script src="js/db.js"></script>
     <script src="js/mockData.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/reports.js"></script>
     <script src="js/pwa.js"></script>
 </body>
 </html>
