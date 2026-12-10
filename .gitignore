@@ -1,0 +1,10 @@
+node_modules/
+*.log
+*.zip
+.env*
+
+# Claude Code working files
+.claude/
+
+# Supabase CLI working files
+supabase/.temp/

@@ -1,0 +1,106 @@
+[
+  {
+    "id": "house_paddock",
+    "name": "House Paddock",
+    "size": "5ha",
+    "type": "Sweetveld",
+    "category": "Homestead",
+    "description": "Close to the homestead, ideal for maternity and young calves.",
+    "coordinates": [
+      [
+        -28.5980,
+        27.2010
+      ],
+      [
+        -28.5980,
+        27.2030
+      ],
+      [
+        -28.5990,
+        27.2030
+      ],
+      [
+        -28.5990,
+        27.2010
+      ]
+    ]
+  },
+  {
+    "id": "river_field",
+    "name": "River Field",
+    "size": "12ha",
+    "type": "Sourveld/Sweetveld mix",
+    "category": "Riverine",
+    "description": "Grass near the stream with good water access.",
+    "coordinates": [
+      [
+        -28.5990,
+        27.2010
+      ],
+      [
+        -28.5990,
+        27.2030
+      ],
+      [
+        -28.6005,
+        27.2030
+      ],
+      [
+        -28.6005,
+        27.2010
+      ]
+    ]
+  },
+  {
+    "id": "ridge_pasture",
+    "name": "Ridge Pasture",
+    "size": "18ha",
+    "type": "Rocky sweetveld",
+    "category": "Ridge",
+    "description": "Higher ground with good drainage, used for general grazing.",
+    "coordinates": [
+      [
+        -28.5970,
+        27.2030
+      ],
+      [
+        -28.5970,
+        27.2055
+      ],
+      [
+        -28.5995,
+        27.2055
+      ],
+      [
+        -28.5995,
+        27.2030
+      ]
+    ]
+  },
+  {
+    "id": "slope_paddock",
+    "name": "Slope Paddock",
+    "size": "8ha",
+    "type": "Wooded grass pasture",
+    "category": "Wooded",
+    "description": "Shaded areas, useful during hot summer afternoons.",
+    "coordinates": [
+      [
+        -28.5995,
+        27.2030
+      ],
+      [
+        -28.5995,
+        27.2055
+      ],
+      [
+        -28.6015,
+        27.2055
+      ],
+      [
+        -28.6015,
+        27.2030
+      ]
+    ]
+  }
+]

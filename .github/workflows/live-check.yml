@@ -1,0 +1,45 @@
+name: Live site check
+
+# After every push to main, wait for Vercel to deploy and check that the files the app
+# needs are really served, and that private files are not. Catches ignore-rule mistakes.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the deployment
+        run: sleep 90
+      - name: Check files the app needs
+        run: |
+          set -e
+          base=https://cattle.seagers.co.za
+          fail=0
+          check() { # path, expected status, expected content-type fragment (optional)
+            out=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "$base/$1")
+            code=${out%% *}; type=${out#* }
+            if [ "$code" != "$2" ]; then echo "FAIL $1: status $code, expected $2"; fail=1; return; fi
+            if [ -n "$3" ] && ! echo "$type" | grep -q "$3"; then echo "FAIL $1: type $type, expected $3"; fail=1; return; fi
+            echo "ok   $1 ($code)"
+          }
+          check "" 200 text/html
+          check js/app.js 200 javascript
+          check js/db.js 200 javascript
+          check css/styles.css 200 text/css
+          check vendor/supabase/supabase.js 200 javascript
+          check vendor/leaflet/leaflet.js 200 javascript
+          check vendor/fonts/fonts.css 200 text/css
+          check sw.js 200 javascript
+          check manifest.webmanifest 200
+          check help/ 200 text/html
+          check help/help.css 200 text/css
+          # These must stay private
+          check server.js 404
+          check data/cattle.json 404
+          check docs/handoff/PROGRESS.md 404
+          check supabase/README.md 404
+          check package.json 404
+          exit $fail

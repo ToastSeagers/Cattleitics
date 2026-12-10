@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Syntax check server and app scripts
+        run: |
+          node --check server.js
+          node --check js/app.js
+          node --check js/db.js
+          node --check js/mockData.js
+
+      - name: Parse JSON data files
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            for (const f of fs.readdirSync("data")) {
+              if (!f.endsWith(".json")) continue;
+              JSON.parse(fs.readFileSync(path.join("data", f), "utf8"));
+              console.log("OK", f);
+            }
+          '
+
+      - name: Install dev dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Rebuild the help site and check it is up to date
+        run: |
+          npm run build:help
+          git diff --exit-code help/ || { echo "help/ is stale. Run 'npm run build:help' and commit the result."; exit 1; }
+          test -z "$(git ls-files --others --exclude-standard help/)" || { echo "help/ has untracked files. Run 'npm run build:help' and commit them."; exit 1; }

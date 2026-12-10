@@ -1,0 +1,33 @@
+{
+  "farm_name": "Marula Creek Demo Farm",
+  "paddocks": [
+    {
+      "id": "house_paddock",
+      "name": "House Paddock",
+      "size": "5ha",
+      "type": "Sweetveld",
+      "description": "Close to the homestead, ideal for maternity and young calves."
+    },
+    {
+      "id": "river_field",
+      "name": "River Field",
+      "size": "12ha",
+      "type": "Sourveld/Sweetveld mix",
+      "description": "Grass near the stream with good water access."
+    },
+    {
+      "id": "ridge_pasture",
+      "name": "Ridge Pasture",
+      "size": "18ha",
+      "type": "Rocky sweetveld",
+      "description": "Higher ground with good drainage, used for general grazing."
+    },
+    {
+      "id": "slope_paddock",
+      "name": "Slope Paddock",
+      "size": "8ha",
+      "type": "Wooded grass pasture",
+      "description": "Shaded areas, useful during hot summer afternoons."
+    }
+  ]
+}

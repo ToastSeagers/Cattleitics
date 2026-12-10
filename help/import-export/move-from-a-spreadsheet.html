@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Move from a spreadsheet | Cattleitics Help</title>
+<meta name="description" content="Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using a spreadsheet file (CSV). You save hours of typing, and you can repeat the import later to update many animals...">
+<link rel="canonical" href="https://cattle.seagers.co.za/help/import-export/move-from-a-spreadsheet.html">
+<link rel="stylesheet" href="../help.css">
+</head>
+<body class="help" data-root="../">
+<a class="skip-link" href="#main">Skip to the page</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">Cattleitics Help</a>
+  <div class="header-links">
+    <a class="to-contents" href="#contents">All pages</a>
+    <a class="to-app" href="/">Back to the app</a>
+  </div>
+  <div class="search" id="help-search" hidden>
+    <label class="visually-hidden" for="help-search-input">Search the help</label>
+    <input id="help-search-input" type="search" placeholder="Search the help" autocomplete="off">
+    <ul id="help-search-results" class="search-results" aria-live="polite"></ul>
+  </div>
+</header>
+<div class="layout">
+<main id="main" class="content">
+<h1 id="move-from-a-spreadsheet">Move from a spreadsheet</h1>
+<p><em>Written for Cattleitics version 1.0.</em></p>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using a spreadsheet file (CSV). You save hours of typing, and you can repeat the import later to update many animals at once.</p>
+<p>This page is written for a computer, so it says &quot;click&quot;.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li>Your herd is in a spreadsheet with one row per animal and the column names in the first row.</li>
+<li>Your paddocks already exist in Cattleitics. The import does not create paddocks. See <a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a>.</li>
+<li>About 15 minutes for the first import.</li>
+</ul>
+<blockquote>
+<p><strong>Example only.</strong> The dates, products and amounts on this page are examples to show how Cattleitics works. They are not advice. Ask your own vet for vaccination, dosing and withdrawal-period advice for your herd. For tax, contracts, brand registration or movement permits, ask a qualified adviser or the relevant authority.</p>
+</blockquote>
+<h2 id="steps">Steps</h2>
+<ol>
+<li><p>Get the template. In <strong>Data Settings</strong>, click <strong>Download CSV template</strong> under the import box. On the setup screen you see when you first sign in, click <strong>Download Template</strong>. Either one saves <code>cattleitics_herd_template.csv</code>.</p>
+</li>
+<li><p>Open the file in your spreadsheet program. Read the safety tips below first, so Excel does not change your tags and dates.</p>
+</li>
+<li><p>Replace the example row with your own animals. Only <strong>Tag ID</strong> is required.</p>
+</li>
+<li><p>Save as <strong>CSV UTF-8 (Comma delimited)</strong>. A comma or a semicolon separator both work.</p>
+</li>
+<li><p>In the sidebar, click <strong>Data Settings</strong>.</p>
+</li>
+<li><p>Find <strong>Import Spreadsheet Data</strong>. Click the box <strong>Click to Import CSV or JSON</strong> and choose your file. A note under it says that animals with a tag already in your herd are updated and nothing is deleted.</p>
+</li>
+<li><p>Read the message. It says how many animals were added and updated, and lists any rows that were skipped.</p>
+</li>
+<li><p>Open <strong>Cattle Herd</strong> and check a few animals.</p>
+</li>
+</ol>
+<p>On the first-time setup screen, click <strong>Choose your completed CSV file</strong> instead.</p>
+<h2 id="the-columns">The columns</h2>
+<p>Columns are found by the names in the first row. The order does not matter and extra columns are ignored. Capital letters, spaces and brackets in the name do not matter either.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>What goes in it</th>
+<th>Allowed values</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Tag ID</strong></td>
+<td>The ear tag or brand number. Required.</td>
+<td>Any text. Also accepted as <code>Tag</code>, <code>Ear Tag</code> or <code>Tag Number</code>. Spaces are trimmed and letters made capital.</td>
+<td><code>NGU-001</code></td>
+</tr>
+<tr>
+<td><strong>Name</strong></td>
+<td>The animal&#39;s name.</td>
+<td>Any text.</td>
+<td><code>Bessie</code></td>
+</tr>
+<tr>
+<td><strong>Breed</strong></td>
+<td>The breed.</td>
+<td>Any text. If empty on a new animal, it becomes <code>Nguni</code>.</td>
+<td><code>Bonsmara</code></td>
+</tr>
+<tr>
+<td><strong>Gender</strong></td>
+<td>Cow, bull and so on.</td>
+<td><code>Cow</code>, <code>Bull</code>, <code>Heifer</code>, <code>Steer</code>, <code>Calf</code>. Also <code>Female</code> (read as Cow) and <code>Male</code> (read as Bull). Also accepted as <code>Sex</code>. If empty on a new animal, it becomes <code>Cow</code>.</td>
+<td><code>Heifer</code></td>
+</tr>
+<tr>
+<td><strong>Date of Birth</strong></td>
+<td>Date of birth.</td>
+<td><code>2019-05-15</code>, <code>2019/05/15</code> or <code>15/05/2019</code>. Day first, so <code>05/06/2019</code> is 5 June. Also accepted as <code>DOB</code> or <code>Birth Date</code>.</td>
+<td><code>2019-05-15</code></td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Where the animal stands.</td>
+<td><code>Active</code>, <code>Sold</code>, <code>Deceased</code>. Also <code>Dead</code> (read as Deceased). If empty on a new animal, it becomes <code>Active</code>.</td>
+<td><code>Active</code></td>
+</tr>
+<tr>
+<td><strong>Current Paddock</strong></td>
+<td>The paddock now.</td>
+<td>The name or id of a paddock already in Cattleitics. Capitals do not matter. Optional.</td>
+<td><code>House Paddock</code></td>
+</tr>
+<tr>
+<td><strong>Is Pregnant (TRUE/FALSE)</strong></td>
+<td>In calf or not.</td>
+<td><code>TRUE</code>, <code>YES</code>, <code>Y</code>, <code>1</code> or <code>FALSE</code>, <code>NO</code>, <code>N</code>, <code>0</code>.</td>
+<td><code>TRUE</code></td>
+</tr>
+<tr>
+<td><strong>Expected Calving Date</strong></td>
+<td>Due date.</td>
+<td>A date, as for <strong>Date of Birth</strong>.</td>
+<td><code>2027-02-10</code></td>
+</tr>
+<tr>
+<td><strong>Insemination Method</strong></td>
+<td>How she was served.</td>
+<td>Any text.</td>
+<td><code>AI</code></td>
+</tr>
+<tr>
+<td><strong>Dam Tag</strong></td>
+<td>The mother&#39;s tag.</td>
+<td>A tag. Make sure that animal is in your herd.</td>
+<td><code>NGU-014</code></td>
+</tr>
+<tr>
+<td><strong>Sire Tag</strong></td>
+<td>The father&#39;s tag.</td>
+<td>A tag. Make sure that animal is in your herd.</td>
+<td><code>NGU-100</code></td>
+</tr>
+<tr>
+<td><strong>Purchase Date</strong></td>
+<td>When you bought it.</td>
+<td>A date.</td>
+<td><code>2020-03-10</code></td>
+</tr>
+<tr>
+<td><strong>Purchase Price (ZAR)</strong></td>
+<td>What you paid.</td>
+<td>A number. <code>12000</code>, <code>R12 000</code>, <code>12,000</code> and <code>12000,50</code> all work.</td>
+<td><code>12000</code></td>
+</tr>
+<tr>
+<td><strong>Supplier</strong></td>
+<td>Who you bought from.</td>
+<td>Any text.</td>
+<td><code>Local Auction</code></td>
+</tr>
+<tr>
+<td><strong>Sale Date</strong></td>
+<td>When you sold it.</td>
+<td>A date.</td>
+<td><code>2027-06-01</code></td>
+</tr>
+<tr>
+<td><strong>Sale Price (ZAR)</strong></td>
+<td>What you were paid.</td>
+<td>A number, as for <strong>Purchase Price (ZAR)</strong>.</td>
+<td><code>15000</code></td>
+</tr>
+<tr>
+<td><strong>Buyer</strong></td>
+<td>Who bought it.</td>
+<td>Any text.</td>
+<td><code>Example Buyer</code></td>
+</tr>
+</tbody></table></div>
+<p>Photos and event history cannot be imported from a CSV file.</p>
+<h2 id="how-matching-works">How matching works</h2>
+<p>The app matches each row to an animal by its <strong>Tag ID</strong>, after trimming spaces and making letters capital. <code>ngu-001</code> and <code>NGU-001</code> are the same animal.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>If the tag...</th>
+<th>The app...</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>is new</td>
+<td>Adds a new animal. Empty cells get the standard values, such as breed <code>Nguni</code>. It starts a history with <code>Profile imported via CSV spreadsheet.</code></td>
+</tr>
+<tr>
+<td>already exists</td>
+<td>Updates that animal.</td>
+</tr>
+<tr>
+<td>appears twice in the file</td>
+<td>Keeps the first row and skips the second. The app tells you the line number.</td>
+</tr>
+</tbody></table></div>
+<h2 id="what-an-import-keeps-and-what-it-changes">What an import keeps and what it changes</h2>
+<ul>
+<li><strong>Keeps:</strong> photos, history, and animals that are not in the file. Nothing is deleted.</li>
+<li><strong>Changes:</strong> only the cells you filled in. An empty cell leaves the old value as it is.</li>
+<li><strong>Cannot clear a value.</strong> You cannot blank out a field with an empty cell. Edit the animal in the app to clear it.</li>
+<li><strong>Does not create:</strong> paddocks. A <strong>Current Paddock</strong> that does not exist is left empty (<code>No paddock yet</code>), and the row is still imported.</li>
+<li><strong>Skips a whole row</strong> if one cell in it is wrong. The rest of the file still imports.</li>
+</ul>
+<h2 id="safety-tips-for-excel-and-libreoffice">Safety tips for Excel and LibreOffice</h2>
+<p>Excel often changes data when it opens a CSV. Avoid these problems:</p>
+<ol>
+<li>Do not double-click the file. Open Excel first, then use <strong>Data</strong>, <strong>From Text/CSV</strong>.</li>
+<li>Set the <strong>Tag ID</strong> and every date column to <strong>Text</strong> before loading, so tags like <code>007</code> keep their zeros and dates stay as you typed them.</li>
+<li>In LibreOffice, the text import box lets you choose <strong>Text</strong> for a column. Do the same there.</li>
+<li>Type dates as <code>2019-05-15</code>. That form cannot be mixed up between day and month.</li>
+<li>Save as <strong>CSV UTF-8</strong>. Plain <strong>CSV</strong> can turn letters such as e with an accent into odd symbols.</li>
+<li>Check the file in Notepad before importing. Dates and tags should look as you want.</li>
+</ol>
+<p>The steps above for Excel and LibreOffice are general. Menu names change between versions.</p>
+<h2 id="opening-the-cattleitics-export">Opening the Cattleitics export</h2>
+<p><strong>Spreadsheet (CSV)</strong> in <strong>Data Settings</strong> gives a file you can open in Excel. Use the same safety tips. Good to know:</p>
+<ul>
+<li>It lists every animal, including sold and deceased ones.</li>
+<li><strong>Current Paddock</strong> shows the paddock&#39;s name. It imports back into the same farm, and a paddock id works too.</li>
+<li>It does not include photos or history. Use <strong>Full backup (JSON)</strong> for those. See <a href="backups.html">Back up your data</a>.</li>
+<li>A cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> gets a <code>&#39;</code> in front so Excel does not treat it as a formula. The import removes it again.</li>
+</ul>
+<h2 id="what-happens-next">What happens next</h2>
+<p>New animals appear in <strong>Cattle Herd</strong> and on the <strong>Dashboard</strong>. Animals with a valid <strong>Current Paddock</strong> appear on the <strong>Paddock Map</strong>. The others appear on the <strong>Unassigned</strong> card.</p>
+<h2 id="common-problems">Common problems</h2>
+<p>Rows with problems are listed as <code>Line 4: NGU-007: &lt;message&gt;</code>. The app shows the first few only. Fix them and import the whole file again. Animals already imported are updated, not duplicated.</p>
+<ul>
+<li><strong><code>The file is empty.</code></strong> Choose the right file, and check it has data.</li>
+<li><strong><code>The first row must name the columns, and one must be &quot;Tag ID&quot;.</code></strong> The first row must be the column names, and one must be <strong>Tag ID</strong>.</li>
+<li><strong><code>Gender &quot;X&quot; is not one of Cow, Bull, Heifer, Steer, Calf</code></strong> Fix that cell.</li>
+<li><strong><code>Status &quot;X&quot; is not one of Active, Sold, Deceased</code></strong> Fix that cell.</li>
+<li><strong><code>&quot;X&quot; is not TRUE or FALSE</code></strong> Use <code>TRUE</code> or <code>FALSE</code> in the pregnancy column.</li>
+<li><strong><code>Date &quot;X&quot; is not a real date (use YYYY-MM-DD or DD/MM/YYYY)</code></strong> The date is not a real one, for example <code>31/02/2020</code>, or Excel changed it. Retype it as <code>2019-05-15</code>.</li>
+<li><strong><code>&quot;X&quot; is not an amount</code></strong> Use numbers only in the price columns.</li>
+<li><strong><code>No ear tag</code></strong> The row has no <strong>Tag ID</strong>.</li>
+<li><strong><code>Paddock &quot;X&quot; is not on this farm, so the paddock was not set (use a paddock name from Paddocks, or leave it empty)</code></strong> Add the paddock first, or fix the name, then import again. This is a note, not an error.</li>
+<li><strong><code>X: the tag is already on line N, so this duplicate row was skipped and the first one kept</code></strong> The same tag is in the file twice. Fix the second row if it is a different animal.</li>
+<li><strong><code>No animals were imported.</code></strong> Every row had a problem. Read the lines under the message.</li>
+<li><strong><code>Please choose a .csv or .json file.</code></strong> Save your sheet as CSV first.</li>
+<li><strong><code>The spreadsheet could not be saved: ...</code></strong> The save failed. Check your connection and try again.</li>
+<li><strong>Tags look different after import.</strong> Capital letters and trimmed spaces. This is on purpose.</li>
+</ul>
+<h2 id="related-pages">Related pages</h2>
+<ul>
+<li><a href="backups.html">Back up your data</a></li>
+<li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li>
+<li><a href="../help/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+
+<nav class="pager" aria-label="Previous and next page">
+<a class="prev" href="../team/add-people.html" rel="prev"><span>Previous</span>Add people to your farm</a>
+<a class="next" href="../import-export/backups.html" rel="next"><span>Next</span>Back up your data</a>
+</nav>
+</main>
+<nav id="contents" class="sidebar" aria-label="Help pages">
+<p><a href="../index.html">Help home</a></p>
+<h2>Start here</h2><ul><li><a href="../quick-start.html">Quick start</a></li><li><a href="../one-pager.html">One-page cheat sheet</a></li><li><a href="../install-on-your-phone.html">Install Cattleitics on your phone</a></li><li><a href="../using-it-without-signal.html">Use Cattleitics without signal</a></li></ul>
+<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
+<h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
+<h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
+<h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>
+<h2>Import and export</h2><ul><li><a href="../import-export/move-from-a-spreadsheet.html" aria-current="page">Move from a spreadsheet</a></li><li><a href="../import-export/backups.html">Back up your data</a></li></ul>
+<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li></ul>
+<h2>Help</h2><ul><li><a href="../help/troubleshooting.html">Troubleshooting</a></li><li><a href="../help/faq.html">Questions and answers</a></li><li><a href="../help/glossary.html">Glossary</a></li></ul>
+<h2>About</h2><ul><li><a href="../about/your-data-and-privacy.html">Your data and privacy</a></li><li><a href="../about/terms.html">Terms</a></li></ul>
+</nav>
+</div>
+<footer class="site-footer">
+  <p>Cattleitics is free. <a href="/">Back to the app</a> | <a href="../index.html">Help home</a></p>
+</footer>
+<script src="../help.js" defer></script>
+</body>
+</html>

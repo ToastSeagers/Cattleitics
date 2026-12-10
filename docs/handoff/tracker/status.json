@@ -1,0 +1,350 @@
+{
+ "REL-01": [
+  "done",
+  "Fixes committed on fix/security-and-data-loss."
+ ],
+ "REL-02": [
+  "done",
+  "Security migration applied to the live database and verified."
+ ],
+ "REL-03": [
+  "done",
+  "Passed as a database-level simulation (owner, member, outsider). Signing in through the screen was not tested."
+ ],
+ "REL-04": [
+  "done",
+  "PR 1 merged 5 Dec 2026; cattle.seagers.co.za serves the new code."
+ ],
+ "REL-05": [
+  "done",
+  "Nothing to remove: the test rolled itself back."
+ ],
+ "TOOL-08": [
+  "done",
+  "Supabase and Vercel connectors are connected in Claude."
+ ],
+ "TOOL-09": [
+  "done",
+  "No secret keys in the tree or history; .env files ignored."
+ ],
+ "TOOL-01": [
+  "done",
+  "CLI installed by Toast and linked. A full schema dump still needs Docker."
+ ],
+ "TOOL-02": [
+  "blocked",
+  "A schema dump needs Docker Desktop, which is not installed. Migrations cover everything changed since."
+ ],
+ "TOOL-03": [
+  "done",
+  "All three migrations use CLI names and match the live history."
+ ],
+ "DATA-07": [
+  "doing",
+  "Functions pinned and closed to anonymous callers, indexes added, membership guard added. Leftover columns not yet removed."
+ ],
+ "REPO-01": [
+  "done",
+  "MIT licence, holder Toast Seagers. Change if you prefer another name."
+ ],
+ "REPO-02": [
+  "done",
+  ""
+ ],
+ "REPO-03": [
+  "done",
+  "Fictional Marula Creek Demo Farm. Old git history still holds the real data."
+ ],
+ "REPO-04": [
+  "done",
+  ""
+ ],
+ "REPO-05": [
+  "done",
+  "Real photos removed; three tiny placeholders. Old git history still holds the photos."
+ ],
+ "REPO-07": [
+  "done",
+  "Local server binds to 127.0.0.1, checks origin, limits body size, serves an allow-list."
+ ],
+ "REPO-09": [
+  "done",
+  ""
+ ],
+ "REPO-10": [
+  "done",
+  "CI runs on every push and passes."
+ ],
+ "REPO-12": [
+  "done",
+  ""
+ ],
+ "DOC-01": [
+  "done",
+  "docs/user/_style.md. Uses 'paddock'; not yet checked with a farmer."
+ ],
+ "BUG-01": [
+  "done",
+  "Deployed 5 Dec 2026. Tested in a browser in local mode: a clashing tag is refused, a rename keeps history."
+ ],
+ "BUG-02": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-03": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-05": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-06": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-07": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-08": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-09": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-10": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-11": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-12": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-13": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-14": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-15": [
+  "doing",
+  "New-password form and a Change password form are deployed; needs a real reset email to test."
+ ],
+ "BUG-16": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-17": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-18": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "UX-01": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-05": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-06": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-08": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-12": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-13": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-17": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "REPO-06": [
+  "done",
+  "Only the licence still carries a name."
+ ],
+ "CODE-01": [
+  "blocked",
+  "Deferred on purpose: a build step is a risky rewrite with little value to farmers right now."
+ ],
+ "CODE-02": [
+  "blocked",
+  "Deferred with CODE-01."
+ ],
+ "BUG-04": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-19": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-20": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-21": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-22": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-23": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-24": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-25": [
+  "done",
+  "Deployed 5 Dec 2026. Not tested while signed in to the cloud."
+ ],
+ "BUG-26": [
+  "done",
+  "Deployed. One small item (text matching of pregnancy notes) only partly fixed."
+ ],
+ "TOOL-06": [
+  "done",
+  "Security headers and a content security policy are live; the live page loads with no blocked resources."
+ ],
+ "TOOL-07": [
+  "done",
+  "GitHub job pings the project every Monday and Thursday; first run passed."
+ ],
+ "UX-15": [
+  "done",
+  "Libraries pinned with integrity hashes."
+ ],
+ "REPO-11": [
+  "done",
+  ""
+ ],
+ "UX-02": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-03": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-04": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode."
+ ],
+ "UX-11": [
+  "done",
+  "Deployed. The task filter row uses aria-pressed rather than a tab pattern."
+ ],
+ "UX-07": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-09": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-10": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-14": [
+  "done",
+  "Deployed 5 Dec 2026. Checked on a phone-sized screen in local mode only."
+ ],
+ "UX-16": [
+  "done",
+  "Short in-app guide links to the live help."
+ ],
+ "UX-18": [
+  "doing",
+  "Mostly done; about 60 inline display toggles remain."
+ ],
+ "DOC-06": [
+  "doing",
+  "Drafted without farmer interviews; needs a farmer to read them."
+ ],
+ "DOC-08": [
+  "doing",
+  "Drafted; needs your details filled in and a qualified review before publishing."
+ ],
+ "DOC-10": [
+  "done",
+  "Live in /help/, prints on one A4 page. Still a draft needing a farmer to read it."
+ ],
+ "DOC-03": [
+  "done",
+  "Live in /help/. Written from the code; no screenshots yet."
+ ],
+ "DOC-04": [
+  "done",
+  "Live in /help/. Written from the code; no screenshots yet."
+ ],
+ "DOC-05": [
+  "done",
+  "Live in /help/. Not yet tried with a real farm spreadsheet."
+ ],
+ "DOC-07": [
+  "done",
+  "Live in /help/."
+ ],
+ "OFF-01": [
+  "done",
+  "Decided: installable and read-only offline first. Offline saving (an outbox) waits until someone can test while signed in."
+ ],
+ "OFF-02": [
+  "done",
+  "All libraries and fonts are served from the app itself."
+ ],
+ "OFF-03": [
+  "done",
+  "Manifest, icons and an Install card in Settings. Not tried on a real phone."
+ ],
+ "OFF-04": [
+  "done",
+  "Service worker deployed. Checked on localhost only."
+ ],
+ "OFF-05": [
+  "doing",
+  "Offline copy is saved while signed in (checked in Chrome). Opening it with no signal on a phone is untested."
+ ],
+ "OFF-09": [
+  "done",
+  "Paddock outlines draw without map tiles; tiles seen before are cached."
+ ],
+ "DOC-09": [
+  "done",
+  "Live at /help/ (generated by npm run build:help; CI checks it is up to date)."
+ ],
+ "TOOL-05": [
+  "done",
+  "Pushes to main deploy; a live check runs after each push."
+ ],
+ "WEB-01": [
+  "done",
+  "Deployed to seagers.co.za on 10 Dec 2026."
+ ]
+}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Back up your data | Cattleitics Help</title>
+<meta name="description" content="Download a copy of your farm records to your phone or computer, and bring it back if you need to. Your records are then safe, even if something goes wrong.">
+<link rel="canonical" href="https://cattle.seagers.co.za/help/import-export/backups.html">
+<link rel="stylesheet" href="../help.css">
+</head>
+<body class="help" data-root="../">
+<a class="skip-link" href="#main">Skip to the page</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">Cattleitics Help</a>
+  <div class="header-links">
+    <a class="to-contents" href="#contents">All pages</a>
+    <a class="to-app" href="/">Back to the app</a>
+  </div>
+  <div class="search" id="help-search" hidden>
+    <label class="visually-hidden" for="help-search-input">Search the help</label>
+    <input id="help-search-input" type="search" placeholder="Search the help" autocomplete="off">
+    <ul id="help-search-results" class="search-results" aria-live="polite"></ul>
+  </div>
+</header>
+<div class="layout">
+<main id="main" class="content">
+<h1 id="back-up-your-data">Back up your data</h1>
+<p><em>Written for Cattleitics version 1.0.</em></p>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Download a copy of your farm records to your phone or computer, and bring it back if you need to. Your records are then safe, even if something goes wrong.</p>
+<p>This page is written for a computer, so it says &quot;click&quot;. The same buttons work on a phone.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li>You are signed in and online.</li>
+<li>About 2 minutes.</li>
+</ul>
+<h2 id="what-each-file-holds">What each file holds</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Holds</th>
+<th>Does not hold</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Spreadsheet (CSV)</strong> (<code>cattleitics_backup_&lt;date&gt;.csv</code>)</td>
+<td>One row per animal, with the main details and money records.</td>
+<td>Photos, history, tasks, paddock drawings.</td>
+<td>Opening in Excel. Sharing a list with a buyer or adviser.</td>
+</tr>
+<tr>
+<td><strong>Full backup (JSON)</strong> (<code>cattleitics_backup_&lt;date&gt;.json</code>)</td>
+<td>Everything: animals with photos and history, tasks, paddocks and their boundaries, farm name and location.</td>
+<td>Team members.</td>
+<td>A complete backup you can restore.</td>
+</tr>
+</tbody></table></div>
+<h2 id="steps-download-a-backup">Steps: download a backup</h2>
+<ol>
+<li><p>In the sidebar, click <strong>Data Settings</strong>. On a phone, tap <strong>More</strong>, then <strong>Data Settings</strong>.</p>
+</li>
+<li><p>Find the <strong>Backup &amp; Export Data</strong> card.</p>
+</li>
+<li><p>Click <strong>Full backup (JSON)</strong> for a full backup. Click <strong>Spreadsheet (CSV)</strong> for a spreadsheet.
+Above the buttons, a line says <code>Last full backup: ...</code> with the date. It says <code>never on this device</code> until you make one. The app remembers this on your own phone or computer only.</p>
+</li>
+<li><p>Find the file in your <strong>Downloads</strong> folder.</p>
+</li>
+<li><p>Copy it somewhere safe, away from your phone, for example email it to yourself or put it on a computer or memory stick.</p>
+</li>
+</ol>
+<p>Do this regularly, for example once a month, and before any big change.</p>
+<p><strong>Careful:</strong> The file holds all your farm&#39;s records. Keep it private.</p>
+<h2 id="steps-restore-a-json-backup">Steps: restore a JSON backup</h2>
+<p>Restoring adds your backup&#39;s records to the farm. It does not delete anything.</p>
+<ol>
+<li>In <strong>Data Settings</strong>, find <strong>Import Spreadsheet Data</strong>.</li>
+<li>Click the box <strong>Click to Import CSV or JSON</strong>, and choose your <code>.json</code> backup.</li>
+<li>Read the box called <strong>Restore this backup?</strong>. It says how many animals, paddocks and tasks are new and how many are already there.</li>
+<li>Click <strong>Restore</strong>.</li>
+<li>If the backup is from a farm with a different name, the app asks <strong>Rename your farm?</strong>. Click <strong>Keep &quot;<your farm name>&quot;</strong> to leave the name alone.</li>
+</ol>
+<p>A message says how many animals were added and updated, and how many paddocks and tasks were added.</p>
+<h2 id="how-a-restore-works">How a restore works</h2>
+<ul>
+<li><strong>Animals</strong> are matched by <strong>Tag ID</strong>. A new tag is added. An existing tag is updated with the backup&#39;s values. Photos and history in the backup are added. History already there is kept.</li>
+<li><strong>Animals not in the backup</strong> stay as they are.</li>
+<li><strong>Paddocks</strong> are added if you do not have one with the same internal code. Existing paddocks are not changed.</li>
+<li><strong>Tasks</strong> are added unless you already have one with the same title, due date and target.</li>
+<li><strong>Nothing is removed.</strong> An animal you deleted comes back. Records you changed after the backup are overwritten with the backup&#39;s values.</li>
+</ul>
+<h2 id="steps-start-again-from-a-backup">Steps: start again from a backup</h2>
+<p>Only do this if you really want to clear your herd. Only an owner or an admin can.</p>
+<ol>
+<li>In <strong>Data Settings</strong>, find <strong>Danger zone</strong> and click it to open it.</li>
+<li>Click <strong>Delete all herd data</strong>.</li>
+<li>In the box, click <strong>Download backup first</strong> and save the file.</li>
+<li>Type your farm name where the box asks, then click <strong>Delete all animals</strong>.</li>
+</ol>
+<p>All animals and their history are deleted. Tasks, paddocks and settings are kept. To bring the animals back, restore the JSON file as above.</p>
+<h2 id="what-happens-next">What happens next</h2>
+<p>Your records show in <strong>Cattle Herd</strong>, on the <strong>Dashboard</strong> and on the <strong>Paddock Map</strong>.</p>
+<h2 id="common-problems">Common problems</h2>
+<ul>
+<li><strong><code>No cattle records found to export.</code></strong> There are no animals to put in a CSV.</li>
+<li><strong><code>No records found to export.</code></strong> There is nothing at all to put in a JSON file.</li>
+<li><strong><code>Failed to read this file. Ensure it is a valid Cattleitics backup (.json).</code></strong> The file is not a Cattleitics JSON backup, or it was damaged. Try an earlier one.</li>
+<li><strong><code>This file is not a usable backup: ... Nothing was changed.</code></strong> The text after the colon says what is wrong, for example <code>the list of animals (&quot;cattle&quot;) is missing.</code> Use a backup made with <strong>Full backup (JSON)</strong>.</li>
+<li><strong><code>Could not restore this backup: ...</code></strong> The restore stopped. Check your connection, then try again. Restoring twice is safe.</li>
+<li><strong>The Delete all animals button is grey.</strong> Type the farm name exactly, as shown in the box.</li>
+<li><strong><code>Only a farm owner or admin can wipe the herd.</code></strong> Ask an owner or admin.</li>
+<li><strong><code>There are no animals to delete.</code></strong> The herd is already empty.</li>
+</ul>
+<h2 id="related-pages">Related pages</h2>
+<ul>
+<li><a href="move-from-a-spreadsheet.html">Move from a spreadsheet</a></li>
+<li><a href="../about/your-data-and-privacy.html">Your data and privacy</a></li>
+<li><a href="../help/troubleshooting.html">Troubleshooting</a></li>
+</ul>
+
+<nav class="pager" aria-label="Previous and next page">
+<a class="prev" href="../import-export/move-from-a-spreadsheet.html" rel="prev"><span>Previous</span>Move from a spreadsheet</a>
+<a class="next" href="../making-it-useful/a-weekly-routine.html" rel="next"><span>Next</span>Keep your records up to date in 15 minutes a week</a>
+</nav>
+</main>
+<nav id="contents" class="sidebar" aria-label="Help pages">
+<p><a href="../index.html">Help home</a></p>
+<h2>Start here</h2><ul><li><a href="../quick-start.html">Quick start</a></li><li><a href="../one-pager.html">One-page cheat sheet</a></li><li><a href="../install-on-your-phone.html">Install Cattleitics on your phone</a></li><li><a href="../using-it-without-signal.html">Use Cattleitics without signal</a></li></ul>
+<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
+<h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
+<h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
+<h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>
+<h2>Import and export</h2><ul><li><a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a></li><li><a href="../import-export/backups.html" aria-current="page">Back up your data</a></li></ul>
+<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li></ul>
+<h2>Help</h2><ul><li><a href="../help/troubleshooting.html">Troubleshooting</a></li><li><a href="../help/faq.html">Questions and answers</a></li><li><a href="../help/glossary.html">Glossary</a></li></ul>
+<h2>About</h2><ul><li><a href="../about/your-data-and-privacy.html">Your data and privacy</a></li><li><a href="../about/terms.html">Terms</a></li></ul>
+</nav>
+</div>
+<footer class="site-footer">
+  <p>Cattleitics is free. <a href="/">Back to the app</a> | <a href="../index.html">Help home</a></p>
+</footer>
+<script src="../help.js" defer></script>
+</body>
+</html>

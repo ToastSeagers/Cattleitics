@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cattleitics">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d4af37"/>
+      <stop offset="1" stop-color="#2d6a4f" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path d="M241.3 204.6 A80 80 0 1 0 241.3 307.4" fill="none" stroke="#081c15" stroke-width="40"/>
+  <rect x="290" y="156" width="150" height="48" fill="#081c15"/>
+  <rect x="342" y="156" width="46" height="200" fill="#081c15"/>
+</svg>

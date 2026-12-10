@@ -1,0 +1,298 @@
+[
+  {
+    "tagId": "DM001",
+    "name": "Duke",
+    "breed": "Bonsmara",
+    "gender": "Bull",
+    "dob": "2021-04-12",
+    "status": "Active",
+    "pregnant": false,
+    "expectedCalvingDate": null,
+    "inseminationMethod": null,
+    "dam": "",
+    "sire": "",
+    "pasture": "ridge_pasture",
+    "purchasePrice": 42000,
+    "purchaseDate": "2023-05-10",
+    "supplier": "Riverbend Stud",
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/bonsmara_bull.png",
+    "history": [
+      {
+        "id": 101,
+        "date": "2023-05-10",
+        "type": "Financial",
+        "description": "Purchased from Riverbend Stud for breeding stock.",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 102,
+        "date": "2023-06-01",
+        "type": "Health",
+        "description": "Tick dip and lumpy skin disease vaccination.",
+        "performer": "Dr. Naidoo (Vet)"
+      },
+      {
+        "id": 103,
+        "date": "2025-05-02",
+        "type": "Health",
+        "description": "Annual fertility check completed. Rated excellent.",
+        "performer": "Dr. Naidoo (Vet)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM002",
+    "name": "Thandi",
+    "breed": "Nguni",
+    "gender": "Cow",
+    "dob": "2020-09-08",
+    "status": "Active",
+    "pregnant": true,
+    "expectedCalvingDate": "2027-02-15",
+    "inseminationMethod": "Bull (Duke)",
+    "dam": "",
+    "sire": "",
+    "pasture": "house_paddock",
+    "purchasePrice": 15000,
+    "purchaseDate": "2022-11-20",
+    "supplier": "Hillcrest Livestock Auctions",
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/nguni_cow.png",
+    "history": [
+      {
+        "id": 201,
+        "date": "2022-11-20",
+        "type": "Financial",
+        "description": "Purchased at the Hillcrest auction.",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 202,
+        "date": "2023-11-04",
+        "type": "Pregnancy",
+        "description": "Gave birth to a healthy heifer calf (DM006).",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 203,
+        "date": "2026-09-10",
+        "type": "Pregnancy",
+        "description": "Confirmed pregnant via palpation.",
+        "performer": "Dr. Naidoo (Vet)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM003",
+    "name": "Bella",
+    "breed": "Brahman",
+    "gender": "Cow",
+    "dob": "2019-02-15",
+    "status": "Active",
+    "pregnant": false,
+    "expectedCalvingDate": null,
+    "inseminationMethod": null,
+    "dam": "",
+    "sire": "",
+    "pasture": "river_field",
+    "purchasePrice": 18000,
+    "purchaseDate": "2021-08-15",
+    "supplier": "Acacia Brahman Breeders",
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/brahman_cow.png",
+    "history": [
+      {
+        "id": 301,
+        "date": "2021-08-15",
+        "type": "Financial",
+        "description": "Purchased from Acacia Brahman Breeders.",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 302,
+        "date": "2025-12-12",
+        "type": "Health",
+        "description": "Deworming and Multimin injection.",
+        "performer": "Sam (Farm Manager)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM004",
+    "name": "Lindiwe",
+    "breed": "Nguni",
+    "gender": "Cow",
+    "dob": "2021-01-20",
+    "status": "Active",
+    "pregnant": true,
+    "expectedCalvingDate": "2027-01-25",
+    "inseminationMethod": "Bull (Duke)",
+    "dam": "",
+    "sire": "",
+    "pasture": "river_field",
+    "purchasePrice": 14500,
+    "purchaseDate": "2023-02-05",
+    "supplier": "Hillcrest Livestock Auctions",
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/nguni_cow.png",
+    "history": [
+      {
+        "id": 401,
+        "date": "2023-02-05",
+        "type": "Financial",
+        "description": "Purchased at the Hillcrest auction.",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 402,
+        "date": "2026-10-05",
+        "type": "Pregnancy",
+        "description": "Confirmed pregnant via palpation.",
+        "performer": "Dr. Naidoo (Vet)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM005",
+    "name": "Rooibos",
+    "breed": "Nguni",
+    "gender": "Steer",
+    "dob": "2025-01-10",
+    "status": "Active",
+    "pregnant": false,
+    "expectedCalvingDate": null,
+    "inseminationMethod": null,
+    "dam": "DM002",
+    "sire": "DM001",
+    "pasture": "slope_paddock",
+    "purchasePrice": 0,
+    "purchaseDate": null,
+    "supplier": null,
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/nguni_cow.png",
+    "history": [
+      {
+        "id": 501,
+        "date": "2025-01-10",
+        "type": "Pregnancy",
+        "description": "Born on the farm, healthy bull calf, later castrated.",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 502,
+        "date": "2026-03-01",
+        "type": "Move",
+        "description": "Moved from House Paddock to Slope Paddock after weaning.",
+        "performer": "Sam (Farm Manager)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM006",
+    "name": "Zola",
+    "breed": "Nguni",
+    "gender": "Heifer",
+    "dob": "2023-11-04",
+    "status": "Active",
+    "pregnant": false,
+    "expectedCalvingDate": null,
+    "inseminationMethod": null,
+    "dam": "DM002",
+    "sire": "DM001",
+    "pasture": "house_paddock",
+    "purchasePrice": 0,
+    "purchaseDate": null,
+    "supplier": null,
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/nguni_cow.png",
+    "history": [
+      {
+        "id": 601,
+        "date": "2023-11-04",
+        "type": "Pregnancy",
+        "description": "Born on the farm, healthy heifer calf.",
+        "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 602,
+        "date": "2026-05-10",
+        "type": "Health",
+        "description": "Brucellosis vaccination completed.",
+        "performer": "Dr. Naidoo (Vet)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM007",
+    "name": "Brandy",
+    "breed": "Brahman",
+    "gender": "Heifer",
+    "dob": "2024-03-18",
+    "status": "Active",
+    "pregnant": false,
+    "expectedCalvingDate": null,
+    "inseminationMethod": null,
+    "dam": "DM003",
+    "sire": "DM001",
+    "pasture": "slope_paddock",
+    "purchasePrice": 0,
+    "purchaseDate": null,
+    "supplier": null,
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/brahman_cow.png",
+    "history": [
+      {
+        "id": 701,
+        "date": "2024-03-18",
+        "type": "Pregnancy",
+        "description": "Born on the farm, heifer calf.",
+        "performer": "Sam (Farm Manager)"
+      }
+    ]
+  },
+  {
+    "tagId": "DM008",
+    "name": "Pippa",
+    "breed": "Bonsmara",
+    "gender": "Heifer",
+    "dob": "2025-02-14",
+    "status": "Active",
+    "pregnant": false,
+    "expectedCalvingDate": null,
+    "inseminationMethod": null,
+    "dam": "",
+    "sire": "DM001",
+    "pasture": "slope_paddock",
+    "purchasePrice": 11000,
+    "purchaseDate": "2025-10-15",
+    "supplier": "Hillcrest Livestock Auctions",
+    "salePrice": null,
+    "saleDate": null,
+    "buyer": null,
+    "image": "assets/images/bonsmara_bull.png",
+    "history": [
+      {
+        "id": 801,
+        "date": "2025-10-15",
+        "type": "Financial",
+        "description": "Purchased as a replacement heifer at the weaner sale.",
+        "performer": "Sam (Farm Manager)"
+      }
+    ]
+  }
+]

@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Cattleitics - Cattle Herd Records, Pedigree and Paddock Map</title>
+    <meta name="description" content="Free cattle herd management for small-scale farmers: herd records, pedigree, paddock map, tasks and vet log, with CSV import and export.">
+    <meta name="theme-color" content="#081c15">
+    <!-- Open the connection the page needs early -->
+    <link rel="preconnect" href="https://pgerylvrwlyhviptwtym.supabase.co" crossorigin>
+    <!-- Third-party libraries are served from /vendor (same pinned versions as before, checked against their published integrity hashes when downloaded) so the app can open with no signal -->
+    <!-- Icons: Font Awesome Free 6.4.0 -->
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <!-- Fonts: Inter and Outfit -->
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+
+    <!-- Supabase client library 2.120.0 -->
+    <script src="vendor/supabase/supabase.js"></script>
+
+    <!-- Leaflet 1.9.4 map library -->
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+    <script src="vendor/leaflet/leaflet.js"></script>
+
+    <!-- Install on a phone -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Cattleitics">
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <noscript>
+        <div class="noscript-note">Cattleitics needs JavaScript to run. Please turn JavaScript on in your browser settings and reload this page.</div>
+    </noscript>
+
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <!-- Shown until the first data has loaded (and while switching farms) -->
+    <div class="app-loading" id="app-loading" role="status" aria-live="polite">
+        <div class="app-loading-box">
+            <span class="spinner" aria-hidden="true"></span>
+            <p id="app-loading-text">Loading your herd...</p>
+        </div>
+    </div>
+
+    <!-- Cloud mode only: shown while the browser has no connection -->
+    <div class="offline-banner" id="offline-banner" role="status" hidden>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <span id="offline-banner-text">You are offline. Changes cannot be saved until the connection is back.</span>
+        <button type="button" class="btn btn-sm offline-retry" id="offline-retry" hidden>Try again</button>
+    </div>
+
+    <!-- ==================== AUTH SCREEN (Cloud Mode Only) ==================== -->
+    <div class="auth-overlay" id="auth-screen" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-logo">
+                <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
+                <h1 style="color: var(--gold); font-size: 1.8rem; margin-top: 0.75rem;">Cattleitics</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Cattle & Herd Management for Southern African Farmers</p>
+            </div>
+
+            <!-- Login Form -->
+            <div class="auth-form-box" id="auth-login-box">
+                <h3>Sign In</h3>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-email">Email Address</label>
+                        <input type="email" class="form-control" id="login-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <div class="password-field">
+                            <input type="password" class="form-control" id="login-password" placeholder="Your password" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div class="auth-error" id="login-error" role="alert" hidden></div>
+                    <button type="submit" class="btn btn-primary" data-busy-label="Signing in..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                    </button>
+                </form>
+                <p class="auth-switch" style="margin-top: 0.75rem;"><a href="#" id="show-forgot-password">Forgot your password?</a></p>
+                <p class="auth-switch">Don't have an account? <a href="#" id="show-signup">Create account</a></p>
+            </div>
+
+            <!-- Forgot Password Form -->
+            <div class="auth-form-box" id="auth-forgot-box" style="display: none;">
+                <h3>Reset Password</h3>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Enter your email and we'll send you a link to reset your password.</p>
+                <form id="forgot-form">
+                    <div class="form-group">
+                        <label for="forgot-email">Email Address</label>
+                        <input type="email" class="form-control" id="forgot-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
+                    </div>
+                    <div class="auth-error" id="forgot-error" role="alert" hidden></div>
+                    <button type="submit" class="btn btn-primary" data-busy-label="Sending..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                        <i class="fa-solid fa-envelope"></i> Send Reset Link
+                    </button>
+                </form>
+                <p class="auth-switch">Remember your password? <a href="#" id="show-login-from-forgot">Sign in</a></p>
+            </div>
+
+            <!-- Signup Form -->
+            <div class="auth-form-box" id="auth-signup-box" style="display: none;">
+                <h3>Create Account</h3>
+                <form id="signup-form">
+                    <div class="form-group">
+                        <label for="signup-name">Your Full Name</label>
+                        <input type="text" class="form-control" id="signup-name" placeholder="e.g. John Mokoena" autocomplete="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-farm">Farm name (optional)</label>
+                        <input type="text" class="form-control" id="signup-farm" placeholder="e.g. Riverside Farm" autocomplete="organization" aria-describedby="signup-farm-hint">
+                        <p id="signup-farm-hint" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Joining someone else's farm? Leave this blank and ask the owner to invite your email.</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-email">Email Address</label>
+                        <input type="email" class="form-control" id="signup-email" placeholder="farmer@example.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password (at least 8 characters)</label>
+                        <div class="password-field">
+                            <input type="password" class="form-control" id="signup-password" minlength="8" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="signup-password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password-confirm">Confirm Password</label>
+                        <div class="password-field">
+                            <input type="password" class="form-control" id="signup-password-confirm" placeholder="Repeat password" minlength="8" autocomplete="new-password" required>
+                            <button type="button" class="password-toggle" data-toggle-password="signup-password-confirm" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div class="auth-error" id="signup-error" role="alert" hidden></div>
+                    <button type="submit" class="btn btn-primary" data-busy-label="Creating account..." style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                        <i class="fa-solid fa-user-plus"></i> Create Account
+                    </button>
+                </form>
+                <p class="auth-switch">Already have an account? <a href="#" id="show-login">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ONBOARDING SCREEN (New Users) ==================== -->
+    <div class="auth-overlay" id="onboarding-screen" style="display: none;">
+        <div class="onboarding-container" style="max-width: 650px;">
+            <div class="auth-logo">
+                <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
+                <h1 style="color: var(--gold); font-size: 1.8rem; margin-top: 0.75rem;">Welcome to Cattleitics</h1>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Let's set up your farm</p>
+            </div>
+
+            <div class="auth-form-box" style="max-width: 600px; margin: 0 auto;">
+
+                <!-- Step 1: Farm Name -->
+                <div class="onboarding-step">
+                    <div class="onboarding-step-number">1</div>
+                    <div class="onboarding-step-content">
+                        <h4><label for="onboarding-farm-name">Name your farm</label></h4>
+                        <p>This appears in the sidebar and on your exports.</p>
+                        <input type="text" class="form-control" id="onboarding-farm-name" placeholder="e.g. Riverside Farm" autocomplete="organization" style="margin-top: 0.5rem;">
+                    </div>
+                </div>
+
+                <!-- Step 2: Map Location -->
+                <div class="onboarding-step">
+                    <div class="onboarding-step-number">2</div>
+                    <div class="onboarding-step-content">
+                        <h4>Set your farm location</h4>
+                        <p>Tap the map to place a pin where your farm is, or use your current location. This centres your paddock map. You can change it later.</p>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-onboarding-locate" style="margin-top: 0.5rem;"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Use my current location</button>
+                        <div id="onboarding-map" style="height: 250px; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 0.5rem;"></div>
+                        <p id="onboarding-coords" role="status" aria-live="polite" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;"></p>
+                    </div>
+                </div>
+
+                <!-- Step 3: Import Herd -->
+                <div class="onboarding-step">
+                    <div class="onboarding-step-number">3</div>
+                    <div class="onboarding-step-content">
+                        <h4>Import your herd (optional)</h4>
+                        <p>Download our CSV template, fill it in with your cattle records in Excel, then upload it here. You can skip this and add cattle manually later.</p>
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-secondary btn-sm" id="btn-download-template">
+                                <i class="fa-solid fa-download"></i> Download Template
+                            </button>
+                        </div>
+                        <button type="button" class="upload-box upload-box-button" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;">
+                            <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+                            <span style="display: block; font-weight: 600; font-size: 0.85rem;">Choose your completed CSV file</span>
+                        </button>
+                        <input type="file" id="onboarding-import-file" style="display: none;" accept=".csv,.json" aria-label="CSV or JSON file with your cattle">
+                        <div id="onboarding-upload-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                    </div>
+                </div>
+
+                <!-- Finish -->
+                <div style="margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-primary" id="btn-onboarding-finish" data-busy-label="Setting up..." style="width: 100%; justify-content: center; padding: 0.8rem;">
+                        <i class="fa-solid fa-check"></i> Start Using Cattleitics
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btn-onboarding-skip" style="width: 100%; justify-content: center; margin-top: 0.5rem;">Skip for now</button>
+                    <p style="text-align: center; margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-muted);">
+                        You can set all of this up later in Data Settings.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo-icon">CT</div>
+                <div class="logo-text">
+                    <p class="logo-name">Cattleitics</p>
+                    <span id="farm-name-label">My Farm</span>
+                </div>
+            </div>
+
+            <!-- Farm Switcher (shown when user belongs to multiple farms) -->
+            <div class="farm-switcher" id="farm-switcher" style="display: none; padding: 0 1rem 0.5rem;">
+                <select class="select-filter" id="farm-switcher-select" style="width: 100%; font-size: 0.8rem;">
+                </select>
+            </div>
+            
+            <nav class="main-nav" aria-label="Main">
+                <ul class="nav-links">
+                    <li class="nav-item active" data-target="dashboard-view">
+                        <button type="button" class="nav-link" aria-current="page"><i class="fa-solid fa-gauge" aria-hidden="true"></i> <span>Dashboard</span></button>
+                    </li>
+                    <li class="nav-item" data-target="cattle-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-cow" aria-hidden="true"></i> <span class="nav-label-long">Cattle Herd</span><span class="nav-label-short">Herd</span></button>
+                    </li>
+                    <li class="nav-item" data-target="pastures-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> <span class="nav-label-long">Paddock Map</span><span class="nav-label-short">Map</span></button>
+                    </li>
+                    <li class="nav-item" data-target="tasks-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span class="nav-label-long">Task Board</span><span class="nav-label-short">Tasks</span></button>
+                    </li>
+                    <!-- Phones only: the "More" button opens the rows marked nav-secondary (no script needed) -->
+                    <li class="nav-more-item">
+                        <input type="checkbox" id="nav-more-toggle" class="nav-more-toggle" aria-label="More: settings, guide and sign out">
+                        <span class="nav-more-label" aria-hidden="true"><i class="fa-solid fa-ellipsis"></i><span>More</span></span>
+                    </li>
+                    <li class="nav-item nav-secondary" data-target="settings-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-gears" aria-hidden="true"></i> <span>Data Settings</span></button>
+                    </li>
+                    <li class="nav-item nav-secondary" data-target="readme-view">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-book-open" aria-hidden="true"></i> <span>App Guide</span></button>
+                    </li>
+                    <li class="nav-item nav-secondary" data-target="admin-view" id="nav-admin-panel" style="display: none;">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Admin Panel</span></button>
+                    </li>
+                    <li class="nav-item nav-secondary shutdown-item" id="btn-shutdown-server" hidden>
+                        <button type="button" class="nav-link"><i class="fa-solid fa-power-off" aria-hidden="true"></i> <span>Shutdown Server</span></button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Cattleitics</p>
+                <p id="storage-status-badge" style="font-size: 0.75rem; margin-top: 0.25rem;">Checking storage...</p>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content" id="main" tabindex="-1">
+            
+            <!-- Global header -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h1 id="view-title">Dashboard Overview</h1>
+                    <p id="view-subtitle">Your herd and tasks at a glance</p>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-gold" id="btn-add-cow-shortcut">
+                        <i class="fa-solid fa-plus"></i> Add Cattle
+                    </button>
+                </div>
+            </header>
+
+            <!-- Global Quick Stats Strip -->
+            <div class="stats-grid">
+                <div class="stat-card" id="card-total-herd" style="cursor: pointer;" role="button" tabindex="0">
+                    <div class="stat-header">
+                        <span>Total Herd</span>
+                        <i class="fa-solid fa-cow"></i>
+                    </div>
+                    <div class="stat-value" id="stat-total-count">0</div>
+                    <div class="stat-subtext" id="stat-active-count">0 active cattle</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <span>Herd value (purchase cost)</span>
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                    <div class="stat-value" id="stat-herd-value">R0</div>
+                    <div class="stat-subtext" style="color: var(--gold)" id="stat-purchase-note">Purchased stock value</div>
+                </div>
+                <div class="stat-card" id="card-pregnancies" style="cursor: pointer;" role="button" tabindex="0">
+                    <div class="stat-header">
+                        <span>Active Pregnancies</span>
+                        <i class="fa-solid fa-baby-carriage"></i>
+                    </div>
+                    <div class="stat-value" id="stat-pregnancy-count">0</div>
+                    <div class="stat-subtext" style="color: var(--warning)" id="stat-pregnancy-details">Marked pregnant</div>
+                </div>
+                <div class="stat-card" id="card-urgent-tasks" style="cursor: pointer;" role="button" tabindex="0">
+                    <div class="stat-header">
+                        <span>Urgent Tasks</span>
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="stat-value" id="stat-tasks-count">0</div>
+                    <div class="stat-subtext" style="color: var(--danger-text)" id="stat-tasks-summary">Action required</div>
+                </div>
+            </div>
+
+            <!-- ==================== VIEW: DASHBOARD ==================== -->
+            <section id="dashboard-view" class="app-view active">
+                <div class="dashboard-panel empty-herd-panel" id="dashboard-empty" hidden></div>
+                <div class="dashboard-grid">
+                    
+                    <!-- Left: Interactive Pasture grid -->
+                    <div class="dashboard-panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-compass"></i> Paddocks and Grazing Load</h3>
+                            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=pastures-view]').click()">Manage Paddocks</button>
+                        </div>
+                        <p class="pasture-desc">Select a paddock below to quickly view which cattle are currently grazing there.</p>
+                        
+                        <div class="pasture-grid" id="dashboard-pasture-grid">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                        
+                        <!-- Mini Paddock quick-cattle drawer -->
+                        <div id="mini-paddock-drawer" hidden style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                            <h4 id="mini-paddock-title" style="color: var(--gold); margin-bottom: 0.5rem;">Cattle in House Paddock:</h4>
+                            <div class="pasture-cows-list" id="mini-paddock-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Quick Taskboard feed -->
+                    <div class="dashboard-panel">
+                        <div class="panel-header">
+                            <h3><i class="fa-solid fa-clock"></i> Upcoming Schedule</h3>
+                            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=tasks-view]').click()">Full Board</button>
+                        </div>
+                        <div class="task-list" id="dashboard-task-list">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ==================== VIEW: CATTLE HERD ==================== -->
+            <section id="cattle-view" class="app-view">
+                <div class="filter-bar">
+                    <div class="search-input-wrapper">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="search" class="search-input" id="search-cattle" placeholder="Search by Tag ID, Name or Breed..." enterkeyhint="search" autocomplete="off" aria-label="Search cattle">
+                        <button type="button" class="search-clear" id="btn-clear-search" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                    
+                    <div class="filter-toggle-wrap">
+                        <input type="checkbox" id="filter-toggle-box" class="filter-toggle-box" aria-label="Show or hide filters">
+                        <span class="btn btn-secondary filter-toggle-label" aria-hidden="true"><i class="fa-solid fa-sliders"></i> Filters</span>
+                    </div>
+                    <div class="filter-selects">
+                    <select class="select-filter" id="filter-breed" aria-label="Breed">
+                        <option value="">All Breeds</option>
+                        <!-- Breeds are added from the list in the script near the end of this file -->
+                    </select>
+
+                    <select class="select-filter" id="filter-gender" aria-label="Gender">
+                        <option value="">All Genders</option>
+                        <option value="Bull">Bulls</option>
+                        <option value="Cow">Cows</option>
+                        <option value="Heifer">Heifers</option>
+                        <option value="Steer">Steers</option>
+                        <option value="Calf">Calves</option>
+                    </select>
+
+                    <select class="select-filter" id="filter-pregnancy" aria-label="Pregnancy">
+                        <option value="">Pregnancy: All</option>
+                        <option value="pregnant">Pregnant Only</option>
+                        <option value="not_pregnant">Not Pregnant</option>
+                    </select>
+
+                    <select class="select-filter" id="filter-status" aria-label="Status">
+                        <option value="Active">Status: Active</option>
+                        <option value="Sold">Status: Sold</option>
+                        <option value="Deceased">Status: Deceased</option>
+                        <option value="">Status: All</option>
+                    </select>
+                    </div>
+                </div>
+
+                <!-- Cattle Grid list -->
+                <div class="cattle-grid" id="cattle-cards-grid">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </section>
+
+            <!-- ==================== VIEW: DETAILED PASTURE MAP ==================== -->
+            <section id="pastures-view" class="app-view">
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-map-location-dot"></i> Farm Paddock Rotations</h3>
+                        <button class="btn btn-primary" id="btn-add-paddock"><i class="fa-solid fa-plus"></i> Add Paddock</button>
+                    </div>
+                    <p class="pasture-desc">Select a paddock on the satellite map or in the list to move animals and see how many are grazing.</p>
+                    
+                    <!-- Side-by-Side Map and List Layout -->
+                    <div class="pastures-layout-split">
+                        <div class="farm-map-wrap" id="farm-map-wrap">
+                            <div id="farm-gis-map" class="farm-map" role="region" aria-label="Satellite map of your paddocks"></div>
+                            <div class="map-toolbar">
+                                <button type="button" class="map-tool-btn" id="btn-map-locate"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> <span>My location</span></button>
+                                <button type="button" class="map-tool-btn" id="btn-map-fullscreen" aria-pressed="false"><i class="fa-solid fa-expand" aria-hidden="true"></i> <span>Full screen</span></button>
+                            </div>
+                            <button type="button" class="map-tap-cover" id="map-tap-cover" hidden><span><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Tap to use the map</span></button>
+                            <div class="map-offline-note" id="map-offline-note" role="status" hidden>Map background needs a connection</div>
+                        </div>
+                        
+                        <div class="pastures-list-column">
+                            <h4 style="color: var(--gold); margin-bottom: 0.5rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-list"></i> Paddock List</h4>
+                            <div class="pasture-grid" id="map-pasture-grid" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <!-- Populated dynamically via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pasture full management detail -->
+                    <div class="pasture-detail-panel" id="pasture-details-panel" hidden>
+                        <div class="pasture-detail-header" style="flex-wrap: wrap; gap: 0.75rem;">
+                            <h3 id="paddock-detail-name">House Paddock</h3>
+                            <span class="meta-badge" id="paddock-detail-meta">5ha | Sweetveld</span>
+                            <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+                                <button class="btn btn-secondary btn-sm" id="btn-edit-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-pen"></i> Edit Paddock</button>
+                                <button class="btn btn-danger btn-danger-outline btn-sm" id="btn-delete-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-trash-can"></i> Delete Paddock</button>
+                            </div>
+                        </div>
+                        <p class="pasture-desc" id="paddock-detail-desc"></p>
+                        
+                        <div style="margin-bottom: 1.5rem;">
+                            <h4 style="color: var(--gold); margin-bottom: 0.75rem;">Animals Currently Grazing Here:</h4>
+                            <div class="pasture-cows-list" id="paddock-cows-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW: TASK BOARD ==================== -->
+            <section id="tasks-view" class="app-view">
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-list-check"></i> Vaccination & Vet Schedule</h3>
+                        <button class="btn btn-primary" id="btn-add-task"><i class="fa-solid fa-plus"></i> Add New Task</button>
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary btn-sm filter-task-btn active" data-filter="All" aria-pressed="true">All Tasks</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Pending" aria-pressed="false">Pending</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Urgent" aria-pressed="false">Urgent</button>
+                        <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Completed" aria-pressed="false">Completed</button>
+                    </div>
+
+                    <div class="task-list" id="full-task-list">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW: DATA SETTINGS ==================== -->
+            <section id="settings-view" class="app-view">
+                <div class="settings-grid">
+                    
+                    <!-- Backups card (first, so a backup is the easiest thing to do) -->
+                    <div class="settings-card">
+                        <h4><i class="fa-solid fa-cloud-arrow-down"></i> Backup & Export Data</h4>
+                        <p>Download a copy of your herd, tasks and paddocks and keep it somewhere safe, so your records are never lost.</p>
+                        <p class="backup-note" id="last-backup-note" role="status">Last backup: never</p>
+                        <div class="settings-actions">
+                            <button class="btn btn-primary" id="btn-export-json"><i class="fa-solid fa-file-code"></i> Full backup (JSON)</button>
+                            <button class="btn btn-secondary" id="btn-export-csv"><i class="fa-solid fa-file-csv"></i> Spreadsheet (CSV)</button>
+                        </div>
+                    </div>
+
+                    <!-- Account Management (Cloud mode only) -->
+                    <!-- Install on a phone (driven by js/pwa.js) -->
+                    <div class="settings-card" id="install-card">
+                        <h4><i class="fa-solid fa-mobile-screen-button"></i> Install on your phone</h4>
+                        <p>Put Cattleitics on your home screen so it opens like an app, even with no signal.</p>
+                        <p class="settings-note" id="install-done" hidden>Cattleitics is installed on this phone.</p>
+                        <button type="button" class="btn btn-primary" id="btn-install-app" hidden><i class="fa-solid fa-download"></i> Install Cattleitics</button>
+                        <div id="install-steps">
+                            <p class="settings-note"><strong>Android (Chrome):</strong> tap the menu (three dots), then Install app or Add to Home screen.</p>
+                            <p class="settings-note"><strong>iPhone (Safari):</strong> tap the Share button, then Add to Home Screen.</p>
+                        </div>
+                    </div>
+
+                    <div class="settings-card" id="account-settings-card" style="display: none;">
+                        <h4><i class="fa-solid fa-user-pen"></i> My Account</h4>
+                        <div class="form-group" style="margin-top: 0.5rem;">
+                            <label for="account-name">Your Name</label>
+                            <input type="text" class="form-control" id="account-name" placeholder="Your full name" autocomplete="name">
+                        </div>
+                        <div class="form-group">
+                            <label for="account-email">Email Address</label>
+                            <input type="email" class="form-control" id="account-email" disabled style="opacity: 0.6;">
+                        </div>
+                        <button class="btn btn-primary" id="btn-save-account" style="margin-top: 0.75rem;" disabled>
+                            <i class="fa-solid fa-floppy-disk"></i> Save Account
+                        </button>
+                        <div id="account-status" role="status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <p class="settings-note" id="account-signed-in" style="margin-top: 1rem;"></p>
+                        <button type="button" class="btn btn-secondary" id="btn-settings-signout"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out</button>
+
+                        <form id="change-password-form" style="margin-top: 1.25rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;">
+                            <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;"><i class="fa-solid fa-key"></i> Change password</h4>
+                            <div class="form-group">
+                                <label for="account-new-password">New password (at least 8 characters)</label>
+                                <input type="password" class="form-control" id="account-new-password" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="account-confirm-password">Type the new password again</label>
+                                <input type="password" class="form-control" id="account-confirm-password" autocomplete="new-password" minlength="8" required>
+                            </div>
+                            <button type="submit" class="btn btn-secondary" id="btn-change-password" style="margin-top: 0.5rem;">
+                                <i class="fa-solid fa-key"></i> Change Password
+                            </button>
+                            <div id="password-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        </form>
+                    </div>
+
+                    <!-- Imports card -->
+                    <div class="settings-card">
+                        <h4><i class="fa-solid fa-cloud-arrow-up"></i> Import Spreadsheet Data</h4>
+                        <p>Upload a previously exported JSON backup or a CSV list to quickly populate your cattle database.</p>
+                        
+                        <div class="upload-box" id="csv-import-box" role="button" tabindex="0" aria-label="Import a CSV or JSON file">
+                            <i class="fa-solid fa-file-import"></i>
+                            <p style="font-weight: 600;">Click to Import CSV or JSON</p>
+                            <p style="font-size: 0.75rem;">Supports standard Cattleitics layouts</p>
+                            <input type="file" id="settings-import-file" style="display: none;" accept=".csv,.json">
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-download-template" style="margin-top: 0.75rem;">
+                            <i class="fa-solid fa-download"></i> Download CSV template
+                        </button>
+                        <p class="settings-note">Animals with a tag that is already in your herd are updated. Animals that are not in the file are left alone. Nothing is deleted.</p>
+                    </div>
+
+                    <!-- Custom Paddocks Configuration -->
+                    <div class="settings-card">
+                        <h4><i class="fa-solid fa-house-chimney-crack"></i> Farm Setup</h4>
+                        <div class="form-group" style="margin-top: 0.5rem;">
+                            <label for="settings-farm-name">Farm Name</label>
+                            <input type="text" class="form-control" id="settings-farm-name" value="My Farm">
+                        </div>
+                        <div class="form-group">
+                            <span class="field-label" id="settings-farm-location-label">Farm location</span>
+                            <p class="settings-note" id="settings-farm-location-text" aria-labelledby="settings-farm-location-label">Not set yet</p>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-change-farm-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Change farm location</button>
+                        </div>
+                        <button class="btn btn-primary" id="btn-save-farm-settings" style="margin-top: 1rem; width: 100%; justify-content: center;" disabled>
+                            <i class="fa-solid fa-floppy-disk"></i> Save Setup
+                        </button>
+                    </div>
+
+                    <!-- Team Members (Cloud mode only) -->
+                    <div class="settings-card" id="team-members-card" style="display: none;">
+                        <h4><i class="fa-solid fa-user-group"></i> Farm Team Members</h4>
+                        <p>Invite other users to access this farm's data. They'll need a Cattleitics account.</p>
+                        <div id="team-members-list" style="margin-top: 1rem;">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <div id="team-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <div style="margin-top: 1rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;" id="invite-member-section">
+                            <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;">Invite a Member</h4>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <input type="email" class="form-control" id="invite-email" placeholder="farmer@example.com" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" style="flex: 1; min-width: 200px;">
+                                <select class="select-filter" id="invite-role" style="width: auto;">
+                                    <option value="member">Member</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                                <button class="btn btn-primary btn-sm" id="btn-invite-member">
+                                    <i class="fa-solid fa-paper-plane"></i> Invite
+                                </button>
+                            </div>
+                            <div id="invite-status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Danger zone (closed until opened) -->
+                    <details class="settings-card danger-card" id="danger-zone">
+                        <summary class="danger-summary"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Danger zone</summary>
+                        <p>Delete every animal and its history saved here. This cannot be undone. Download a backup first.</p>
+                        <div class="settings-actions">
+                            <button class="btn btn-danger" id="btn-clear-db"><i class="fa-solid fa-trash-can"></i> Delete all herd data</button>
+                            <button class="btn btn-secondary" id="btn-reload-mocks"><i class="fa-solid fa-rotate"></i> Load demo data</button>
+                        </div>
+                    </details>
+
+                </div>
+            </section>
+
+            <!-- ==================== VIEW: APP GUIDE (static text, works with no network) ==================== -->
+            <section id="readme-view" class="app-view">
+                <div class="dashboard-panel" style="max-width: 850px; margin: 0 auto; line-height: 1.6;">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-book-open" aria-hidden="true"></i> Quick guide</h2>
+                    </div>
+                    <div id="readme-content-area" class="readme-rendered-markdown" style="font-size: 0.95rem; color: var(--text-main); display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem;">
+                        <p>The short version of how to use Cattleitics. For pictures and more detail, read the <a href="/help/" target="_blank" rel="noopener">full help</a>.</p>
+
+                        <nav aria-label="Guide contents">
+                            <h2>In this guide</h2>
+                            <ul>
+                                <li><a href="#guide-add">Add your animals</a></li>
+                                <li><a href="#guide-import">Import a CSV</a></li>
+                                <li><a href="#guide-move">Move animals to another paddock</a></li>
+                                <li><a href="#guide-tasks">Tasks and the vet log</a></li>
+                                <li><a href="#guide-paddock">Draw a paddock on the map</a></li>
+                                <li><a href="#guide-team">Invite team members</a></li>
+                                <li><a href="#guide-backup">Back up your data</a></li>
+                                <li><a href="#guide-signout">Sign out</a></li>
+                            </ul>
+                        </nav>
+
+                        <section aria-labelledby="guide-add">
+                            <h2 id="guide-add">Add your animals</h2>
+                            <p>Tap <strong>Add Cattle</strong> at the top of the screen. An ear tag, breed, gender, paddock and status are needed. Everything else is optional, and you can leave the date of birth empty if you do not know it. Tap an animal in the <strong>Cattle Herd</strong> list to see its profile, edit it or delete it.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-import">
+                            <h2 id="guide-import">Import a CSV</h2>
+                            <p>Got your herd in Excel? Go to <strong>Data Settings</strong>, tap the import box and choose your file (.csv or a JSON backup). The first row must name the columns. Their order does not matter, and commas or semicolons both work.</p>
+                            <p>The columns are: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR) and Buyer. Only Tag ID is required. The easiest way to get the right layout is to export a CSV first and fill that in.</p>
+                            <p>Animals with a tag that is already in your herd are updated. Animals that are not in the file are left alone. Nothing is deleted.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-move">
+                            <h2 id="guide-move">Move animals to another paddock</h2>
+                            <p>Open the animal (from <strong>Cattle Herd</strong>, or by tapping a paddock on the <strong>Paddock Map</strong> and then the animal), tap <strong>Move to Paddock</strong>, choose where it is going and tap <strong>Confirm Move</strong>. The move is written into the animal's history.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-tasks">
+                            <h2 id="guide-tasks">Tasks and the vet log</h2>
+                            <p>On the <strong>Task Board</strong>, tap <strong>Add New Task</strong> for jobs like vaccinations or dipping. Tap the circle next to a task to mark it done. You have a few seconds to tap <strong>Undo</strong>. If the task is for one animal, a note is added to that animal's history when it is saved.</p>
+                            <p>To record a treatment or other event, open the animal and tap <strong>Log Vet/Event</strong>. Everything you log builds up its history.</p>
+                            <p>Deleting an animal, a task or a paddock also gives you a few seconds to tap <strong>Undo</strong>.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-paddock">
+                            <h2 id="guide-paddock">Draw a paddock on the map</h2>
+                            <p>On the <strong>Paddock Map</strong>, tap <strong>Add Paddock</strong>, give it a name, then tap <strong>Draw Boundaries</strong>. On a phone the map opens full screen. Tap each corner of the paddock. Use <strong>Undo point</strong> if you slip, drag a corner to move it, and tap <strong>Finish</strong>. The size is worked out for you. <strong>My location</strong> centres the map on where you are.</p>
+                            <p>On a phone the map scrolls with the page until you tap <strong>Tap to use the map</strong>. A paddock cannot be deleted while any animal, even a sold one, still has it on record. Move them first.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-team">
+                            <h2 id="guide-team">Invite team members</h2>
+                            <p>For online farms, owners and admins can share the farm. The other person must first create their own account. Then go to <strong>Data Settings</strong>, find <strong>Farm Team Members</strong>, type their email, choose their role and tap <strong>Invite</strong>. Admins can add members. Only owners can add other admins or owners. Only owners and admins can delete animals and paddocks.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-backup">
+                            <h2 id="guide-backup">Back up your data</h2>
+                            <p>In <strong>Data Settings</strong>, tap <strong>Full backup (JSON)</strong> to save everything, including photos and history. <strong>Spreadsheet (CSV)</strong> gives you a file for Excel without photos. Data Settings shows the date of your last full backup. To put a backup back, import the JSON file. Nothing is deleted when you do.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-signout">
+                            <h2 id="guide-signout">Sign out</h2>
+                            <p>On an online farm, open <strong>Data Settings</strong> and tap <strong>Sign out</strong> under My Account. You will also find <strong>Sign Out</strong> in the menu (under <strong>More</strong> on a phone).</p>
+                        </section>
+
+                        <p>Need more? Read the <a href="/help/" target="_blank" rel="noopener">full help</a>.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== VIEW: ADMIN PANEL (Superadmin Only) ==================== -->
+            <section id="admin-view" class="app-view">
+                <div class="dashboard-panel">
+                    <div class="panel-header">
+                        <h3><i class="fa-solid fa-shield-halved"></i> Admin Panel</h3>
+                    </div>
+
+                    <!-- Usage -->
+                    <div class="settings-card" style="margin-top: 1rem;">
+                        <h4><i class="fa-solid fa-chart-simple"></i> Usage</h4>
+                        <p class="admin-note">Who has signed up and what they have recorded. Only super admins can see this.</p>
+                        <div id="admin-stats-totals" class="admin-stats-grid"><p class="admin-note">Loading figures...</p></div>
+                        <h5 class="admin-subhead">Farms</h5>
+                        <div id="admin-stats-farms" class="admin-table-wrap"></div>
+                        <h5 class="admin-subhead">Accounts</h5>
+                        <div id="admin-stats-accounts" class="admin-table-wrap"></div>
+                        <div class="admin-stats-actions">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-stats-refresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-stats-csv"><i class="fa-solid fa-file-csv"></i> Download as CSV</button>
+                            <span id="admin-stats-time" class="admin-note"></span>
+                        </div>
+                    </div>
+
+                    <!-- All Farms -->
+                    <div class="settings-card" style="margin-top: 1rem;">
+                        <h4><i class="fa-solid fa-warehouse"></i> All Farms</h4>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">View and access any farm's data for support purposes.</p>
+                        <div id="admin-farms-list" class="admin-list">
+                            <p style="color: var(--text-muted);">Loading farms...</p>
+                        </div>
+                    </div>
+
+                    <!-- All Users -->
+                    <div class="settings-card" style="margin-top: 1rem;">
+                        <h4><i class="fa-solid fa-users"></i> All Users</h4>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">View registered user accounts.</p>
+                        <div id="admin-users-list" class="admin-list">
+                            <p style="color: var(--text-muted);">Loading users...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODAL: CATTLE DETAILS PROFILER ==================== -->
+    <div class="modal-overlay" id="cow-details-modal">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-tag-id profile-cow-name" tabindex="-1">
+            <button type="button" class="modal-close-btn" id="btn-close-details" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <div class="modal-body">
+                
+                <div class="profile-grid">
+                    
+                    <!-- Left profile sidebar -->
+                    <div class="profile-sidebar">
+                        <img src="assets/images/nguni_cow.png" class="profile-large-image" id="profile-image" alt="Cattle Photo">
+                        
+                        <div class="profile-header-info">
+                            <span class="profile-tag" id="profile-tag-id">A001</span>
+                            <h3 class="profile-name" id="profile-cow-name">Nandi</h3>
+                            <span class="cow-breed" id="profile-cow-breed">Nguni</span>
+                        </div>
+
+                        <div class="profile-quick-stats">
+                            <div class="profile-stat-box">
+                                <span class="profile-stat-label">Gender</span>
+                                <span class="profile-stat-val" id="profile-stat-gender">Cow</span>
+                            </div>
+                            <div class="profile-stat-box">
+                                <span class="profile-stat-label">Status</span>
+                                <span class="profile-stat-val" id="profile-stat-status" style="color: var(--success)">Active</span>
+                            </div>
+                            <div class="profile-stat-box">
+                                <span class="profile-stat-label">Location</span>
+                                <span class="profile-stat-val" id="profile-stat-location">River Field</span>
+                            </div>
+                            <div class="profile-stat-box">
+                                <span class="profile-stat-label">Age</span>
+                                <span class="profile-stat-val" id="profile-stat-age">5 years</span>
+                            </div>
+                        </div>
+
+                        <!-- Core actions on profile -->
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
+                            <button class="btn btn-primary" id="btn-profile-edit" style="justify-content: center;">
+                                <i class="fa-solid fa-pen-to-square"></i> Edit Profile
+                            </button>
+                            <button class="btn btn-secondary" id="btn-profile-move" style="justify-content: center;">
+                                <i class="fa-solid fa-person-walking-arrow-right"></i> Move to Paddock
+                            </button>
+                            <button class="btn btn-secondary" id="btn-profile-log-event" style="justify-content: center;">
+                                <i class="fa-solid fa-notes-medical"></i> Log Vet/Event
+                            </button>
+                            <button class="btn btn-danger btn-danger-outline" id="btn-profile-delete" style="justify-content: center;">
+                                <i class="fa-solid fa-trash-can"></i> Delete Cattle
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right detailed content tabs -->
+                    <div class="profile-main-content">
+                        
+                        <div class="profile-tabs" role="tablist" aria-label="Animal details sections">
+                            <button type="button" class="tab-btn active" id="tabbtn-info" role="tab" aria-selected="true" aria-controls="tab-info" data-tab="tab-info">Cattle Bio & History</button>
+                            <button type="button" class="tab-btn" id="tabbtn-pedigree" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-pedigree" data-tab="tab-pedigree">Pedigree Links</button>
+                            <button type="button" class="tab-btn" id="tabbtn-timeline" role="tab" aria-selected="false" tabindex="-1" aria-controls="tab-timeline" data-tab="tab-timeline">Veterinary & Event Log</button>
+                        </div>
+
+                        <!-- TAB: Biological Info and Financials -->
+                        <div class="tab-panel active" id="tab-info" role="tabpanel" aria-labelledby="tabbtn-info">
+                            
+                            <div class="profile-two-col">
+                                <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
+                                    <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Cattle Biography</h4>
+                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Tag Number:</strong> <span id="bio-tag">A001</span></p>
+                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Name:</strong> <span id="bio-name">Nandi</span></p>
+                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Breed Class:</strong> <span id="bio-breed">Nguni</span></p>
+                                    <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Date of Birth:</strong> <span id="bio-dob">2020-09-08</span></p>
+                                </div>
+
+                                <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
+                                    <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Reproductive Log</h4>
+                                    <div id="pregnancy-details-box">
+                                        <!-- Computed reproductive info -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15); margin-top: 1rem;">
+                                <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Financial Breakdown</h4>
+                                <div class="profile-two-col profile-finance-grid">
+                                    <div>
+                                        <p><strong class="text-muted">Purchase Date:</strong> <span id="fin-purchase-date">-</span></p>
+                                        <p><strong class="text-muted">Purchase Price:</strong> <span id="fin-purchase-price">R0</span></p>
+                                        <p><strong class="text-muted">Bought from:</strong> <span id="fin-supplier">-</span></p>
+                                    </div>
+                                    <div class="profile-finance-sale">
+                                        <p><strong class="text-muted">Sale Date:</strong> <span id="fin-sale-date">-</span></p>
+                                        <p><strong class="text-muted">Sale Price:</strong> <span id="fin-sale-price">R0</span></p>
+                                        <p><strong class="text-muted">Sold to:</strong> <span id="fin-buyer">-</span></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- TAB: Family Pedigree chart -->
+                        <div class="tab-panel" id="tab-pedigree" role="tabpanel" aria-labelledby="tabbtn-pedigree">
+                            <h4 style="color: var(--gold); font-size: 1rem; margin-bottom: 0.5rem;">Pedigree Links</h4>
+                            <p class="pasture-desc" style="margin-bottom: 1rem;">View immediate relatives. Click on parent/offspring node to view their profile immediately.</p>
+                            
+                            <div class="pedigree-visualizer" id="pedigree-content">
+                                <!-- Pedigree structure built dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- TAB: Event / Health log -->
+                        <div class="tab-panel" id="tab-timeline" role="tabpanel" aria-labelledby="tabbtn-timeline">
+                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem;">
+                                <h4 style="color: var(--gold); font-size: 1rem;">Complete Veterinary & Activity Feed</h4>
+                                <button class="btn btn-secondary btn-sm" id="btn-add-timeline-event-shortcut">
+                                    <i class="fa-solid fa-plus"></i> Add Event
+                                </button>
+                            </div>
+                            
+                            <div class="timeline" id="profile-timeline">
+                                <!-- Dynamic timeline nodes -->
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD / EDIT CATTLE FORM ==================== -->
+    <div class="modal-overlay" id="cow-form-modal">
+        <div class="modal-card" style="max-width: 700px;" role="dialog" aria-modal="true" aria-labelledby="form-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.5rem; background-color: var(--bg-sidebar);">
+                <h3 id="form-modal-title"><i class="fa-solid fa-cow"></i> Add Cattle Record</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-form" style="top: 1.25rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            
+            <form id="cattle-add-edit-form" class="modal-body" style="background-color: var(--bg-main);">
+                <div class="form-grid">
+                    
+                    <!-- Photo Picker Row -->
+                    <div class="form-group span-2">
+                        <span class="field-label" id="form-photo-label">Cattle Portrait</span>
+                        <div class="photo-picker-wrapper" role="group" aria-labelledby="form-photo-label">
+                            <div class="photo-preview-box" id="form-photo-preview">
+                                <i class="fa-solid fa-image"></i>
+                            </div>
+                            <div class="photo-picker-controls">
+                                <div class="photo-picker-buttons">
+                                    <label for="form-file-photo-camera" class="photo-picker-btn"><i class="fa-solid fa-camera" aria-hidden="true"></i> Take photo</label>
+                                    <label for="form-file-photo" class="photo-picker-btn"><i class="fa-solid fa-images" aria-hidden="true"></i> Choose from gallery</label>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btn-remove-photo" style="min-height: 44px;" hidden><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Remove photo</button>
+                                </div>
+                                <span>Photos are made smaller automatically before saving.</span>
+                                <input type="file" id="form-file-photo" style="display: none;" accept="image/*">
+                                <input type="file" id="form-file-photo-camera" style="display: none;" accept="image/*" capture="environment">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Biological Info -->
+                    <div class="form-group">
+                        <label for="form-tag-id">Tag ID *</label>
+                        <input type="text" class="form-control" id="form-tag-id" placeholder="e.g. A001" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-name">Name</label>
+                        <input type="text" class="form-control" id="form-name" placeholder="e.g. Bessie" autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-breed">Breed *</label>
+                        <select class="form-control" id="form-breed" required>
+                            <!-- Breeds are added from the list in the script near the end of this file -->
+                        </select>
+                        <input type="text" class="form-control" id="form-breed-other" placeholder="Type the breed" autocomplete="off" aria-label="Other breed name" hidden>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-gender">Gender *</label>
+                        <select class="form-control" id="form-gender" aria-describedby="form-gender-help" required>
+                            <option value="Cow">Cow</option>
+                            <option value="Bull">Bull</option>
+                            <option value="Heifer">Heifer</option>
+                            <option value="Steer">Steer</option>
+                            <option value="Calf">Calf</option>
+                        </select>
+                        <p class="field-help" id="form-gender-help">Heifer: a young female that has not calved yet. Steer: a castrated male.</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-dob">Date of Birth (if known)</label>
+                        <input type="date" class="form-control" id="form-dob" data-max-today>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-pasture">Current Paddock (optional)</label>
+                        <select class="form-control" id="form-pasture">
+                            <!-- Paddocks loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-status">Status *</label>
+                        <select class="form-control" id="form-status" required>
+                            <option value="Active">Active</option>
+                            <option value="Sold">Sold</option>
+                            <option value="Deceased">Deceased</option>
+                        </select>
+                    </div>
+
+                    <!-- Reproductive Parameters (Visible for Cow/Heifer) -->
+                    <div class="form-group reproduction-field">
+                        <label style="display: flex; align-items: center; gap: 0.5rem;">
+                            <input type="checkbox" id="form-pregnant"> Pregnant?
+                        </label>
+                    </div>
+
+                    <div class="form-group reproduction-field pregnancy-details-group" style="display: none;">
+                        <label for="form-insemination">Insemination Method</label>
+                        <input type="text" class="form-control" id="form-insemination" placeholder="e.g. AI, or the bull's tag">
+                    </div>
+
+                    <div class="form-group reproduction-field pregnancy-details-group" style="display: none;">
+                        <label for="form-calving-date">Expected Calving Date</label>
+                        <input type="date" class="form-control" id="form-calving-date">
+                    </div>
+
+                    <!-- Financial Inputs -->
+                    <div class="form-group span-2" style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 0.5rem;">
+                        <h4 style="color: var(--gold); font-size: 0.9rem;">Financial Records</h4>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-purchase-date">Purchase Date</label>
+                        <input type="date" class="form-control" id="form-purchase-date" data-max-today>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-purchase-price">Purchase Price (R)</label>
+                        <input type="number" class="form-control" id="form-purchase-price" placeholder="Rands" inputmode="decimal" min="0" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-supplier">Bought from</label>
+                        <input type="text" class="form-control" id="form-supplier" placeholder="Auction or Breeder" autocomplete="off">
+                    </div>
+
+                    <!-- Sales (Optional) -->
+                    <div class="form-group form-sale-group" style="display: none;">
+                        <label for="form-sale-date">Sale Date</label>
+                        <input type="date" class="form-control" id="form-sale-date" data-max-today>
+                    </div>
+
+                    <div class="form-group form-sale-group" style="display: none;">
+                        <label for="form-sale-price">Sale Price (R)</label>
+                        <input type="number" class="form-control" id="form-sale-price" placeholder="Rands" inputmode="decimal" min="0" step="0.01">
+                    </div>
+
+                    <div class="form-group form-sale-group" style="display: none;">
+                        <label for="form-buyer">Sold to</label>
+                        <input type="text" class="form-control" id="form-buyer" placeholder="Buyer name" autocomplete="off">
+                    </div>
+
+                    <!-- Pedigree Dropdowns -->
+                    <div class="form-group span-2" style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 0.5rem;">
+                        <h4 style="color: var(--gold); font-size: 0.9rem;">Immediate Pedigree Parent Links</h4>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-dam">Dam (Mother)</label>
+                        <select class="form-control" id="form-dam">
+                            <option value="">Unknown / None</option>
+                            <!-- Cows loaded dynamically -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-sire">Sire (Father)</label>
+                        <select class="form-control" id="form-sire">
+                            <option value="">Unknown / None</option>
+                            <!-- Bulls loaded dynamically -->
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-form">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Save Cattle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD TIMELINE / EVENT RECORD ==================== -->
+    <div class="modal-overlay" id="event-form-modal">
+        <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="event-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="event-modal-title"><i class="fa-solid fa-notes-medical"></i> Log Veterinary or Farm Event</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-event-form" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            
+            <form id="timeline-event-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <input type="hidden" id="event-cow-tag">
+                
+                <div class="form-group">
+                    <label for="event-date">Event Date *</label>
+                    <input type="date" class="form-control" id="event-date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-type">Event Category *</label>
+                    <select class="form-control" id="event-type" required>
+                        <option value="Health">Health (Vaccination, Treatment, Deworming)</option>
+                        <option value="Pregnancy">Pregnancy (Diagnostic, Calving)</option>
+                        <option value="Move">Movement (changing paddock)</option>
+                        <option value="Financial">Financial (Purchase, Sale, Valuation)</option>
+                        <option value="General">General / Notes</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="event-preg-outcome-group" hidden>
+                    <label for="event-preg-outcome">Pregnancy result</label>
+                    <select class="form-control" id="event-preg-outcome">
+                        <option value="">Not recorded (no change)</option>
+                        <option value="confirmed">Confirmed pregnant</option>
+                        <option value="open">Open (not pregnant)</option>
+                        <option value="calved">Calved</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-desc">Detailed Description *</label>
+                    <textarea class="form-control" id="event-desc" rows="3" placeholder="e.g. Anthrax vaccination administered. No adverse reactions." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-performer">Performer / Operator</label>
+                    <input type="text" class="form-control" id="event-performer" placeholder="e.g. Vet name or farm worker">
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-event-form">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Log Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD / EDIT TASK ==================== -->
+    <div class="modal-overlay" id="task-form-modal">
+        <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="task-modal-title"><i class="fa-solid fa-list-check"></i> Add Schedule Task</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-task-modal" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            
+            <form id="task-add-edit-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <input type="hidden" id="task-id-field">
+                
+                <div class="form-group">
+                    <label for="task-title-field">Task Title *</label>
+                    <input type="text" class="form-control" id="task-title-field" placeholder="e.g. Tick dipping" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-desc-field">Task Description</label>
+                    <textarea class="form-control" id="task-desc-field" rows="2" placeholder="Describe the task parameters..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-date-field">Due Date *</label>
+                    <input type="date" class="form-control" id="task-date-field" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-category-field">Category *</label>
+                    <select class="form-control" id="task-category-field" required>
+                        <option value="Vaccination">Vaccination</option>
+                        <option value="Treatment">Treatment / Dip</option>
+                        <option value="Pregnancy">Pregnancy Monitoring</option>
+                        <option value="Nutrition">Nutrition / Winter Feed</option>
+                        <option value="General">General Chore</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-cattle-field">Target Animals</label>
+                    <select class="form-control" id="task-cattle-field">
+                        <option value="All Active">All Active</option>
+                        <!-- The herd's ear tags are added by the app -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-status-field">Priority or status *</label>
+                    <select class="form-control" id="task-status-field" required>
+                        <option value="Pending">Normal Priority (Pending)</option>
+                        <option value="Urgent">High Priority (Urgent)</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-task-form">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MOVE TO ANOTHER PADDOCK ==================== -->
+    <div class="modal-overlay" id="movement-form-modal">
+        <div class="modal-card" style="max-width: 400px;" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="movement-modal-title"><i class="fa-solid fa-person-walking-arrow-right"></i> Move to another paddock</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-movement-form" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            
+            <form id="pasture-movement-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <input type="hidden" id="move-cow-tag">
+                
+                <div>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">Moving: <strong id="move-cow-info-text" style="color: var(--gold);">A001 - Nandi</strong></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="move-target-pasture">Move to *</label>
+                    <select class="form-control" id="move-target-pasture" required>
+                        <!-- Loaded dynamically -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="move-reason">Reason for move</label>
+                    <input type="text" class="form-control" id="move-reason" placeholder="e.g. Seasonal paddock rotation">
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-movement-form">Cancel</button>
+                    <button type="submit" class="btn btn-gold" data-busy-label="Moving...">Confirm Move</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD / EDIT PADDOCK FORM ==================== -->
+    <div class="modal-overlay" id="paddock-form-modal">
+        <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="paddock-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="paddock-modal-title"><i class="fa-solid fa-map-location-dot"></i> Add Paddock</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-paddock-modal" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            
+            <form id="paddock-add-edit-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <input type="hidden" id="paddock-id-field">
+                
+                <div class="form-group">
+                    <label for="paddock-name-field">Paddock Name *</label>
+                    <input type="text" class="form-control" id="paddock-name-field" placeholder="e.g. Ridge Paddock" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="paddock-size-field">Paddock Size (Hectares) *</label>
+                    <input type="text" class="form-control" id="paddock-size-field" placeholder="e.g. 10ha" autocomplete="off" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="paddock-type-field">Veld type *</label>
+                    <select class="form-control" id="paddock-type-field" required>
+                        <option value="Sweetveld">Sweetveld</option>
+                        <option value="Sourveld">Sourveld</option>
+                        <option value="Mixed Veld">Mixed Sweet/Sour Veld</option>
+                        <option value="Bushveld">Bushveld</option>
+                        <option value="Thornveld">Thornveld</option>
+                        <option value="Grassveld">Grassveld</option>
+                        <option value="Karoo">Karoo veld</option>
+                        <option value="Clover Pasture">Clover Pasture</option>
+                        <option value="Lucerne Field">Lucerne Field</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="paddock-category-field">Paddock type (changes the icon) *</label>
+                    <select class="form-control" id="paddock-category-field" required>
+                        <option value="Homestead">Homestead Field (House Icon)</option>
+                        <option value="Riverine">Riverine Field (Water Stream Icon)</option>
+                        <option value="Ridge">Highland Ridge (Mountain Contour Icon)</option>
+                        <option value="Wooded">Wooded Slope (Tree Clusters Icon)</option>
+                        <option value="Grassland">Open Grassland (Wheat Accent Icon)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <span class="field-label" id="paddock-boundary-label">Paddock Boundaries (GPS Coordinates)</span>
+                    <div role="group" aria-labelledby="paddock-boundary-label" style="display: flex; gap: 0.5rem; align-items: center; background-color: var(--input-bg); padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-draw-paddock-boundaries" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-draw-polygon"></i> Draw Boundaries</button>
+                        <span id="paddock-boundary-status" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;">No boundary drawn (0 points)</span>
+                    </div>
+                    <input type="hidden" id="paddock-coordinates-field">
+                </div>
+
+                <div class="form-group">
+                    <label for="paddock-desc-field">Paddock Notes</label>
+                    <textarea class="form-control" id="paddock-desc-field" rows="3" placeholder="Water source, fencing, grazing notes..."></textarea>
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-paddock-form">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Save Paddock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOASTS (messages that do not need a click) ==================== -->
+    <div class="toast-container" id="toast-container">
+        <div id="toast-status" class="toast-region" role="status" aria-live="polite"></div>
+        <div id="toast-alert" class="toast-region" role="alert"></div>
+    </div>
+
+    <!-- ==================== MODAL: FARM LOCATION ==================== -->
+    <div class="modal-overlay" id="farm-location-modal">
+        <div class="modal-card" style="max-width: 520px;" role="dialog" aria-modal="true" aria-labelledby="farm-location-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="farm-location-title"><i class="fa-solid fa-location-dot"></i> Farm location</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-farm-location" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="farm-location-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Tap the map to place a pin where your farm is, or use your current location. This centres your paddock map.</p>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-farm-location-locate"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Use my current location</button>
+                <div id="farm-location-map" style="height: 260px; border-radius: 8px; border: 1px solid var(--border-color);"></div>
+                <p id="farm-location-coords" role="status" aria-live="polite" style="font-size: 0.75rem; color: var(--text-muted);"></p>
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-farm-location">Cancel</button>
+                    <button type="submit" class="btn btn-gold" data-busy-label="Saving...">Save location</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CONFIRM DIALOG (one dialog for every "are you sure?") ==================== -->
+    <div class="modal-overlay modal-confirm" id="confirm-dialog">
+        <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="confirm-title">Are you sure?</h3>
+            </div>
+            <div class="modal-body confirm-body">
+                <p id="confirm-message" class="confirm-message"></p>
+                <div class="form-group" id="confirm-require-group" hidden>
+                    <label for="confirm-require-input" id="confirm-require-label">Type to confirm</label>
+                    <input type="text" class="form-control" id="confirm-require-input" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="form-footer confirm-footer">
+                    <button type="button" class="btn btn-secondary" id="confirm-extra" hidden></button>
+                    <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+                    <button type="button" class="btn btn-gold" id="confirm-ok">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Small form helpers (no data logic): show/hide password, camera button, "not in the future" dates -->
+    <script>
+    (function () {
+        // Show / hide password buttons
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('[data-toggle-password]') : null;
+            if (!btn) return;
+            var input = document.getElementById(btn.getAttribute('data-toggle-password'));
+            if (!input) return;
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            var icon = btn.querySelector('i');
+            if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        });
+
+        // "Take photo": hand the picture to the normal gallery input so the existing photo code runs
+        var cam = document.getElementById('form-file-photo-camera');
+        var gallery = document.getElementById('form-file-photo');
+        if (cam && gallery) {
+            cam.addEventListener('change', function () {
+                if (!cam.files || !cam.files.length || typeof DataTransfer === 'undefined') return;
+                var dt = new DataTransfer();
+                dt.items.add(cam.files[0]);
+                gallery.files = dt.files;
+                cam.value = '';
+                gallery.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        // Birth, purchase and sale dates cannot be in the future
+        function todayLocal() {
+            var d = new Date();
+            var m = String(d.getMonth() + 1).padStart(2, '0');
+            var day = String(d.getDate()).padStart(2, '0');
+            return d.getFullYear() + '-' + m + '-' + day;
+        }
+        function applyMaxToday() {
+            var t = todayLocal();
+            document.querySelectorAll('input[data-max-today]').forEach(function (el) { el.max = t; });
+        }
+        applyMaxToday();
+        document.addEventListener('focusin', function (e) {
+            if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-max-today')) applyMaxToday();
+        });
+    })();
+    </script>
+
+    <!-- Breed list: one array feeds the Herd filter and the Add Cattle form.
+         app.js can add breeds already used on the farm with window.setBreedOptions(extraBreedsArray). -->
+    <script>
+    (function () {
+        var BREEDS = ['Afrikaner', 'Angus', 'Beefmaster', 'Bonsmara', 'Boran', 'Brahman', 'Brangus',
+                      'Crossbreed', 'Drakensberger', 'Hereford', 'Nguni', 'Santa Gertrudis', 'Simmentaler'];
+
+        function uniqueSorted(list) {
+            var seen = {};
+            return list.filter(function (b) {
+                var k = String(b || '').trim().toLowerCase();
+                if (!k || k === 'other' || seen[k]) return false;
+                seen[k] = true;
+                return true;
+            }).sort(function (a, b) { return a.localeCompare(b); });
+        }
+
+        function fill(select, breeds, withOther) {
+            if (!select) return;
+            var keep = select.value;
+            // keep the first option of the filter ("All Breeds"), clear the rest
+            var first = select.id === 'filter-breed' ? select.options[0] : null;
+            select.innerHTML = '';
+            if (first) select.appendChild(first);
+            breeds.forEach(function (b) {
+                var o = document.createElement('option');
+                o.value = b;
+                o.textContent = b;
+                select.appendChild(o);
+            });
+            if (withOther) {
+                var other = document.createElement('option');
+                other.value = 'Other';
+                other.textContent = 'Other (type it in)';
+                select.appendChild(other);
+            }
+            if (keep) select.value = keep;
+        }
+
+        window.setBreedOptions = function (extra) {
+            var all = uniqueSorted(BREEDS.concat(extra || []));
+            fill(document.getElementById('filter-breed'), all, false);
+            fill(document.getElementById('form-breed'), all, true);
+        };
+        window.setBreedOptions([]);
+
+        // Show the "type the breed" box only when Other is chosen
+        var formBreed = document.getElementById('form-breed');
+        var otherBox = document.getElementById('form-breed-other');
+        if (formBreed && otherBox) {
+            formBreed.addEventListener('change', function () {
+                var isOther = formBreed.value === 'Other';
+                otherBox.hidden = !isOther;
+                otherBox.required = isOther;
+                if (isOther) otherBox.focus();
+            });
+        }
+    })();
+    </script>
+
+    <!-- Application Script modules -->
+    <script src="js/snapshot.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/mockData.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/pwa.js"></script>
+</body>
+</html>
