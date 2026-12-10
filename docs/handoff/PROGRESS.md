@@ -61,7 +61,7 @@ Read this first when picking the project up again. The per-task status is in the
   - Treatments: optional medicine, dose and withdrawal days on a Health event; an amber strip on the herd card, a notice on the profile and a warning (not a block) when selling; report "Treatments and withdrawal". Meat withdrawal only, days typed from the label.
   - Calving: Pregnancy result Calved shows calf fields; with a tag the calf is saved as a new animal (dam, sire guessed from the service record, same breed and paddock, birth weight as first weighing). The cow is saved first, then the calf, as two writes: if the second fails the cow's history already names the calf and the calf must be added by hand.
   - Grazing: worked out from Move entries (`details.from/to`, or the paddock names in old entries' text). A paddock whose animals have no recorded arrival shows "Being grazed" with no count. Changing the paddock on the animal's form now also records a move. Report "Grazing and rest".
-  - Tests: `tests/weights-and-more.spec.js` (7 tests). Tested in local mode only; the signed-in path writes the two new columns and has not been exercised by a person yet.
+  - Tests: `tests/weights-and-more.spec.js` (7 tests). Tested in local mode only; the owner then tried a weight and a treatment on the live herd, signed in, on 10 December 2026 and reported that it works (calving and rest targets not confirmed signed in).
   - Design: the report sheet restyled as a stock-book page (farm name masthead, double rule, lined-up figures, side shadow when a table scrolls); sale and calving-date labels in the cattle form now sit above their fields.
 
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
