@@ -3290,3 +3290,9 @@ body:not([data-mode="server"]):not([data-mode="offline"]) #btn-reload-mocks { di
 .u-flex { display: flex !important; }
 .u-block { display: block !important; }
 .is-hidden { display: none !important; }
+
+/* Phones: stop anything wider than the screen from widening the whole page.
+   On Android Chrome a wider page pushes the bottom tab bar off the screen (seen on the Map view). */
+html {
+    overflow-x: hidden;
+}
