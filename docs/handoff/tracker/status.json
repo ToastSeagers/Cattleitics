@@ -366,5 +366,13 @@
  "FEAT-08": [
   "done",
   "Reports screen with herd register, calving summary, sales and purchases, deaths and losses and an animal record sheet; prints or saves as PDF."
+ ],
+ "CODE-11": [
+  "done",
+  "Playwright smoke test of the main flows runs on every push (local mode only)."
+ ],
+ "DOC-02": [
+  "done",
+  "npm run screenshots makes the help pictures from the sample farm; 23 of 26 done, three need a signed-in session."
  ]
 }

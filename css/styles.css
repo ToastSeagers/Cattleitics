@@ -3454,3 +3454,11 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
     .report-sheet h3 { break-after: avoid; }
     .report-table tbody tr:nth-child(even) { background: none; }
 }
+
+/* Phones: the animal profile is one long page. Before this the photo, facts and buttons took
+   the whole height and the tabs (history, pedigree, vet log) were squeezed into a 32px strip. */
+@media (max-width: 768px) {
+    .profile-grid { height: auto; grid-template-columns: minmax(0, 1fr); }
+    .profile-main-content { overflow: visible; height: auto; min-height: 0; min-width: 0; }
+    .profile-tabs { flex-shrink: 0; }
+}

@@ -13,7 +13,7 @@ Give an animal a photo. A clear photo helps you and your workers find the right 
 2. Find **Cattle Portrait** at the top of the form.
 3. Tap **Take photo** to use your phone's camera. Or tap **Choose from gallery** to use a photo you already have.
 4. Take or choose the photo.
-   <!-- screenshot: the Cattle Portrait box with a photo preview and the two buttons -->
+   ![The Add Cattle Record form with a photo preview in the Cattle Portrait box and the Take photo and Choose from gallery buttons](../images/photo-box.jpg)
 5. Check the small preview.
 6. Tap **Save Cattle**.
 

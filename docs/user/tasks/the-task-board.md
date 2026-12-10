@@ -13,7 +13,7 @@ Look through your tasks, filter them, tick them off, change them and delete them
 ## Steps: filter the board
 1. In the sidebar, tap **Task Board**. On a phone, tap **Tasks**.
 2. Tap one of the buttons above the list: **All Tasks**, **Pending**, **Urgent** or **Completed**.
-   <!-- screenshot: the Task Board with the filter buttons and three tasks -->
+   ![The Task Board with the filter buttons All Tasks, Pending, Urgent and Completed, and three pending tasks](../images/task-board.jpg)
 
 Each task shows its title, **Category**, **Due** date, **Target** and description.
 

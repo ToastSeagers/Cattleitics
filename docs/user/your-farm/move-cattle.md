@@ -16,7 +16,7 @@ Record that an animal moved to another paddock. The app updates the map and head
 4. In **Move to**, choose the new paddock. The first option, **Choose a paddock**, is only a reminder. Choose a real paddock.
 5. In **Reason for move**, type why. It starts as `Paddock rotation`.
 6. Tap **Confirm Move**.
-   <!-- screenshot: the Move to another paddock form -->
+   ![The Move to another paddock form with House Paddock chosen and the reason Fresh grazing](../images/move-form.jpg)
 
 ## Steps: from the map
 1. In the sidebar, tap **Paddock Map**. On a phone, tap **Map**.

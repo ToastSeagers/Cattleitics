@@ -61,7 +61,7 @@ New terms: add a row here in the same pull request that first uses them. Check t
 - **Demo herd only.** Never show a real farm, real tag numbers, real names, emails or locations.
 - File name: `docs/user/img/<page>-<step>.png`, lower case, hyphens. Example: `draw-paddocks-03.png` is step 3 of `draw-paddocks.md`. Use `-overview` for a whole-screen shot.
 - Link with a path relative to the page, for example `![...](../img/draw-paddocks-03.png)`.
-- One screenshot per step only where the screen is not obvious. Crop is not allowed; show the whole viewport.
+- One screenshot per step only where the screen is not obvious. Show one thing clearly: the form, card or screen the step is about. The pictures are made by `npm run screenshots` (phone size, sample farm), not by hand.
 - Alt text: describe what the farmer should notice, in one sentence, naming the button. Example: `The Add Paddock form with the name and size filled in. The Draw Boundaries button is below.`
 - Never put information only in a screenshot. The step text must stand alone.
 - Refresh screenshots whenever the screen changes (see DOC-02).

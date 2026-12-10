@@ -17,7 +17,7 @@ Record that an animal has died or gone missing. You keep its record and history,
 4. In **Cause**, choose from the list: **Unknown**, **Illness or disease**, **Calving difficulty**, **Stillborn or died as a young calf**, **Predator**, **Snake bite**, **Lightning**, **Poisonous plant**, **Tick-borne disease**, **Drought or poor condition**, **Accident or injury**, **Old age**, **Slaughtered for own use** or **Other**.
 5. In **Notes (optional)**, write anything useful, for example `Found near the dam.`
 6. Tap **Save Cattle**.
-   <!-- screenshot: the Edit Cattle Record form with Status set to Deceased and the death fields showing -->
+   ![The Edit Cattle Record form with Status set to Deceased and the Date of death, Cause and Notes fields showing](../images/deceased-form.jpg)
 
 ## Steps: record a missing animal
 1. Open the animal's profile and tap **Edit Profile**.

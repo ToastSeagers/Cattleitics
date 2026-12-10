@@ -15,7 +15,7 @@ Link an animal to its mother (dam) and father (sire). Cattleitics then shows the
 4. In **Dam (Mother)**, choose the mother.
 5. In **Sire (Father)**, choose the father.
 6. Tap **Save Cattle**.
-   <!-- screenshot: the Dam and Sire lists on the Add Cattle form -->
+   ![The Dam (Mother) and Sire (Father) lists under Immediate Pedigree Parent Links on the Add Cattle form](../images/pedigree-form.jpg)
 
 Leave a list on **Unknown / None** if you do not know the parent.
 
@@ -24,7 +24,7 @@ Leave a list on **Unknown / None** if you do not know the parent.
 2. Tap the **Pedigree Links** tab.
 3. Look at **Dam (Mother)**, **Sire (Father)**, the animal itself (**Active Focus**) and **Offsprings**.
 4. Tap a parent or a calf to open its profile.
-   <!-- screenshot: the Pedigree Links tab with a dam, sire and two calves -->
+   ![The Pedigree Links tab showing a dam, a sire, the animal itself and two calves](../images/pedigree-tab.jpg)
 
 ## What happens next
 - You only set the parents. The app finds the calves by itself. A mother's profile lists every animal that names her as dam.

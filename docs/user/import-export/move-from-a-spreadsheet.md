@@ -20,7 +20,7 @@ This page is written for a computer, so it says "click".
 4. Save as **CSV UTF-8 (Comma delimited)**. A comma or a semicolon separator both work.
 5. In the sidebar, click **Data Settings**.
 6. Find **Import Spreadsheet Data**. Click the box **Click to Import CSV or JSON** and choose your file. A note under it says that animals with a tag already in your herd are updated and nothing is deleted.
-   <!-- screenshot: the Import Spreadsheet Data card -->
+   ![The Import Spreadsheet Data card with the Click to Import CSV or JSON box and the Download CSV template button](../images/import-card.jpg)
 7. Read the message. It says how many animals were added and updated, and lists any rows that were skipped.
 8. Open **Cattle Herd** and check a few animals.
 

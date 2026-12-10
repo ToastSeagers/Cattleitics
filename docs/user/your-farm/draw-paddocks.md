@@ -17,7 +17,7 @@ Add a paddock to the map, draw its fence line, and later change or delete it. Th
 6. In **Paddock type (changes the icon)**, choose the look you want, for example **Riverine Field (Water Stream Icon)**.
 7. Tap **Draw Boundaries**. See the next section.
 8. Tap **Save Paddock**.
-   <!-- screenshot: the Add Paddock form filled in -->
+   ![The Add Paddock form filled in with the name Ridge Paddock, size 10, Sweetveld and Riverine Field](../images/paddock-form.jpg)
 
 A message says `Paddock "Ridge Paddock" saved successfully.` and the paddock opens in the details below the map.
 
@@ -29,7 +29,7 @@ You can also type **Paddock Notes**, for example about water and fences.
 3. Tap each corner of the paddock, going around it. A dot marks each corner.
 4. Drag a dot to fix a corner that is in the wrong place. Tap **Undo point** to remove the last corner.
 5. Tap **Finish**. You need at least 3 corners.
-   <!-- screenshot: the map while drawing, with dots, the dashed line and the hectares figure -->
+   ![The Paddock Map while drawing a boundary: gold dots, a dashed line and the size in hectares above the Finish, Undo point, Clear and Cancel buttons](../images/draw-boundary.jpg)
 6. Check that **Paddock Boundaries (GPS Coordinates)** now says `Boundary saved`, with the number of points.
 
 While you draw, the banner shows the size in hectares. When you tap **Finish**, the app writes that size into **Paddock Size (Hectares)**. You can type over it. The size is a map estimate, so it is not a surveyed figure.

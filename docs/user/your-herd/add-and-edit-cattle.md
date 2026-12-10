@@ -17,7 +17,7 @@ Create a record for an animal, change it later, find animals in your herd, and d
 6. Choose **Current Paddock (optional)** and **Status**. The first option is **No paddock yet**. Leave it if you have not drawn the paddock.
 7. Add a photo if you like. See [Add a photo](photos.md).
 8. Tap **Save Cattle**.
-   <!-- screenshot: the Add Cattle Record form -->
+   ![The Add Cattle Record form with Cattle Portrait, Tag ID, Name, Breed and Gender](../images/add-cattle-form.jpg)
 
 A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cattle Herd**.
 

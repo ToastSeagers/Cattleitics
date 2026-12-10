@@ -21,7 +21,7 @@ This page is written for a computer, so it says "click". The same buttons work o
 2. Find the **Backup & Export Data** card.
 3. Click **Full backup (JSON)** for a full backup. Click **Spreadsheet (CSV)** for a spreadsheet.
    Above the buttons, a line says `Last full backup: ...` with the date. It says `never on this device` until you make one. The app remembers this on your own phone or computer only.
-   <!-- screenshot: the Backup and Export Data card -->
+   ![The Backup & Export Data card with the Full backup (JSON) and Spreadsheet (CSV) buttons](../images/backup-card.jpg)
 4. Find the file in your **Downloads** folder.
 5. Copy it somewhere safe, away from your phone, for example email it to yourself or put it on a computer or memory stick.
 
@@ -37,7 +37,7 @@ Restoring adds your backup's records to the farm. It does not delete anything.
 3. Read the box called **Restore this backup?**. It says how many animals, paddocks and tasks are new and how many are already there.
 4. Click **Restore**.
 5. If the backup is from a farm with a different name, the app asks **Rename your farm?**. Click **Keep "<your farm name>"** to leave the name alone.
-   <!-- screenshot: the Restore this backup dialog -->
+   ![The Restore this backup? box, with the number of new and existing animals, paddocks and tasks and the Cancel and Restore buttons](../images/restore-backup-dialog.jpg)
 
 A message says how many animals were added and updated, and how many paddocks and tasks were added.
 

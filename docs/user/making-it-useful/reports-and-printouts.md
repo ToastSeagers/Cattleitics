@@ -27,7 +27,7 @@ Cattleitics reports are a summary of what you typed. They are not a tax or accou
 4. Check the white page on the screen. That page is what will be printed.
 5. Tap **Print or save as PDF**.
 6. Choose your printer and print. To keep a file instead, choose **Save as PDF** as the printer.
-   <!-- screenshot: the Reports screen showing the Herd register -->
+   ![The Reports screen with the Herd register chosen and the white page that will be printed below it](../images/reports-register.jpg)
 
 ## Steps: print one animal's record
 1. Open the animal's profile.

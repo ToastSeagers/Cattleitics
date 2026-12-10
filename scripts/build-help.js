@@ -6,7 +6,9 @@
  *
  * - docs/user/**.md (files starting with "_" are skipped) -> help/**.html, same folder layout
  * - relative .md links become .html links
- * - <!-- screenshot: ... --> comments are dropped
+ * - <!-- screenshot: ... --> comments (a screenshot still to be taken) are dropped
+ * - images (![alt](../images/name.jpg), made by `npm run screenshots` into docs/user/images/) are checked,
+ *   given width/height and lazy loading, and docs/user/images/ is copied to help/images/
  * - help/help.css and help/help.js are copied from scripts/help-assets/
  * - help/search.json is the index used by the optional search box
  * - the script fails on a broken internal link, an inline script, an inline event
@@ -25,6 +27,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'docs', 'user');
 const OUT = path.join(ROOT, 'help');
 const ASSETS = path.join(__dirname, 'help-assets');
+const IMAGES = path.join(SRC, 'images');
 const SITE_NAME = 'Cattleitics Help';
 const SKIP_NAV_HEADINGS = new Set(['Related pages']);
 
@@ -48,6 +51,24 @@ function walk(dir) {
 
 function slugify(text) {
   return text.toLowerCase().replace(/&[a-z#0-9]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+}
+
+// Width and height of a JPEG or PNG, read from the file header (so the page does not jump while images load).
+function imageSize(file) {
+  const buf = fs.readFileSync(file);
+  if (buf.length > 24 && buf.toString('latin1', 1, 4) === 'PNG') return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const marker = buf[i + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
+  return null;
 }
 
 function stripTags(html) {
@@ -77,9 +98,21 @@ marked.use({
   }
 });
 
-function renderBody(markdown) {
+function renderBody(markdown, page) {
   const source = markdown.replace(/<!--[\s\S]*?-->/g, '');
   let html = marked.parse(source);
+  // Images: must exist under docs/user/images, need alt text, get size and lazy loading.
+  html = html.replace(/<img src="([^"]*)" alt="([^"]*)"([^>]*)>/g, (m, src, alt, rest) => {
+    const where = page.rel;
+    if (isExternal(src)) { fail(`${where}: external image ${src}`); return m; }
+    const file = path.resolve(SRC, path.posix.dirname(page.rel), src);
+    if (!file.startsWith(IMAGES + path.sep)) { fail(`${where}: image ${src} is not inside docs/user/images/`); return m; }
+    if (!fs.existsSync(file)) { fail(`${where}: image not found ${src} (run npm run screenshots)`); return m; }
+    if (!alt.trim()) fail(`${where}: image ${src} has no alt text`);
+    const size = imageSize(file);
+    const dims = size ? ` width="${size.width}" height="${size.height}"` : '';
+    return `<img src="${src}" alt="${alt}"${rest}${dims} loading="lazy" decoding="async">`;
+  });
   // Heading ids, so pages can link to sections.
   const seen = new Map();
   html = html.replace(/<h([1-4])>([\s\S]*?)<\/h\1>/g, (m, level, inner) => {
@@ -240,7 +273,7 @@ function build() {
   const searchIndex = [];
   for (const rel of order) {
     const page = pages.get(rel);
-    const body = renderBody(page.md);
+    const body = renderBody(page.md, page);
     const html = renderPage(page, body);
     const dest = path.join(OUT, page.out);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -257,6 +290,7 @@ function build() {
   for (const asset of ['help.css', 'help.js']) {
     fs.writeFileSync(path.join(OUT, asset), read(path.join(ASSETS, asset)));
   }
+  if (fs.existsSync(IMAGES)) fs.cpSync(IMAGES, path.join(OUT, 'images'), { recursive: true });
 }
 
 // ---------- checks on the generated site ----------
@@ -289,7 +323,7 @@ function check() {
     }
     if (/@import|url\(\s*['"]?https?:/i.test(html)) fail(`${where}: external resource in markup`);
 
-    for (const m of html.matchAll(/<(?:a|link|script)\b[^>]*\s(?:href|src)="([^"]*)"/gi)) {
+    for (const m of html.matchAll(/<(?:a|link|script|img)\b[^>]*\s(?:href|src)="([^"]*)"/gi)) {
       let href = m[1].replace(/&amp;/g, '&');
       if (!href || isExternal(href)) continue;
       if (href === '/') continue; // the app

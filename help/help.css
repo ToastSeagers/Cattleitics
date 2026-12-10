@@ -122,7 +122,11 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .content blockquote p { margin: 0.4rem 0; }
 .content hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-.content img { max-width: 100%; height: auto; }
+/* Screenshots are taken on a phone, so they show at phone width and never stretch. */
+.content img {
+  display: block; max-width: min(100%, 360px); height: auto; margin: 0.75rem 0;
+  border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface);
+}
 .table-wrap { overflow-x: auto; margin: 1rem 0; }
 .content table { border-collapse: collapse; min-width: 100%; }
 .content th, .content td { border: 1px solid var(--border); padding: 0.5rem 0.6rem; text-align: left; vertical-align: top; }

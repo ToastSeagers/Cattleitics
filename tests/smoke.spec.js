@@ -217,4 +217,18 @@ test.describe('on a phone', () => {
         }
         expect(errors).toEqual([]);
     });
+
+    test('the animal profile shows its tabs at a readable size', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await page.evaluate(() => openCattleDetailsModal(currentCattleList[0].tagId));
+        await expect(page.locator('#cow-details-modal')).toHaveClass(/active/);
+        const size = await page.evaluate(() => {
+            const main = document.querySelector('#cow-details-modal .profile-main-content').getBoundingClientRect();
+            return { height: Math.round(main.height), width: Math.round(main.width) };
+        });
+        expect(size.height, 'the tabs area is squeezed').toBeGreaterThan(300);
+        expect(size.width, 'the tabs area is wider than the screen').toBeLessThanOrEqual(360);
+        expect(errors).toEqual([]);
+    });
 });

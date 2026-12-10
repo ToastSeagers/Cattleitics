@@ -23,7 +23,7 @@ Add dated notes to an animal: vaccinations, treatments, pregnancy checks and any
 5. In **Detailed Description**, write what happened. Include the product name, amount and batch number if you have them. For example: `Example vaccine, 2 ml, batch 123.`
 6. Check **Performer / Operator**. It starts with your name. Change it if the vet or a worker did the job.
 7. Tap **Log Event**.
-   <!-- screenshot: the Log Veterinary or Farm Event form -->
+   ![The Log Veterinary or Farm Event form with the Health category and an example description](../images/event-form.jpg)
 
 If you choose the **Pregnancy** category, a **Pregnancy result** list appears. See [Record pregnancies and calvings](pregnancy-and-calving.md).
 

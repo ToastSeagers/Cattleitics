@@ -14,7 +14,7 @@ Use the **Paddock Map** and the **Dashboard** to see which paddocks you have, ho
 2. On a phone, tap **Tap to use the map** first. Then look at the satellite picture. Each paddock with a boundary is a coloured shape with its name.
 3. Tap a shape. A small window shows **Veld type**, **Hectares**, **Headcount** and the animals in the paddock.
 4. Tap an animal in that window to open its profile.
-   <!-- screenshot: the map with a paddock pop-up open -->
+   ![The Paddock Map with a pop-up for House Paddock showing its veld type, hectares, headcount and two animals](../images/map-popup.jpg)
 5. Scroll to the **Paddock List**. Tap a paddock card. The map moves to it and the details open below.
 6. Under **Animals Currently Grazing Here:**, tap an animal to open its profile.
 

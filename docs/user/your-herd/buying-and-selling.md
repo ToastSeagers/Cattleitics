@@ -27,7 +27,7 @@ Cattleitics records what you type. It does not give financial or legal advice, a
 4. In **Sale Price (R)**, type the amount in rand.
 5. In **Sold to**, type the buyer.
 6. Tap **Save Cattle**.
-   <!-- screenshot: the Edit Cattle Record form with Status set to Sold and the sale fields showing -->
+   ![The Edit Cattle Record form with Status set to Sold and the Sale Date, Sale Price and Sold to fields showing](../images/sold-form.jpg)
 
 When you save a sale, the app adds a history entry for you, for example `Sold to J. Smith for R9 500.`
 

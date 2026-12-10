@@ -41,7 +41,7 @@ A paddock is optional when you add cattle, so start with the animals. Repeat the
 3. Choose **Breed** and **Gender**.
 4. Leave **Current Paddock (optional)** on **No paddock yet**.
 5. Tap **Save Cattle**.
-   <!-- screenshot: the Add Cattle Record form with tag, breed and gender filled in -->
+   ![The Add Cattle Record form with Tag ID DEMO-001, Breed Nguni and Gender Cow filled in](images/add-cattle-form.jpg)
 6. Change the tag to `DEMO-002` and so on for the next animals.
 
 A message says `Cattle "DEMO-001" saved successfully.` Open **Cattle Herd** to see your animals. They show `No paddock yet` and sit on an **Unassigned** card on the **Dashboard**. See [Add and edit cattle](your-herd/add-and-edit-cattle.md).
@@ -52,7 +52,7 @@ A message says `Cattle "DEMO-001" saved successfully.` Open **Cattle Herd** to s
 3. In **Paddock Name**, type `House Paddock`.
 4. Tap **Draw Boundaries**. The form hides and the map shows a banner.
 5. Tap each corner of the paddock on the map. Tap **Finish** when you have at least 3 corners.
-   <!-- screenshot: the map with a paddock outline and the Finish, Clear and Cancel buttons -->
+   ![The Paddock Map in drawing mode: four gold dots joined by a dashed line, the size in hectares and the Finish, Undo point, Clear and Cancel buttons](images/draw-boundary.jpg)
 6. Check **Paddock Size (Hectares)**. The app filled it in from your drawing.
 7. Tap **Save Paddock**.
 
@@ -66,7 +66,7 @@ The paddock appears on the map and in the **Paddock List**. See [Draw and edit p
 4. In **Move to**, choose `House Paddock`. The first option, **Choose a paddock**, is only a reminder to pick one.
 5. In **Reason for move**, type `Fresh grazing`.
 6. Tap **Confirm Move**.
-   <!-- screenshot: the Move to another paddock form -->
+   ![The Move to another paddock form with House Paddock chosen and the reason Fresh grazing](images/move-form.jpg)
 7. Tap the **Veterinary & Event Log** tab.
 
 The move is in the list, with today's date. See [Move cattle between paddocks](your-farm/move-cattle.md).
@@ -78,7 +78,7 @@ The move is in the list, with today's date. See [Move cattle between paddocks](y
 4. Set **Due Date**.
 5. In **Category**, choose **Treatment / Dip**.
 6. Tap **Save Task**.
-   <!-- screenshot: the Add Schedule Task form -->
+   ![The Add Schedule Task form with the title Tick dipping and the category Treatment / Dip](images/task-form-dipping.jpg)
 
 The task shows on the **Task Board** and on the **Dashboard** under **Upcoming Schedule**. When the job is done, tap the box next to it. See [Plan vaccinations and dipping](tasks/plan-vaccinations-and-dipping.md).
 

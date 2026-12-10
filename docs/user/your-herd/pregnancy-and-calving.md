@@ -19,7 +19,7 @@ Cattleitics does not work out a due date for you. Ask your vet how to work out t
 4. In **Insemination Method**, type how she was served, for example `AI` or the bull's tag number.
 5. In **Expected Calving Date**, choose the date.
 6. Tap **Save Cattle**.
-   <!-- screenshot: the Pregnant? box ticked with Insemination Method and Expected Calving Date -->
+   ![The Edit Cattle Record form with Pregnant? ticked and Insemination Method and Expected Calving Date filled in](../images/pregnant-form.jpg)
 
 ## Steps: record a pregnancy check
 1. Open the cow's profile.
@@ -32,7 +32,7 @@ Cattleitics does not work out a due date for you. Ask your vet how to work out t
    - **Not recorded (no change)**: only add a note.
 5. In **Detailed Description**, write what was found.
 6. Tap **Log Event**.
-   <!-- screenshot: the event form with Pregnancy result showing -->
+   ![The Log Veterinary or Farm Event form with the Pregnancy category and the Pregnancy result list set to Confirmed pregnant](../images/event-form-pregnancy.jpg)
 
 The app updates her **Pregnant?** setting for you. **Open** and **Calved** also clear the **Expected Calving Date**. **Confirmed pregnant** does not set a date, so edit her profile to add it.
 

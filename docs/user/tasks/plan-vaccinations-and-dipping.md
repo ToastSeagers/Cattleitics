@@ -21,7 +21,7 @@ Cattleitics does not tell you what to give or when. You decide that with your ow
 6. In **Category**, choose one: **Vaccination**, **Treatment / Dip**, **Pregnancy Monitoring**, **Nutrition / Winter Feed** or **General Chore**.
 7. In **Target Animals**, choose **All Active** for the whole herd, or one animal's tag number.
 8. In **Priority or status**, choose **Normal Priority (Pending)** or **High Priority (Urgent)**. Then tap **Save Task**.
-   <!-- screenshot: the Add Schedule Task form filled in with an example vaccination -->
+   ![The Add Schedule Task form filled in with an example vaccination for All Active animals](../images/task-form-vaccination.jpg)
 
 ## Steps: tick it off
 1. When the job is done, open the **Task Board**.
