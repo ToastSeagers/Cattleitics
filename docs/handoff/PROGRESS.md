@@ -14,7 +14,7 @@ Read this first when picking the project up again. The per-task status is in the
 
 - **Release:** security and data-loss fixes merged (PR 1).
 - **Database:** superadmin self-promotion blocked, members view obeys row rules, email lookup restricted, farm creation through `create_farm()` only, function search paths pinned, anonymous access to helper functions closed, indexes added, and a guard so only an owner can add, change or remove owners and admins and a farm always keeps one owner. Each was tested in a rolled-back transaction as owner, admin, member and outsider.
-- **Repo:** real farm data and photos replaced with a fictional demo farm (old git history still holds the real data), licence, CI, SECURITY and CONTRIBUTING, true README, hardened local server, security headers with a content security policy, pinned libraries with integrity hashes, keep-alive job (Mondays and Thursdays).
+- **Repo:** real farm data and photos replaced with a fictional demo farm, licence, CI, SECURITY and CONTRIBUTING, true README, hardened local server, security headers with a content security policy, pinned libraries with integrity hashes, keep-alive job (Mondays and Thursdays).
 - **Bugs:** BUG-01 to BUG-26 (BUG-15 password reset needs a real email to test; BUG-26 item 6 is partial).
 - **UI:** bottom tab bar, phone layouts, touch targets, form input types, contrast, wording, breed lists, toasts and inline errors in place of pop-ups, a confirm dialog, accessible modals, saving and offline feedback, map controls on a phone, undo for deletes and task completion, empty states, safer settings, a short in-app guide.
 - **Docs:** `docs/user/` holds the style guide, index, quick start, 15 how-to pages, CSV guide, backups, troubleshooting, FAQ, glossary, and drafts of the privacy notice, terms, four "making it useful" guides and a one-pager.
@@ -82,7 +82,7 @@ Seen once and not reproduced: after a reload the app opened on the other farm ra
 
 - Privacy notice and terms: fill in the placeholders (operator name and contact, hosting region, deletion reply time, minimum age, governing law) and have them reviewed before publishing.
 - Supabase dashboard: switch on leaked-password protection; decide whether email confirmation stays on.
-- Decide whether to scrub the real farm data from git history (needs a force push).
+- Purge the old commits GitHub still keeps (delete and recreate the repository, or ask GitHub Support).
 - Farmer interviews (FEAT-01), a real-phone test (OFF-10), the future of local-server mode (REPO-08), superadmin access rules (DATA-09).
 - Install Docker Desktop if a full schema dump is wanted (TOOL-02).
 
