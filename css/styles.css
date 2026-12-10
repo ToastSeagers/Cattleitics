@@ -3125,7 +3125,8 @@ body.modal-open {
 }
 
 body.is-offline {
-    padding-top: 3.25rem;
+    /* The banner is taller on a phone: app.js measures it and sets the variable */
+    padding-top: var(--offline-banner-height, 3.25rem);
 }
 
 

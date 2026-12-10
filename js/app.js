@@ -385,6 +385,8 @@ function updateOfflineBanner() {
     if (retry) retry.hidden = !readOnly;
     banner.hidden = !(offline || readOnly);
     document.body.classList.toggle('is-offline', offline || readOnly);
+    // Leave room for the banner so it does not cover the top of the page
+    document.documentElement.style.setProperty('--offline-banner-height', (offline || readOnly) ? banner.offsetHeight + 'px' : '0px');
     if (offline || readOnly) {
         wasOffline = true;
     } else if (wasOffline && db.mode === 'supabase') {
