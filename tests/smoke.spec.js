@@ -1,0 +1,192 @@
+// The main things a farmer does, done in a real browser against the local server.
+// If one of these breaks, a push should not go out.
+const { test, expect } = require('@playwright/test');
+
+const TAG = 'SMOKE-1';
+
+/** Fails the test if the page throws a script error. */
+function watchErrors(page) {
+    const errors = [];
+    page.on('pageerror', err => errors.push(String(err)));
+    return errors;
+}
+
+async function openApp(page) {
+    await page.goto('/');
+    await expect(page.locator('#dashboard-view')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => currentCattleList.length)).toBeGreaterThan(0);
+}
+
+async function goTo(page, view) {
+    await page.locator(`.nav-item[data-target="${view}"] .nav-link`).click();
+    await expect(page.locator('#' + view)).toBeVisible();
+}
+
+const card = (page, tag) => page.locator('.cow-card', { has: page.locator('.cow-tag-badge', { hasText: new RegExp('^' + tag + '$') }) });
+const cow = (page, tag) => page.evaluate(t => currentCattleList.find(c => c.tagId === t) || null, tag);
+
+test.describe.serial('main flows on a laptop', () => {
+    test.use({ viewport: { width: 1280, height: 900 } });
+
+    test('dashboard loads with the sample herd', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await expect(page.locator('#view-title')).toContainText('Dashboard');
+        const active = await page.evaluate(() => currentCattleList.filter(c => c.status === 'Active').length);
+        await expect(page.locator('.stats-grid')).toContainText(String(active));
+        expect(errors).toEqual([]);
+    });
+
+    test('add, move, log an event, record a death, report, delete', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await goTo(page, 'cattle-view');
+
+        // Add
+        await page.locator('#btn-add-cow-shortcut').click();
+        await expect(page.locator('#cow-form-modal')).toHaveClass(/active/);
+        await page.locator('#form-tag-id').fill(TAG);
+        await page.locator('#form-name').fill('Smoke Test');
+        await page.locator('#cattle-add-edit-form button[type="submit"]').click();
+        await expect(page.locator('#cow-form-modal')).not.toHaveClass(/active/);
+        await expect(card(page, TAG)).toBeVisible();
+
+        // A second animal with the same tag is refused
+        await page.locator('#btn-add-cow-shortcut').click();
+        await page.locator('#form-tag-id').fill(TAG);
+        await page.locator('#cattle-add-edit-form button[type="submit"]').click();
+        await expect(page.locator('#cow-form-modal')).toHaveClass(/active/);
+        await page.locator('#cow-form-modal .modal-close-btn').click();
+        const discard = page.locator('#confirm-dialog.active #confirm-ok');
+        if (await discard.isVisible().catch(() => false)) await discard.click();
+        await expect(page.locator('#cow-form-modal')).not.toHaveClass(/active/);
+        expect(await page.evaluate(t => currentCattleList.filter(c => c.tagId === t).length, TAG)).toBe(1);
+
+        // Move
+        await card(page, TAG).click();
+        await expect(page.locator('#cow-details-modal')).toHaveClass(/active/);
+        await page.locator('#btn-profile-move').click();
+        const target = await page.evaluate(() => currentPaddockList[0].id);
+        await page.locator('#move-target-pasture').selectOption(target);
+        await page.locator('#pasture-movement-form button[type="submit"]').click();
+        await expect(page.locator('#movement-form-modal')).not.toHaveClass(/active/);
+        expect((await cow(page, TAG)).pasture).toBe(target);
+
+        // Log an event
+        await page.locator('#btn-profile-log-event').click();
+        await page.locator('#event-desc').fill('Smoke test event');
+        await page.locator('#timeline-event-form button[type="submit"]').click();
+        await expect(page.locator('#event-form-modal')).not.toHaveClass(/active/);
+        expect((await cow(page, TAG)).history.some(h => h.description === 'Smoke test event')).toBe(true);
+
+        // The Back button closes the profile instead of leaving the app
+        await expect(page.locator('#cow-details-modal')).toHaveClass(/active/);
+        await page.goBack();
+        await expect(page.locator('#cow-details-modal')).not.toHaveClass(/active/);
+        await expect(page.locator('#cattle-view')).toBeVisible();
+
+        // Record a death: the form asks for a date and a cause, and the head count drops
+        const headBefore = await page.evaluate(() => currentCattleList.filter(c => c.status === 'Active').length);
+        await card(page, TAG).click();
+        await page.locator('#btn-profile-edit').click();
+        await page.locator('#form-status').selectOption('Deceased');
+        await expect(page.locator('#form-leave-reason')).toBeVisible();
+        await page.locator('#form-leave-reason').selectOption('Snake bite');
+        await page.locator('#cattle-add-edit-form button[type="submit"]').click();
+        await expect(page.locator('#cow-form-modal')).not.toHaveClass(/active/);
+        const dead = await cow(page, TAG);
+        expect(dead.status).toBe('Deceased');
+        expect(dead.history.some(h => /^Died\. Cause: Snake bite\./.test(h.description))).toBe(true);
+        expect(await page.evaluate(() => currentCattleList.filter(c => c.status === 'Active').length)).toBe(headBefore - 1);
+        await expect(card(page, TAG)).toHaveCount(0);            // the Herd shows active animals by default
+
+        // Reports: the death is in the losses report, and the register lists the active herd
+        await goTo(page, 'reports-view');
+        await expect(page.locator('#report-output h2')).toHaveText('Herd register');
+        await expect(page.locator('#report-output tbody tr')).toHaveCount(headBefore - 1);
+        await page.locator('#report-type').selectOption('losses');
+        await expect(page.locator('#report-output')).toContainText(TAG);
+        await expect(page.locator('#report-output')).toContainText('Snake bite');
+        await page.locator('#report-type').selectOption('animal');
+        await page.locator('#report-animal').selectOption(TAG);
+        await expect(page.locator('#report-output')).toContainText('Smoke test event');
+
+        // Delete
+        await goTo(page, 'cattle-view');
+        await page.locator('#filter-status').selectOption('');
+        await card(page, TAG).click();
+        await page.locator('#btn-profile-delete').click();
+        await page.locator('#confirm-dialog.active #confirm-ok').click();
+        await expect(card(page, TAG)).toHaveCount(0);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('several animals at once: move and log an event', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await goTo(page, 'cattle-view');
+        await page.locator('#btn-herd-select').click();
+        await expect(page.locator('#bulk-bar')).toBeVisible();
+        await page.locator('#btn-bulk-all').click();
+        const count = await page.locator('.cow-card.is-selected').count();
+        expect(count).toBeGreaterThan(1);
+
+        const target = await page.evaluate(() => currentPaddockList[1].id);
+        await page.locator('#btn-bulk-move').click();
+        await page.locator('#move-target-pasture').selectOption(target);
+        await page.locator('#pasture-movement-form button[type="submit"]').click();
+        await expect(page.locator('#movement-form-modal')).not.toHaveClass(/active/);
+        expect(await page.evaluate(t => currentCattleList.filter(c => c.status === 'Active').every(c => c.pasture === t), target)).toBe(true);
+        await expect(page.locator('#bulk-bar')).toBeHidden();
+
+        await page.locator('#btn-herd-select').click();
+        await page.locator('.cow-card').nth(0).click();
+        await page.locator('.cow-card').nth(1).click();
+        await page.locator('#btn-bulk-event').click();
+        await page.locator('#event-desc').fill('Smoke group event');
+        await page.locator('#timeline-event-form button[type="submit"]').click();
+        await expect(page.locator('#event-form-modal')).not.toHaveClass(/active/);
+        expect(await page.evaluate(() => currentCattleList.filter(c => c.history.some(h => h.description === 'Smoke group event')).length)).toBe(2);
+
+        expect(errors).toEqual([]);
+    });
+
+    test('map and tasks screens open', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await goTo(page, 'pastures-view');
+        await expect(page.locator('.leaflet-container')).toBeVisible();
+        await goTo(page, 'tasks-view');
+        await expect(page.locator('#view-title')).toHaveText('Task Board');
+        await goTo(page, 'settings-view');
+        await expect(page.locator('#view-title')).toHaveText('Data Settings');
+        expect(errors).toEqual([]);
+    });
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+    test('every screen fits the width and the tab bar stays on screen', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        for (const view of ['dashboard-view', 'cattle-view', 'pastures-view', 'tasks-view', 'reports-view', 'settings-view']) {
+            const item = page.locator(`.nav-item[data-target="${view}"]`);
+            if (!(await item.isVisible())) await page.locator('#nav-more-toggle').check();   // it is in the More sheet
+            await item.locator('.nav-link').click();
+            await expect(page.locator('#' + view)).toBeVisible();
+            await page.waitForTimeout(400);
+            const size = await page.evaluate(() => ({
+                inner: window.innerWidth,
+                scroll: document.documentElement.scrollWidth,
+                barBottom: Math.round(document.querySelector('.sidebar').getBoundingClientRect().bottom),
+                height: window.innerHeight
+            }));
+            expect(size.inner, view + ' widened the page').toBe(360);
+            expect(size.scroll, view + ' scrolls sideways').toBeLessThanOrEqual(360);
+            expect(Math.abs(size.barBottom - size.height), view + ' moved the tab bar').toBeLessThanOrEqual(1);
+        }
+        expect(errors).toEqual([]);
+    });
+});

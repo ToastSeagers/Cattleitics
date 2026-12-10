@@ -8,3 +8,8 @@ node_modules/
 
 # Supabase CLI working files
 supabase/.temp/
+
+# Playwright output
+test-results/
+playwright-report/
+tests/.data/

@@ -20,7 +20,8 @@ const ALLOWED_ORIGINS = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:$
 // Static allow-list: exact files and top-level folders that may be served
 const STATIC_FILES = new Set(['index.html', 'README.md', 'favicon.ico', 'favicon.png', 'favicon.svg', 'sw.js', 'manifest.webmanifest']);
 const STATIC_DIRS = new Set(['css', 'js', 'assets', 'help', 'vendor']);
-const DATA_DIR = path.join(__dirname, 'data');
+// DATA_DIR can point somewhere else, so the automatic tests never touch the real files
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data');
 const CATTLE_JSON = path.join(DATA_DIR, 'cattle.json');
 const CATTLE_CSV = path.join(DATA_DIR, 'cattle.csv');
 const TASKS_JSON = path.join(DATA_DIR, 'tasks.json');

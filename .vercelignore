@@ -12,3 +12,7 @@
 node_modules/
 /package.json
 /package-lock.json
+/tests/
+/playwright.config.js
+/test-results/
+/playwright-report/

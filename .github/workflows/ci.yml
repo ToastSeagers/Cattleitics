@@ -20,6 +20,7 @@ jobs:
           node --check js/app.js
           node --check js/db.js
           node --check js/mockData.js
+          node --check js/reports.js
 
       - name: Parse JSON data files
         run: |
@@ -41,3 +42,17 @@ jobs:
           npm run build:help
           git diff --exit-code help/ || { echo "help/ is stale. Run 'npm run build:help' and commit the result."; exit 1; }
           test -z "$(git ls-files --others --exclude-standard help/)" || { echo "help/ has untracked files. Run 'npm run build:help' and commit them."; exit 1; }
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser smoke test of the main flows
+        run: npm run test:smoke
+
+      - name: Keep the failure trace
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-results
+          path: test-results/
+          retention-days: 7

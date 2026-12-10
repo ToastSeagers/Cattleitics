@@ -19,9 +19,11 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build:help": "node scripts/build-help.js"
+    "build:help": "node scripts/build-help.js",
+    "test:smoke": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "marked": "^18.4.1",
     "supabase": "^3.5.0"
   }
