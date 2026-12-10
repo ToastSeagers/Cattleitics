@@ -48,6 +48,19 @@
         </div>
     </div>
 
+    <!-- Actions for the chosen animals (shown while choosing; kept outside the views so it stays fixed to the screen) -->
+    <div class="bulk-bar is-hidden" id="bulk-bar" role="region" aria-label="Actions for the selected animals">
+        <div class="bulk-bar-info">
+            <strong id="bulk-count">0 selected</strong>
+            <button type="button" class="bulk-link" id="btn-bulk-all">Select all shown</button>
+        </div>
+        <div class="bulk-bar-actions">
+            <button type="button" class="btn btn-gold" id="btn-bulk-move"><i class="fa-solid fa-person-walking-arrow-right" aria-hidden="true"></i> Move</button>
+            <button type="button" class="btn btn-secondary" id="btn-bulk-event"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i> Log event</button>
+            <button type="button" class="btn btn-secondary" id="btn-bulk-done">Done</button>
+        </div>
+    </div>
+
     <!-- Cloud mode only: shown while the browser has no connection -->
     <div class="offline-banner" id="offline-banner" role="status" hidden>
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
@@ -377,6 +390,10 @@
                         <span class="btn btn-secondary filter-toggle-label" aria-hidden="true"><i class="fa-solid fa-sliders"></i> Filters</span>
                     </div>
                     <div class="filter-selects">
+                    <select class="select-filter" id="filter-paddock" aria-label="Paddock">
+                        <option value="">All Paddocks</option>
+                    </select>
+
                     <select class="select-filter" id="filter-breed" aria-label="Breed">
                         <option value="">All Breeds</option>
                         <!-- Breeds are added from the list in the script near the end of this file -->
@@ -401,9 +418,16 @@
                         <option value="Active">Status: Active</option>
                         <option value="Sold">Status: Sold</option>
                         <option value="Deceased">Status: Deceased</option>
+                        <option value="Missing">Status: Missing</option>
                         <option value="">Status: All</option>
                     </select>
                     </div>
+                </div>
+
+                <!-- Count, and the switch for choosing several animals at once -->
+                <div class="herd-select-row">
+                    <span class="herd-count" id="herd-count" aria-live="polite"></span>
+                    <button type="button" class="btn btn-secondary" id="btn-herd-select" aria-pressed="false"><i class="fa-solid fa-list-check" aria-hidden="true"></i> <span>Select several</span></button>
                 </div>
 
                 <!-- Cattle Grid list -->
@@ -948,6 +972,7 @@
                             <option value="Active">Active</option>
                             <option value="Sold">Sold</option>
                             <option value="Deceased">Deceased</option>
+                            <option value="Missing">Missing</option>
                         </select>
                     </div>
 
@@ -1004,6 +1029,20 @@
                         <input type="text" class="form-control" id="form-buyer" placeholder="Buyer name" autocomplete="off">
                     </div>
 
+                    <!-- Died or went missing: when and why (asked when the status changes) -->
+                    <div class="form-group form-leave-group is-hidden">
+                        <label for="form-leave-date" id="form-leave-date-label">Date of death</label>
+                        <input type="date" class="form-control" id="form-leave-date" data-max-today>
+                    </div>
+                    <div class="form-group form-leave-group is-hidden">
+                        <label for="form-leave-reason" id="form-leave-reason-label">Cause</label>
+                        <select class="form-control" id="form-leave-reason"></select>
+                    </div>
+                    <div class="form-group span-2 form-leave-group is-hidden">
+                        <label for="form-leave-note">Notes (optional)</label>
+                        <input type="text" class="form-control" id="form-leave-note" placeholder="Anything worth remembering" autocomplete="off">
+                    </div>
+
                     <!-- Pedigree Dropdowns -->
                     <div class="form-group span-2" style="border-top: 1px dashed var(--border-color); padding-top: 1rem; margin-top: 0.5rem;">
                         <h4 style="color: var(--gold); font-size: 0.9rem;">Immediate Pedigree Parent Links</h4>
@@ -1045,6 +1084,7 @@
             
             <form id="timeline-event-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
                 <input type="hidden" id="event-cow-tag">
+                <p class="bulk-form-note" id="event-bulk-info" hidden></p>
                 
                 <div class="form-group">
                     <label for="event-date">Event Date *</label>

@@ -3297,3 +3297,80 @@ body:not([data-mode="server"]):not([data-mode="offline"]) #btn-reload-mocks { di
 html {
     overflow-x: hidden;
 }
+
+/* ==================== DEATHS AND LOSSES (FEAT-09) ==================== */
+.cow-status-missing { background: rgba(247, 127, 0, 0.9); color: #060a07; }
+
+/* ==================== CHOOSING SEVERAL ANIMALS (FEAT-02) ==================== */
+.herd-select-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+.herd-count { color: var(--text-muted); font-size: 0.9rem; }
+.cow-card.is-selecting { position: relative; }
+.cow-card.is-selecting::after {
+    content: '';
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: rgba(0, 0, 0, 0.55);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    z-index: 3;
+}
+.cow-card.is-selecting .cow-status-badge { right: 3rem; }
+.cow-card.is-selected { outline: 3px solid var(--gold); outline-offset: -1px; }
+.cow-card.is-selected::after {
+    content: '\2713';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: #1a1000;
+    background: var(--gold);
+    border-color: var(--gold);
+}
+.bulk-bar {
+    position: fixed;
+    left: var(--sidebar-width);
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+    padding: 0.75rem 1.25rem;
+    background: var(--bg-sidebar);
+    border-top: 2px solid var(--gold);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.45);
+}
+.bulk-bar-info { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+.bulk-bar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.bulk-link {
+    background: none;
+    border: none;
+    padding: 0.4rem 0;
+    color: var(--gold);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.bulk-form-note { font-size: 0.9rem; color: var(--text-muted); }
+.bulk-form-note strong { color: var(--gold); }
+/* Room so the last cards are not hidden behind the bar */
+body.herd-selecting #cattle-view { padding-bottom: 6rem; }
+@media (max-width: 768px) {
+    .bulk-bar { left: 0; bottom: calc(57px + env(safe-area-inset-bottom, 0px)); padding: 0.6rem 0.75rem; }
+    .bulk-bar-actions { width: 100%; }
+    .bulk-bar-actions .btn { flex: 1 1 0; justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+    body.herd-selecting #cattle-view { padding-bottom: 9rem; }
+}

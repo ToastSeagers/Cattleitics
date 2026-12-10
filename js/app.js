@@ -1194,7 +1194,7 @@ function parseCattleCsv(text, paddocks = []) {
         return { rows, errors: [{ line: 1, message: 'The first row must name the columns, and one must be "Tag ID".' }], notes };
     }
     const genders = { cow: 'Cow', bull: 'Bull', heifer: 'Heifer', steer: 'Steer', calf: 'Calf', female: 'Cow', male: 'Bull' };
-    const statuses = { active: 'Active', sold: 'Sold', deceased: 'Deceased', dead: 'Deceased' };
+    const statuses = { active: 'Active', sold: 'Sold', deceased: 'Deceased', dead: 'Deceased', died: 'Deceased', missing: 'Missing', lost: 'Missing', stolen: 'Missing' };
     const plain = v => String(v).trim().replace(/^'(?=[=+\-@])/, ''); // undo the export's formula guard
     const findPaddock = v => {
         const k = v.toLowerCase();
@@ -1217,7 +1217,7 @@ function parseCattleCsv(text, paddocks = []) {
                 else problems.push(`Gender "${cell}" is not one of Cow, Bull, Heifer, Steer, Calf`);
             } else if (field === 'status') {
                 if (statuses[cell.toLowerCase()]) cow.status = statuses[cell.toLowerCase()];
-                else problems.push(`Status "${cell}" is not one of Active, Sold, Deceased`);
+                else problems.push(`Status "${cell}" is not one of Active, Sold, Deceased, Missing`);
             } else if (field === 'pregnant') {
                 const u = cell.toUpperCase();
                 if (['TRUE', 'YES', 'Y', '1'].includes(u)) cow.pregnant = true;
@@ -1995,6 +1995,7 @@ function bindViewRouting() {
             const moreToggle = document.getElementById('nav-more-toggle');
             if (moreToggle) moreToggle.checked = false;
             if (!target) return; // sign out and shutdown rows have their own handlers
+            if (herdSelectMode && target !== 'cattle-view') setHerdSelectMode(false); // leaving the Herd ends the selection
 
             // Update navigation active status
             navItems.forEach(i => {
@@ -2315,6 +2316,7 @@ function emptyHerdActions() {
 
 function clearHerdFilters() {
     document.getElementById('search-cattle').value = '';
+    document.getElementById('filter-paddock').value = '';
     document.getElementById('filter-breed').value = '';
     document.getElementById('filter-gender').value = '';
     document.getElementById('filter-pregnancy').value = '';
@@ -2537,6 +2539,7 @@ function renderCattleHerd() {
     const genderVal = document.getElementById('filter-gender').value;
     const pregVal = document.getElementById('filter-pregnancy').value;
     const statusVal = document.getElementById('filter-status').value;
+    const paddockVal = fillHerdPaddockFilter();
 
     const filtered = currentCattleList.filter(cow => {
         // Search matches Name, Tag, Breed
@@ -2568,8 +2571,17 @@ function renderCattleHerd() {
 
         const matchesStatus = !statusVal || cow.status === statusVal;
 
-        return matchesSearch && matchesBreed && matchesGender && matchesPregnancy && matchesStatus;
+        const matchesPaddock = !paddockVal || (paddockVal === HERD_NO_PADDOCK ? isUnassigned(cow) : cow.pasture === paddockVal);
+
+        return matchesSearch && matchesBreed && matchesGender && matchesPregnancy && matchesStatus && matchesPaddock;
     });
+
+    // What is on screen now, for "Select all shown"; a choice that is no longer shown is dropped
+    herdShownTags = filtered.map(c => c.tagId);
+    [...herdSelected].forEach(tag => { if (!herdShownTags.includes(tag)) herdSelected.delete(tag); });
+    const countEl = document.getElementById('herd-count');
+    if (countEl) countEl.textContent = filtered.length === 1 ? '1 animal' : filtered.length + ' animals';
+    updateBulkBar();
 
     if (filtered.length === 0) {
         if (currentCattleList.length === 0) {
@@ -2627,9 +2639,227 @@ function renderCattleHerd() {
             </div>
         `;
 
-        card.addEventListener('click', () => openCattleDetailsModal(cow.tagId));
+        if (herdSelectMode) {
+            card.classList.add('is-selecting');
+            card.classList.toggle('is-selected', herdSelected.has(cow.tagId));
+            card.setAttribute('aria-pressed', herdSelected.has(cow.tagId) ? 'true' : 'false');
+        }
+        card.addEventListener('click', () => {
+            if (!herdSelectMode) { openCattleDetailsModal(cow.tagId); return; }
+            if (herdSelected.has(cow.tagId)) herdSelected.delete(cow.tagId); else herdSelected.add(cow.tagId);
+            card.classList.toggle('is-selected', herdSelected.has(cow.tagId));
+            card.setAttribute('aria-pressed', herdSelected.has(cow.tagId) ? 'true' : 'false');
+            updateBulkBar();
+        });
         container.appendChild(card);
     });
+}
+
+/**
+ * ==================== CHOOSING SEVERAL ANIMALS (FEAT-02) ====================
+ * "Select several" on the Herd screen turns a tap on a card into a tick. The bar at the
+ * bottom then moves the ticked animals or logs one event for all of them. Every animal
+ * gets its own history entry.
+ */
+const HERD_NO_PADDOCK = '__none__';
+let herdSelectMode = false;
+const herdSelected = new Set();
+let herdShownTags = [];
+let bulkActionTags = null;   // set while the move or event form is open for several animals
+
+/** Keeps the paddock filter's options in step with the paddocks; returns the chosen value. */
+function fillHerdPaddockFilter() {
+    const select = document.getElementById('filter-paddock');
+    if (!select) return '';
+    const chosen = select.value;
+    const wanted = [['', 'All Paddocks']].concat((currentPaddockList || []).map(p => [p.id, p.name]), [[HERD_NO_PADDOCK, 'No paddock yet']]);
+    const have = [...select.options].map(o => o.value + '|' + o.textContent).join('\n');
+    if (have !== wanted.map(w => w[0] + '|' + w[1]).join('\n')) {
+        select.innerHTML = '';
+        wanted.forEach(w => { const o = document.createElement('option'); o.value = w[0]; o.textContent = w[1]; select.appendChild(o); });
+        select.value = wanted.some(w => w[0] === chosen) ? chosen : '';
+    }
+    return select.value;
+}
+
+function setHerdSelectMode(on) {
+    herdSelectMode = !!on;
+    if (!herdSelectMode) herdSelected.clear();
+    const btn = document.getElementById('btn-herd-select');
+    if (btn) {
+        btn.setAttribute('aria-pressed', herdSelectMode ? 'true' : 'false');
+        const label = btn.querySelector('span');
+        if (label) label.textContent = herdSelectMode ? 'Stop selecting' : 'Select several';
+    }
+    document.body.classList.toggle('herd-selecting', herdSelectMode);
+    renderCattleHerd();
+}
+
+function updateBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    if (!bar) return;
+    bar.classList.toggle('is-hidden', !herdSelectMode);
+    const n = herdSelected.size;
+    document.getElementById('bulk-count').textContent = n + ' selected';
+    const all = document.getElementById('btn-bulk-all');
+    const allChosen = herdShownTags.length > 0 && n === herdShownTags.length;
+    all.textContent = allChosen ? 'Clear selection' : 'Select all shown (' + herdShownTags.length + ')';
+    all.hidden = herdShownTags.length === 0;
+    document.getElementById('btn-bulk-move').disabled = n === 0;
+    document.getElementById('btn-bulk-event').disabled = n === 0;
+}
+
+function animalsPhrase(n) { return n === 1 ? '1 animal' : n + ' animals'; }
+
+function openBulkMoveModal() {
+    if (herdSelected.size === 0) return;
+    document.getElementById('pasture-movement-form').reset();
+    document.getElementById('move-cow-tag').value = '';
+    document.getElementById('move-cow-info-text').textContent = animalsPhrase(herdSelected.size);
+    document.getElementById('move-target-pasture').value = '';
+    document.getElementById('move-reason').value = 'Paddock rotation';
+    bulkActionTags = [...herdSelected];
+    openModal('movement-form-modal');
+}
+
+function openBulkEventModal() {
+    if (herdSelected.size === 0) return;
+    openEventLoggerModal('');
+    bulkActionTags = [...herdSelected];
+    const info = document.getElementById('event-bulk-info');
+    info.innerHTML = 'Logging for <strong>' + esc(animalsPhrase(bulkActionTags.length)) + '</strong>. Each one gets this entry in its history.';
+    info.hidden = false;
+}
+
+/**
+ * Saves the same change to several animals, one after the other. `change(cow)` edits a
+ * copy and returns false to leave that animal alone. Returns { done, skipped, failed }
+ * or null when nothing could be started (offline, or already saving).
+ */
+async function saveForSeveral(form, tags, change, errorLabel) {
+    const result = { done: 0, skipped: 0, failed: [] };
+    const ok = await runSave(form, async () => {
+        for (const tag of tags) {
+            const found = currentCattleList.find(c => c.tagId === tag);
+            if (!found) { result.skipped++; continue; }
+            const cow = cloneRecord(found);
+            cow.history = cow.history || [];
+            if (change(cow) === false) { result.skipped++; continue; }
+            try {
+                await db.saveCow(cow);
+                result.done++;
+            } catch (err) {
+                console.error(errorLabel, tag, err);
+                result.failed.push(tag);
+                // Nothing will get through without a connection: stop instead of failing one by one
+                if (navigator.onLine === false || db.readOnly === true) throw err;
+            }
+        }
+        await loadAppState();
+    }, errorLabel);
+    if (!ok && result.done === 0 && result.failed.length === 0) return null;
+    return result;
+}
+
+/** Tells the farmer what a change to several animals did, and tidies up when it all worked. */
+function finishBulk(result, doneText, modalId, skippedText) {
+    if (!result) return;
+    const parts = [];
+    if (result.done > 0) parts.push(doneText(result.done));
+    if (result.skipped > 0) parts.push(skippedText ? skippedText(result.skipped) : animalsPhrase(result.skipped) + ' left as ' + (result.skipped === 1 ? 'it was' : 'they were') + '.');
+    if (result.failed.length > 0) parts.push('Could not save ' + result.failed.join(', ') + '. Try those again.');
+    if (parts.length === 0) parts.push('Nothing needed changing.');
+    showToast(parts.join(' '), result.failed.length > 0 ? 'error' : 'success');
+    bulkActionTags = null;
+    closeModal(modalId);
+    if (result.failed.length === 0) {
+        setHerdSelectMode(false);
+    } else {
+        herdSelected.clear();
+        result.failed.forEach(tag => herdSelected.add(tag));
+        renderCattleHerd();
+    }
+    renderDashboard();
+    renderPasturesView();
+}
+
+/** Adds one history entry to an animal and applies what a pregnancy entry means. */
+function applyEventToCow(cow, event, outcome) {
+    cow.history = cow.history || [];
+    if (outcome) {
+        const outcomeText = { confirmed: 'Confirmed pregnant', open: 'Open (not pregnant)', calved: 'Calved' }[outcome];
+        if (outcomeText && !event.description.toLowerCase().includes(outcomeText.toLowerCase())) {
+            event.description = `${event.description} Result: ${outcomeText}.`;
+        }
+    }
+    cow.history.push(event);
+    if (outcome === 'confirmed') {
+        cow.pregnant = true;
+    } else if (outcome === 'open' || outcome === 'calved') {
+        cow.pregnant = false;
+        cow.expectedCalvingDate = null;
+    } else if (event.type === 'Pregnancy') {
+        const text = event.description.toLowerCase();
+        const negated = /\b(not|un-?confirmed|negative|open|empty|no)\b/.test(text);
+        if (!negated && (text.includes('confirmed pregnant') || text.includes('inseminated'))) {
+            cow.pregnant = true;
+        } else if (text.includes('calved') || text.includes('gave birth')) {
+            cow.pregnant = false;
+            cow.expectedCalvingDate = null;
+        }
+    }
+}
+
+/**
+ * ==================== DEATHS AND LOSSES (FEAT-09) ====================
+ * When the status changes to Deceased or Missing the form asks when and why, and the
+ * answer goes into the animal's history. Head counts only ever count Active animals;
+ * the others stay in the herd list (Status filter) and in pedigrees.
+ */
+const LEAVE_REASONS = {
+    Deceased: ['Unknown', 'Illness or disease', 'Calving difficulty', 'Stillborn or died as a young calf', 'Predator', 'Snake bite', 'Lightning', 'Poisonous plant', 'Tick-borne disease', 'Drought or poor condition', 'Accident or injury', 'Old age', 'Slaughtered for own use', 'Other'],
+    Missing: ['Unknown', 'Strayed', 'Theft suspected', 'Other']
+};
+
+/** Shows the sale fields for Sold, and the date and reason fields when an animal has just died or gone missing. */
+function updateStatusFields() {
+    const form = document.getElementById('cattle-add-edit-form');
+    const status = document.getElementById('form-status').value;
+    document.querySelectorAll('.form-sale-group').forEach(f => f.classList.toggle('is-hidden', status !== 'Sold'));
+    const asking = !!LEAVE_REASONS[status] && status !== (form.dataset.originalStatus || '');
+    document.querySelectorAll('.form-leave-group').forEach(f => f.classList.toggle('is-hidden', !asking));
+    if (!asking) return;
+    document.getElementById('form-leave-date-label').textContent = status === 'Deceased' ? 'Date of death' : 'Date last seen';
+    document.getElementById('form-leave-reason-label').textContent = status === 'Deceased' ? 'Cause' : 'What happened';
+    const select = document.getElementById('form-leave-reason');
+    if (select.dataset.forStatus !== status) {
+        select.innerHTML = '';
+        LEAVE_REASONS[status].forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; select.appendChild(o); });
+        select.dataset.forStatus = status;
+    }
+    const dateField = document.getElementById('form-leave-date');
+    if (!dateField.value) dateField.value = todayLocal();
+}
+
+/** The history entry for a change of status, or null when the status did not change. */
+function statusChangeEntry(previous, cow) {
+    if (cow.status === previous) return null;
+    const sentence = t => (/[.!?]$/.test(t) ? t : t + '.');
+    if (LEAVE_REASONS[cow.status]) {
+        const reason = document.getElementById('form-leave-reason').value || 'Unknown';
+        const note = document.getElementById('form-leave-note').value.trim();
+        const date = document.getElementById('form-leave-date').value || todayLocal();
+        const text = (cow.status === 'Deceased' ? 'Died. Cause: ' : 'Went missing. What happened: ') + reason + '.' + (note ? ' ' + sentence(note) : '');
+        return newHistoryEntry(date, 'General', text, currentPerformer());
+    }
+    if (cow.status === 'Sold') {
+        const text = 'Sold' + (cow.buyer ? ' to ' + cow.buyer : '') + (cow.salePrice > 0 ? ' for ' + formatCurrencyZAR(cow.salePrice) : '') + '.';
+        return newHistoryEntry(cow.saleDate || todayLocal(), 'Financial', text, currentPerformer());
+    }
+    if (cow.status === 'Active' && previous) {
+        return newHistoryEntry(todayLocal(), 'General', 'Back in the herd (was ' + previous.toLowerCase() + ').', currentPerformer());
+    }
+    return null;
 }
 
 /**
@@ -3023,6 +3253,7 @@ function bindFiltering() {
             searchBox.focus();
         });
     }
+    document.getElementById('filter-paddock').addEventListener('change', renderCattleHerd);
     document.getElementById('filter-breed').addEventListener('change', renderCattleHerd);
     document.getElementById('filter-gender').addEventListener('change', renderCattleHerd);
     document.getElementById('filter-pregnancy').addEventListener('change', renderCattleHerd);
@@ -3166,6 +3397,12 @@ function bindFormHandlers() {
             ]
         };
 
+        // A change of status (died, went missing, sold, back in the herd) goes into the history
+        const previousStatus = originalTag ? ((currentCattleList.find(c => c.tagId === originalTag) || {}).status || '') : 'Active';
+        if (LEAVE_REASONS[newCow.status]) { newCow.pregnant = false; newCow.expectedCalvingDate = null; newCow.inseminationMethod = null; }
+        const statusEntry = statusChangeEntry(previousStatus, newCow);
+        if (statusEntry) newCow.history.push(statusEntry);
+
         const saved = await runSave(cowForm, async () => {
             // A tag change is one rename (the row, its history and photo stay
             // together), never delete-then-save.
@@ -3195,6 +3432,21 @@ function bindFormHandlers() {
     eventForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         
+        if (bulkActionTags) {
+            const fields = {
+                date: document.getElementById('event-date').value,
+                type: document.getElementById('event-type').value,
+                description: document.getElementById('event-desc').value.trim(),
+                performer: document.getElementById('event-performer').value.trim() || currentPerformer()
+            };
+            const bulkOutcome = fields.type === 'Pregnancy' ? document.getElementById('event-preg-outcome').value : '';
+            const result = await saveForSeveral(eventForm, bulkActionTags, (cow) => {
+                applyEventToCow(cow, newHistoryEntry(fields.date, fields.type, fields.description, fields.performer), bulkOutcome);
+            }, 'Could not save this event');
+            finishBulk(result, n => 'Event logged for ' + animalsPhrase(n) + '.', 'event-form-modal');
+            return;
+        }
+
         const cowTag = document.getElementById('event-cow-tag').value;
         const found = currentCattleList.find(c => c.tagId === cowTag);
 
@@ -3308,6 +3560,19 @@ function bindFormHandlers() {
         const newPasture = document.getElementById('move-target-pasture').value;
         const reason = document.getElementById('move-reason').value.trim() || 'Paddock rotation';
 
+        if (bulkActionTags) {
+            const targetName = getPaddockName(newPasture);
+            const result = await saveForSeveral(movementForm, bulkActionTags, (cow) => {
+                if ((cow.pasture || '') === (newPasture || '')) return false;   // already there
+                const from = getPaddockName(cow.pasture);
+                cow.pasture = newPasture;
+                cow.history.push(newHistoryEntry(todayLocal(), 'Move', `Relocated from ${from} to ${targetName}. Reason: ${reason}.`, currentPerformer()));
+            }, 'Could not move these animals');
+            finishBulk(result, n => 'Moved ' + animalsPhrase(n) + ' to ' + targetName + '.', 'movement-form-modal',
+                n => animalsPhrase(n) + (n === 1 ? ' was' : ' were') + ' already there.');
+            return;
+        }
+
         const found = currentCattleList.find(c => c.tagId === cowTag);
         if (found) {
             // Work on a copy; the animal on screen changes only after the save worked.
@@ -3406,15 +3671,19 @@ function bindFormHandlers() {
 
     // Toggle sales fields based on Status
     const statusSelect = document.getElementById('form-status');
-    statusSelect.addEventListener('change', () => {
-        const val = statusSelect.value;
-        const saleFields = document.querySelectorAll('.form-sale-group');
-        if (val === 'Sold') {
-            saleFields.forEach(f => f.classList.remove('is-hidden'));
-        } else {
-            saleFields.forEach(f => f.classList.add('is-hidden'));
-        }
+    statusSelect.addEventListener('change', updateStatusFields);
+
+    // Choosing several animals on the Herd screen
+    document.getElementById('btn-herd-select').addEventListener('click', () => setHerdSelectMode(!herdSelectMode));
+    document.getElementById('btn-bulk-done').addEventListener('click', () => setHerdSelectMode(false));
+    document.getElementById('btn-bulk-all').addEventListener('click', () => {
+        const allChosen = herdShownTags.length > 0 && herdSelected.size === herdShownTags.length;
+        herdSelected.clear();
+        if (!allChosen) herdShownTags.forEach(tag => herdSelected.add(tag));
+        renderCattleHerd();
     });
+    document.getElementById('btn-bulk-move').addEventListener('click', openBulkMoveModal);
+    document.getElementById('btn-bulk-event').addEventListener('click', openBulkEventModal);
 
     document.getElementById('paddock-add-edit-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -4157,6 +4426,10 @@ function openCattleFormModal(tagId = null) {
         document.getElementById('form-dob').value = '';
     }
 
+    // The date and reason are asked only when the status changes away from this one
+    form.dataset.originalStatus = tagId ? document.getElementById('form-status').value : 'Active';
+    updateStatusFields();
+
     openModal('cow-form-modal');
 }
 
@@ -4169,6 +4442,8 @@ function openEventLoggerModal(tagId) {
     document.getElementById('event-date').value = todayLocal();
     document.getElementById('event-performer').value = currentPerformer();
     document.getElementById('event-preg-outcome-group').hidden = true; // only for pregnancy checks
+    bulkActionTags = null;
+    document.getElementById('event-bulk-info').hidden = true;
 
     openModal('event-form-modal');
 }
@@ -4216,6 +4491,7 @@ function openRelocationModal(tagId) {
     const cow = currentCattleList.find(c => c.tagId === tagId);
     if (!cow) return;
 
+    bulkActionTags = null;
     document.getElementById('pasture-movement-form').reset();
     document.getElementById('move-cow-tag').value = tagId;
     document.getElementById('move-cow-info-text').textContent = `${cow.tagId} - ${cow.name || 'Unnamed'}`;
