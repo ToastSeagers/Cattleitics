@@ -27,6 +27,8 @@ jobs:
           }
           check "" 200 text/html
           check js/app.js 200 javascript
+          check js/breeds.js 200 javascript
+          check js/form-helpers.js 200 javascript
           check js/db.js 200 javascript
           check css/styles.css 200 text/css
           check vendor/supabase/supabase.js 200 javascript

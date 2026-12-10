@@ -3374,6 +3374,9 @@ function bindFormHandlers() {
         const reproFields = document.querySelectorAll('.reproduction-field');
         if (val === 'Cow' || val === 'Heifer') {
             reproFields.forEach(f => f.classList.remove('is-hidden'));
+            // The pregnancy details only show once "Pregnant" is ticked
+            const isPregnant = document.getElementById('form-pregnant').checked;
+            document.querySelectorAll('.pregnancy-details-group').forEach(g => g.classList.toggle('is-hidden', !isPregnant));
         } else {
             reproFields.forEach(f => f.classList.add('is-hidden'));
             document.getElementById('form-pregnant').checked = false;

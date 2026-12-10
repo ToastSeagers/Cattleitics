@@ -10,7 +10,7 @@
         { "key": "Permissions-Policy", "value": "geolocation=(self), camera=(self), microphone=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://pgerylvrwlyhviptwtym.supabase.co; connect-src 'self' https://pgerylvrwlyhviptwtym.supabase.co wss://pgerylvrwlyhviptwtym.supabase.co https://*.tile.openstreetmap.org https://server.arcgisonline.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://pgerylvrwlyhviptwtym.supabase.co; connect-src 'self' https://pgerylvrwlyhviptwtym.supabase.co wss://pgerylvrwlyhviptwtym.supabase.co https://*.tile.openstreetmap.org https://server.arcgisonline.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         }
       ]
     },

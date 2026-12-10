@@ -22,6 +22,8 @@ const PRECACHE = [
     '/js/snapshot.js',
     '/js/db.js',
     '/js/mockData.js',
+    '/js/form-helpers.js',
+    '/js/breeds.js',
     '/js/app.js',
     '/js/pwa.js',
     '/manifest.webmanifest',
