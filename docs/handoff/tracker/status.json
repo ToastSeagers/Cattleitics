@@ -280,8 +280,8 @@
   "Short in-app guide links to the live help."
  ],
  "UX-18": [
-  "doing",
-  "Mostly done; about 60 inline display toggles remain."
+  "done",
+  "No inline handlers or inline display styles remain; the two inline scripts moved to files, so the security policy no longer allows inline scripts."
  ],
  "DOC-06": [
   "doing",

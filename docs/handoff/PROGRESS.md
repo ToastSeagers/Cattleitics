@@ -41,6 +41,8 @@ Read this first when picking the project up again. The per-task status is in the
 
 - **Git history restarted (10 December 2026):** the repository now has one starting commit; the earlier 110 commits, which held a real farm's records and photos, were removed from `main` and the old branch was deleted. A scan of every old commit found no credentials (only the public Supabase key). A private backup of the old history is kept outside the repository by the owner. GitHub still keeps the old commits reachable by commit ID through pull request 1 until the repository is deleted and recreated, or GitHub Support purges them. Old Vercel deployments are behind Vercel sign-in.
 
+- **UX-18 finished (10 December 2026):** no inline event handlers or inline display styles remain; show and hide uses the `.is-hidden` class. The two inline scripts moved to `js/form-helpers.js` and `js/breeds.js`, and `script-src` in `vercel.json` no longer has `unsafe-inline`. Checked locally under the strict policy and signed in on the live site.
+
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
 
 Passed, with a throwaway animal that was deleted afterwards: add an animal without a paddock, duplicate tag refused, HTML in a name shown as text, add and delete a history event, add a task and complete it with "Yes, record it", rename a tag (history and the task followed), delete the animal (the task's link was cleared), paddock map tiles and outlines, team list, Settings, service worker active and the offline copy saved. No console errors.
@@ -58,7 +60,6 @@ Seen once and not reproduced: after a reload the app opened on the other farm ra
 1. Signed-in testing covers one desktop session only (see above). Sign-up with email confirmation, a second user, and the installed app without signal are untested.
 2. Cattle can only be moved one at a time.
 3. History events cannot be edited (they can be deleted by owners and admins).
-4. About 60 inline `display` toggles remain (UX-18 item 2).
 5. The user docs have no screenshots (DOC-02) and were written from the code.
 6. Map tile caching relies on the tile servers allowing it; their terms for caching were not checked.
 
