@@ -161,6 +161,34 @@ test.describe.serial('main flows on a laptop', () => {
         await expect(page.locator('#view-title')).toHaveText('Task Board');
         await goTo(page, 'settings-view');
         await expect(page.locator('#view-title')).toHaveText('Data Settings');
+
+        // The Back button steps back through the screens
+        await page.goBack();
+        await expect(page.locator('#tasks-view')).toBeVisible();
+        await page.goBack();
+        await expect(page.locator('#pastures-view')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('cancel asks before throwing away what was typed', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await goTo(page, 'cattle-view');
+        await page.locator('#btn-add-cow-shortcut').click();
+        await page.locator('#btn-cancel-form').click();                 // nothing typed: closes straight away
+        await expect(page.locator('#cow-form-modal')).not.toHaveClass(/active/);
+
+        await page.locator('#btn-add-cow-shortcut').click();
+        await page.locator('#form-tag-id').fill('SMOKE-2');
+        await page.locator('#btn-cancel-form').click();
+        await expect(page.locator('#confirm-dialog')).toHaveClass(/active/);
+        await page.locator('#confirm-cancel').click();                      // keep editing
+        await expect(page.locator('#cow-form-modal')).toHaveClass(/active/);
+        await expect(page.locator('#form-tag-id')).toHaveValue('SMOKE-2');
+        await page.locator('#btn-cancel-form').click();
+        await page.locator('#confirm-ok').click();                          // discard
+        await expect(page.locator('#cow-form-modal')).not.toHaveClass(/active/);
+        expect(await page.evaluate(() => currentCattleList.some(c => c.tagId === 'SMOKE-2'))).toBe(false);
         expect(errors).toEqual([]);
     });
 });

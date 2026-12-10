@@ -1997,6 +1997,12 @@ function bindViewRouting() {
             if (!target) return; // sign out and shutdown rows have their own handlers
             if (herdSelectMode && target !== 'cattle-view') setHerdSelectMode(false); // leaving the Herd ends the selection
 
+            // One history step for each change of screen, so the phone's Back button returns to the last screen
+            const showing = document.querySelector('.app-view.active');
+            if (!viewFromHistory && showing && showing.id !== target) {
+                try { history.pushState({ view: target }, ''); } catch (err) { /* history not available */ }
+            }
+
             // Update navigation active status
             navItems.forEach(i => {
                 i.classList.remove('active');
@@ -3929,35 +3935,35 @@ function bindModals() {
     });
 
     document.getElementById('btn-close-form').addEventListener('click', () => {
-        closeModal('cow-form-modal');
+        requestCloseModal('cow-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-cancel-form').addEventListener('click', () => {
-        closeModal('cow-form-modal');
+        requestCloseModal('cow-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-close-event-form').addEventListener('click', () => {
-        closeModal('event-form-modal');
+        requestCloseModal('event-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-cancel-event-form').addEventListener('click', () => {
-        closeModal('event-form-modal');
+        requestCloseModal('event-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-close-task-modal').addEventListener('click', () => {
-        closeModal('task-form-modal');
+        requestCloseModal('task-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-cancel-task-form').addEventListener('click', () => {
-        closeModal('task-form-modal');
+        requestCloseModal('task-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-close-movement-form').addEventListener('click', () => {
-        closeModal('movement-form-modal');
+        requestCloseModal('movement-form-modal');   // asks first if something was typed
     });
 
     document.getElementById('btn-cancel-movement-form').addEventListener('click', () => {
-        closeModal('movement-form-modal');
+        requestCloseModal('movement-form-modal');   // asks first if something was typed
     });
 
     // Profile detail shortcuts
@@ -4032,11 +4038,11 @@ function bindModals() {
     document.getElementById('btn-add-paddock').addEventListener('click', () => openPaddockFormModal());
     
     document.getElementById('btn-close-paddock-modal').addEventListener('click', () => {
-        closeModal('paddock-form-modal');
+        requestCloseModal('paddock-form-modal');   // asks first if something was typed
     });
     
     document.getElementById('btn-cancel-paddock-form').addEventListener('click', () => {
-        closeModal('paddock-form-modal');
+        requestCloseModal('paddock-form-modal');   // asks first if something was typed
     });
 
     // Paddock Boundaries visual drawer click
@@ -5438,6 +5444,7 @@ async function requestCloseModal(id) {
  * browser history, so Back closes the top pop-up (like its X) instead of leaving the app.
  * When the last pop-up is closed another way, that step is taken back quietly.
  */
+let viewFromHistory = false;    // a change of screen caused by Back, which must not add a history step
 let modalHistoryHeld = false;   // the extra history step is in place
 let modalHistoryIgnore = 0;     // Back moves made by the app itself, to be ignored
 
@@ -5467,7 +5474,16 @@ window.addEventListener('popstate', async () => {
     }
     modalHistoryHeld = false;
     const top = modalStack[modalStack.length - 1];
-    if (!top) return;
+    if (!top) {
+        // Nothing is open, so Back means the screen before this one
+        const wanted = (history.state && history.state.view) || 'dashboard-view';
+        const showing = document.querySelector('.app-view.active');
+        if (showing && showing.id !== wanted && document.querySelector('.nav-item[data-target="' + wanted + '"]')) {
+            viewFromHistory = true;
+            try { showView(wanted); } finally { viewFromHistory = false; }
+        }
+        return;
+    }
     await requestCloseModal(top.id);
     // Something is still open (a pop-up underneath, or "Keep editing" was chosen)
     if (modalStack.length > 0) modalHistoryHold();
