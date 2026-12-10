@@ -385,8 +385,15 @@ function updateOfflineBanner() {
     if (retry) retry.hidden = !readOnly;
     banner.hidden = !(offline || readOnly);
     document.body.classList.toggle('is-offline', offline || readOnly);
-    // Leave room for the banner so it does not cover the top of the page
-    document.documentElement.style.setProperty('--offline-banner-height', (offline || readOnly) ? banner.offsetHeight + 'px' : '0px');
+    // Leave room for the banner so it does not cover the top of the page. Its height changes
+    // with the wording and the screen width, so it is measured whenever it changes size.
+    if (!banner.dataset.observed && typeof ResizeObserver === 'function') {
+        banner.dataset.observed = '1';
+        new ResizeObserver(() => {
+            document.documentElement.style.setProperty('--offline-banner-height', banner.hidden ? '0px' : banner.offsetHeight + 'px');
+        }).observe(banner);
+    }
+    document.documentElement.style.setProperty('--offline-banner-height', banner.hidden ? '0px' : banner.offsetHeight + 'px');
     if (offline || readOnly) {
         wasOffline = true;
     } else if (wasOffline && db.mode === 'supabase') {
