@@ -390,5 +390,9 @@
  "FEAT-06": [
   "done",
   "Days grazed and rested per paddock from recorded moves, optional rest target, report."
+ ],
+ "WEB-03": [
+  "done",
+  "Website page refreshed with new screenshots and the December features, deployed 10 December 2026."
  ]
 }
