@@ -276,12 +276,12 @@ async function recentreFarmMap() {
 
 /** Full-page message with a Retry button (used when the farm or service cannot be reached). */
 function showBlockingScreen(icon, title, message) {
-    document.querySelector('.app-container').style.display = 'none';
+    document.querySelector('.app-container').classList.add('is-hidden');
     const onboarding = document.getElementById('onboarding-screen');
-    if (onboarding) onboarding.style.display = 'none';
+    if (onboarding) onboarding.classList.add('is-hidden');
     const authScreen = document.getElementById('auth-screen');
     if (!authScreen) { showToast(title + '. ' + message, 'error'); return; }
-    authScreen.style.display = 'flex';
+    authScreen.classList.remove('is-hidden');
     authScreen.querySelector('.auth-container').innerHTML = `
         <div class="auth-logo">
             <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
@@ -290,7 +290,7 @@ function showBlockingScreen(icon, title, message) {
         <div class="auth-form-box">
             <h3><i class="fa-solid ${esc(icon)}"></i> ${esc(title)}</h3>
             <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">${esc(message)}</p>
-            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="window.location.reload()">
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" data-action="reload-page">
                 <i class="fa-solid fa-rotate-right"></i> Retry
             </button>
         </div>
@@ -463,7 +463,7 @@ function syncFarmSwitcher() {
             option.textContent = ((document.querySelector('.logo-text span') || {}).textContent || 'Support farm') + ' (support)';
             select.appendChild(option);
         }
-        switcher.style.display = 'block';
+        switcher.classList.remove('is-hidden');
     }
     if ([...select.options].some(o => o.value === db.farmId)) select.value = db.farmId;
 }
@@ -485,7 +485,7 @@ function showPasswordRecoveryForm() {
             <input type="password" id="recovery-password" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
             <label for="recovery-password-confirm">Type it again</label>
             <input type="password" id="recovery-password-confirm" class="form-control" minlength="8" autocomplete="new-password" required style="width: 100%; margin-bottom: 0.75rem;">
-            <div id="recovery-message" style="display: none; color: var(--danger-text); margin-bottom: 0.75rem;"></div>
+            <div id="recovery-message" class="is-hidden" style="color: var(--danger-text); margin-bottom: 0.75rem;"></div>
             <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Save new password</button>
         </form>
     `;
@@ -497,7 +497,7 @@ function showPasswordRecoveryForm() {
         const message = document.getElementById('recovery-message');
         const pw = document.getElementById('recovery-password').value;
         const again = document.getElementById('recovery-password-confirm').value;
-        message.style.display = 'none';
+        message.classList.add('is-hidden');
         try {
             if (pw.length < 8) throw new Error('The password must be at least 8 characters.');
             if (pw !== again) throw new Error('The two passwords do not match.');
@@ -506,7 +506,7 @@ function showPasswordRecoveryForm() {
             showToast('Your password has been changed.', 'success');
         } catch (err) {
             message.textContent = err.message || 'Could not change the password.';
-            message.style.display = 'block';
+            message.classList.remove('is-hidden');
         } finally {
             unlock();
         }
@@ -555,8 +555,8 @@ function setBusy(buttons, label) {
  */
 function showAuthScreen() {
     const authScreen = document.getElementById('auth-screen');
-    if (authScreen) authScreen.style.display = 'flex';
-    document.querySelector('.app-container').style.display = 'none';
+    if (authScreen) authScreen.classList.remove('is-hidden');
+    document.querySelector('.app-container').classList.add('is-hidden');
 }
 
 /**
@@ -564,8 +564,8 @@ function showAuthScreen() {
  */
 function hideAuthScreen() {
     const authScreen = document.getElementById('auth-screen');
-    if (authScreen) authScreen.style.display = 'none';
-    document.querySelector('.app-container').style.display = '';
+    if (authScreen) authScreen.classList.add('is-hidden');
+    document.querySelector('.app-container').classList.remove('is-hidden');
 }
 
 /**
@@ -578,28 +578,28 @@ function bindAuthHandlers() {
     // Toggle between login and signup
     document.getElementById('show-signup').addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById('auth-login-box').style.display = 'none';
-        document.getElementById('auth-signup-box').style.display = 'block';
+        document.getElementById('auth-login-box').classList.add('is-hidden');
+        document.getElementById('auth-signup-box').classList.remove('is-hidden');
     });
 
     document.getElementById('show-login').addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById('auth-signup-box').style.display = 'none';
-        document.getElementById('auth-forgot-box').style.display = 'none';
-        document.getElementById('auth-login-box').style.display = 'block';
+        document.getElementById('auth-signup-box').classList.add('is-hidden');
+        document.getElementById('auth-forgot-box').classList.add('is-hidden');
+        document.getElementById('auth-login-box').classList.remove('is-hidden');
     });
 
     // Show forgot password
     document.getElementById('show-forgot-password').addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById('auth-login-box').style.display = 'none';
-        document.getElementById('auth-forgot-box').style.display = 'block';
+        document.getElementById('auth-login-box').classList.add('is-hidden');
+        document.getElementById('auth-forgot-box').classList.remove('is-hidden');
     });
 
     document.getElementById('show-login-from-forgot').addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById('auth-forgot-box').style.display = 'none';
-        document.getElementById('auth-login-box').style.display = 'block';
+        document.getElementById('auth-forgot-box').classList.add('is-hidden');
+        document.getElementById('auth-login-box').classList.remove('is-hidden');
     });
 
     // Forgot password form
@@ -773,10 +773,10 @@ async function runInitializeApp() {
             if (!db.farmId) {
                 if (farms && farms.length === 0) {
                     // No farm access at all — show waiting message
-                    document.querySelector('.app-container').style.display = 'none';
+                    document.querySelector('.app-container').classList.add('is-hidden');
                     const authScreen = document.getElementById('auth-screen');
                     if (authScreen) {
-                        authScreen.style.display = 'flex';
+                        authScreen.classList.remove('is-hidden');
                         authScreen.querySelector('.auth-container').innerHTML = `
                             <div class="auth-logo">
                                 <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
@@ -788,7 +788,7 @@ async function runInitializeApp() {
                                 ${db.farmCreateError ? `<p style="color: var(--danger-text); line-height: 1.6; margin-bottom: 1rem;">We tried to set up a farm for you but could not: ${esc(db.farmCreateError.message || 'unknown problem')}. Reload the page to try again.</p>` : ''}
                                 <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">Ask your farm manager or owner to add you using your email address. They can do this from their <strong>Data Settings → Farm Team Members</strong> section.</p>
                                 <p style="color: var(--text-muted); font-size: 0.85rem; border-top: 1px dashed var(--border-color); padding-top: 0.75rem;">Want to manage your own farm instead? Sign out and create a new account with a farm name.</p>
-                                <button class="btn btn-secondary" style="width: 100%; justify-content: center; margin-top: 1rem;" onclick="db.signOut().then(() => window.location.reload())">
+                                <button class="btn btn-secondary" style="width: 100%; justify-content: center; margin-top: 1rem;" data-action="sign-out-reload">
                                     <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
                                 </button>
                             </div>
@@ -849,8 +849,8 @@ function bindAppOnce() {
  * Shows the onboarding screen for new users.
  */
 function showOnboardingScreen() {
-    document.getElementById('onboarding-screen').style.display = 'flex';
-    document.querySelector('.app-container').style.display = 'none';
+    document.getElementById('onboarding-screen').classList.remove('is-hidden');
+    document.querySelector('.app-container').classList.add('is-hidden');
 
     // Initialize the onboarding map after a brief delay (DOM needs to be visible)
     setTimeout(() => {
@@ -925,8 +925,8 @@ async function finishOnboarding(options) {
     }
     onboardingCoords = null;
 
-    document.getElementById('onboarding-screen').style.display = 'none';
-    document.querySelector('.app-container').style.display = '';
+    document.getElementById('onboarding-screen').classList.add('is-hidden');
+    document.querySelector('.app-container').classList.remove('is-hidden');
 
     await seedDemoData();
     await loadAppState();
@@ -1001,7 +1001,7 @@ function bindOnboardingHandlers() {
         const file = e.target.files[0];
         if (!file) return;
 
-        statusEl.style.display = 'block';
+        statusEl.classList.remove('is-hidden');
         statusEl.style.color = 'var(--text-muted)';
         statusEl.style.whiteSpace = 'pre-line';
         statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processing file...';
@@ -1363,7 +1363,7 @@ async function initFarmSwitcher() {
     const select = document.getElementById('farm-switcher-select');
     if (!switcher || !select) return;
 
-    switcher.style.display = 'block';
+    switcher.classList.remove('is-hidden');
     select.innerHTML = farms.map(f => 
         `<option value="${esc(f.id)}" ${esc(f.id === db.farmId ? 'selected' : '')}>${esc(f.name)} (${esc(f.role)})</option>`
     ).join('');
@@ -1390,7 +1390,7 @@ async function initFarmSwitcher() {
 function initAdminPanel() {
     if (!db.isSuperAdmin()) return;
     const adminNav = document.getElementById('nav-admin-panel');
-    if (adminNav) adminNav.style.display = '';
+    if (adminNav) adminNav.classList.remove('is-hidden');
 }
 
 /**
@@ -1477,6 +1477,50 @@ function downloadAdminStatsCsv() {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+/** Delegated click handler for data-action attributes (replaces inline onclick handlers). */
+function handleDataAction(e, root) {
+    const el = e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!el || (root && !root.contains(el))) return;
+    switch (el.dataset.action) {
+        case 'reload-page':
+            window.location.reload();
+            break;
+        case 'sign-out-reload':
+            db.signOut().then(() => window.location.reload());
+            break;
+        case 'admin-access-farm':
+            adminAccessFarm(el.dataset.farmId, el.dataset.farmName);
+            break;
+        case 'toggle-admin-detail': {
+            const detail = el.querySelector('.admin-detail');
+            if (detail) detail.classList.toggle('is-hidden');
+            break;
+        }
+        case 'remove-farm-member':
+            removeFarmMember(el.dataset.userId);
+            break;
+        case 'open-cattle':
+            openCattleDetailsModal(el.dataset.tag);
+            break;
+        case 'goto-view': {
+            const nav = document.querySelector('[data-target="' + el.dataset.navTarget + '"]');
+            if (nav) nav.click();
+            break;
+        }
+    }
+}
+document.addEventListener('click', (e) => handleDataAction(e));
+
+/** Paddock thumbnail buttons sit inside clickable cards, so they bind directly and stop the click reaching the card. */
+function bindThumbButtons(root) {
+    root.querySelectorAll('[data-action="open-cattle-thumb"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCattleDetailsModal(btn.dataset.tag);
+        });
+    });
+}
+
 document.addEventListener('click', (e) => {
     const target = e.target.closest ? e.target.closest('#btn-admin-stats-refresh, #btn-admin-stats-csv') : null;
     if (!target || !db.isSuperAdmin()) return;
@@ -1504,7 +1548,7 @@ async function renderAdminPanel() {
                                 <strong>${esc(f.name || 'Unnamed Farm')}</strong>
                                 <span>${memberCount} member${memberCount !== 1 ? 's' : ''}</span>
                             </div>
-                            <button class="btn btn-secondary btn-sm" data-farm-id="${esc(f.id)}" data-farm-name="${esc(f.name || '')}" onclick="adminAccessFarm(this.dataset.farmId, this.dataset.farmName)">
+                            <button class="btn btn-secondary btn-sm" data-farm-id="${esc(f.id)}" data-farm-name="${esc(f.name || '')}" data-action="admin-access-farm">
                                 <i class="fa-solid fa-right-to-bracket"></i> Access
                             </button>
                         </div>
@@ -1531,7 +1575,7 @@ async function renderAdminPanel() {
                     const createdDate = u.created_at ? (Number.isNaN(new Date(u.created_at).getTime()) ? 'Unknown' : new Date(u.created_at).toLocaleDateString()) : 'Unknown';
 
                     return `
-                        <div class="admin-item" style="flex-direction: column; align-items: stretch; cursor: pointer;" onclick="this.querySelector('.admin-detail').style.display = this.querySelector('.admin-detail').style.display === 'none' ? 'block' : 'none'">
+                        <div class="admin-item" style="flex-direction: column; align-items: stretch; cursor: pointer;" data-action="toggle-admin-detail">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <div class="admin-item-info">
                                     <strong>${esc(u.owner_name || 'No name set')}</strong>
@@ -1539,7 +1583,7 @@ async function renderAdminPanel() {
                                 </div>
                                 <i class="fa-solid fa-chevron-down" style="color: var(--text-muted); font-size: 0.75rem;"></i>
                             </div>
-                            <div class="admin-detail" style="display: none; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
+                            <div class="admin-detail is-hidden" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-color); font-size: 0.85rem;">
                                 <p style="margin-bottom: 0.3rem;"><strong style="color: var(--text-muted);">User ID:</strong> <code style="font-size: 0.75rem;">${esc(u.id)}</code></p>
                                 <p style="margin-bottom: 0.3rem;"><strong style="color: var(--text-muted);">Email:</strong> (see Auth panel in Supabase)</p>
                                 <p style="margin-bottom: 0.5rem;"><strong style="color: var(--text-muted);">Farms:</strong></p>
@@ -1582,7 +1626,7 @@ async function initAccountSettings() {
 
     const card = document.getElementById('account-settings-card');
     if (!card) return;
-    card.style.display = '';
+    card.classList.remove('is-hidden');
 
     // Load current profile data
     const { data: profile } = await db.supabase
@@ -1620,12 +1664,12 @@ async function initAccountSettings() {
                     .eq('id', db.user.id));
                 db.userName = newName;
                 markClean(saveBtn);
-                statusEl.style.display = 'block';
+                statusEl.classList.remove('is-hidden');
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = 'Account updated successfully.';
-                setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
+                setTimeout(() => { statusEl.classList.add('is-hidden'); }, 3000);
             } catch (err) {
-                statusEl.style.display = 'block';
+                statusEl.classList.remove('is-hidden');
                 statusEl.style.color = 'var(--danger-text)';
                 statusEl.textContent = 'Error: ' + err.message;
             }
@@ -1640,7 +1684,7 @@ async function initAccountSettings() {
             e.preventDefault();
             const statusEl = document.getElementById('password-status');
             const show = (ok, text) => {
-                statusEl.style.display = 'block';
+                statusEl.classList.remove('is-hidden');
                 statusEl.style.color = ok ? 'var(--success)' : 'var(--danger-text)';
                 statusEl.textContent = text;
             };
@@ -1674,10 +1718,10 @@ async function initTeamMembers() {
 
     // Only show for farm admins/owners
     if (!db.isFarmAdmin()) {
-        card.style.display = 'none';
+        card.classList.add('is-hidden');
         return;
     }
-    card.style.display = '';
+    card.classList.remove('is-hidden');
 
     // Only an owner (or system administrator) may add owners and admins.
     // An admin can only add ordinary members.
@@ -1700,7 +1744,7 @@ async function initTeamMembers() {
             const statusEl = document.getElementById('invite-status');
 
             if (!email) return;
-            statusEl.style.display = 'block';
+            statusEl.classList.remove('is-hidden');
             statusEl.style.color = 'var(--text-muted)';
             statusEl.textContent = 'Searching for user...';
 
@@ -1746,7 +1790,7 @@ function canManageElevatedRoles() {
 function showTeamStatus(ok, text) {
     const el = document.getElementById('team-status');
     if (!el) return;
-    el.style.display = text ? 'block' : 'none';
+    el.classList.toggle('is-hidden', !text);
     el.style.color = ok ? 'var(--success)' : 'var(--danger-text)';
     el.textContent = text || '';
 }
@@ -1779,7 +1823,7 @@ async function renderTeamMembers() {
             const displayName = m.profiles?.farm_name || m.profiles?.owner_name || m.user_id.substring(0, 8) + '...';
             const roleColor = m.role === 'owner' ? 'var(--gold)' : m.role === 'admin' ? 'var(--info)' : 'var(--text-muted)';
             const removeBtn = canChange
-                ? `<button type="button" class="btn btn-sm" aria-label="Remove ${esc(displayName)} from this farm" style="color: var(--danger-text); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="removeFarmMember('${esc(m.user_id)}')"><i class="fa-solid fa-xmark"></i></button>`
+                ? `<button type="button" class="btn btn-sm" aria-label="Remove ${esc(displayName)} from this farm" style="color: var(--danger-text); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" data-action="remove-farm-member" data-user-id="${esc(m.user_id)}"><i class="fa-solid fa-xmark"></i></button>`
                 : '';
             const roleControl = (canChange && elevated)
                 ? `<select class="select-filter" data-member-role="${esc(m.user_id)}" aria-label="Role of ${esc(displayName)}" style="width: auto; padding: 0.2rem 0.4rem; font-size: 0.8rem;">
@@ -2075,7 +2119,7 @@ function renderDashboard() {
         if (count > 0) {
             thumbsHTML = '<div class="paddock-thumbs-scroll">';
             paddockCows.slice(0, 5).forEach(cow => {
-                thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
+                thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" data-action="open-cattle-thumb"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
             });
             if (count > 5) {
                 thumbsHTML += `<span style="font-size: 0.6rem; color: var(--text-muted); align-self: center; margin-left: 0.15rem;">+${count - 5}</span>`;
@@ -2092,6 +2136,7 @@ function renderDashboard() {
             </div>
             <div class="paddock-count">${count} <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted);">head</span></div>
         `;
+        bindThumbButtons(cell);
 
         cell.addEventListener('click', () => {
             // Select paddock cell visually
@@ -2678,7 +2723,7 @@ async function renderPasturesView() {
                 popupHTML += `<div style="border-top: 1px dashed var(--border-color); padding-top: 0.5rem; margin-top: 0.5rem; max-height: 120px; overflow-y: auto;">`;
                 paddockCattle.forEach(cow => {
                     popupHTML += `
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; cursor: pointer;" data-tag="${esc(cow.tagId)}" onclick="openCattleDetailsModal(this.dataset.tag)">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; cursor: pointer;" data-tag="${esc(cow.tagId)}" data-action="open-cattle">
                             <img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;" alt=""/>
                             <strong style="color: var(--gold);">${esc(cow.tagId)}</strong> - ${esc(cow.name || 'Unnamed')}
                         </div>
@@ -2689,7 +2734,11 @@ async function renderPasturesView() {
                 popupHTML += `<p style="font-style: italic; color: var(--text-muted); margin: 0.5rem 0 0 0;">No stock currently grazing here.</p>`;
             }
 
-            polygon.bindPopup(popupHTML, {
+            // Leaflet stops click bubbling at the popup, so listen on the popup content itself.
+            const popupEl = document.createElement('div');
+            popupEl.innerHTML = popupHTML;
+            popupEl.addEventListener('click', (ev) => handleDataAction(ev, popupEl));
+            polygon.bindPopup(popupEl, {
                 maxWidth: 240
             });
 
@@ -2742,7 +2791,7 @@ async function renderPasturesView() {
                 thumbsHTML = '<div class="paddock-thumbs-scroll">';
                 const paddockCows = paddockCattle;
                 paddockCows.slice(0, 5).forEach(cow => {
-                    thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" onclick="event.stopPropagation(); openCattleDetailsModal(this.dataset.tag);"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
+                    thumbsHTML += `<button type="button" class="mini-thumb-btn" aria-label="View photo of ${esc(cow.tagId)}${cow.name ? ' (' + esc(cow.name) + ')' : ''}" data-tag="${esc(cow.tagId)}" data-action="open-cattle-thumb"><img src="${esc(cow.image || 'assets/images/nguni_cow.png')}" class="paddock-mini-thumb" alt="" title="${esc(cow.tagId)} - ${esc(cow.name || 'Unnamed')}"></button>`;
                 });
                 if (count > 5) {
                     thumbsHTML += `<span style="font-size: 0.6rem; color: var(--text-muted); align-self: center; margin-left: 0.15rem;">+${count - 5}</span>`;
@@ -2766,6 +2815,7 @@ async function renderPasturesView() {
                 </div>
                 <div class="paddock-count">${count} <span style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted);">head</span></div>
             `;
+            bindThumbButtons(cell);
 
             cell.addEventListener('click', () => {
                 document.querySelectorAll('#map-pasture-grid .paddock-cell').forEach(c => c.classList.remove('selected'));
@@ -3323,11 +3373,11 @@ function bindFormHandlers() {
         const val = genderSelect.value;
         const reproFields = document.querySelectorAll('.reproduction-field');
         if (val === 'Cow' || val === 'Heifer') {
-            reproFields.forEach(f => f.style.display = 'block');
+            reproFields.forEach(f => f.classList.remove('is-hidden'));
         } else {
-            reproFields.forEach(f => f.style.display = 'none');
+            reproFields.forEach(f => f.classList.add('is-hidden'));
             document.getElementById('form-pregnant').checked = false;
-            document.querySelector('.pregnancy-details-group').style.display = 'none';
+            document.querySelector('.pregnancy-details-group').classList.add('is-hidden');
         }
     });
 
@@ -3336,9 +3386,9 @@ function bindFormHandlers() {
     pregCheckbox.addEventListener('change', () => {
         const pregGroups = document.querySelectorAll('.pregnancy-details-group');
         if (pregCheckbox.checked) {
-            pregGroups.forEach(g => g.style.display = 'block');
+            pregGroups.forEach(g => g.classList.remove('is-hidden'));
         } else {
-            pregGroups.forEach(g => g.style.display = 'none');
+            pregGroups.forEach(g => g.classList.add('is-hidden'));
         }
     });
 
@@ -3348,9 +3398,9 @@ function bindFormHandlers() {
         const val = statusSelect.value;
         const saleFields = document.querySelectorAll('.form-sale-group');
         if (val === 'Sold') {
-            saleFields.forEach(f => f.style.display = 'block');
+            saleFields.forEach(f => f.classList.remove('is-hidden'));
         } else {
-            saleFields.forEach(f => f.style.display = 'none');
+            saleFields.forEach(f => f.classList.add('is-hidden'));
         }
     });
 
@@ -4014,9 +4064,9 @@ function openCattleFormModal(tagId = null) {
     photoPreviewBox.innerHTML = '<i class="fa-solid fa-image"></i>';
     delete photoPreviewBox.dataset.removed;
     updateRemovePhotoButton();
-    document.querySelectorAll('.reproduction-field').forEach(f => f.style.display = 'block'); // Default Cow/Heifer
-    document.querySelectorAll('.pregnancy-details-group').forEach(g => g.style.display = 'none');
-    document.querySelectorAll('.form-sale-group').forEach(f => f.style.display = 'none');
+    document.querySelectorAll('.reproduction-field').forEach(f => f.classList.remove('is-hidden')); // Default Cow/Heifer
+    document.querySelectorAll('.pregnancy-details-group').forEach(g => g.classList.add('is-hidden'));
+    document.querySelectorAll('.form-sale-group').forEach(f => f.classList.add('is-hidden'));
     document.getElementById('form-file-photo').value = '';
 
     if (tagId) {
@@ -4049,15 +4099,15 @@ function openCattleFormModal(tagId = null) {
 
         // Gender toggling checks
         if (cow.gender === 'Cow' || cow.gender === 'Heifer') {
-            document.querySelectorAll('.reproduction-field').forEach(f => f.style.display = 'block');
+            document.querySelectorAll('.reproduction-field').forEach(f => f.classList.remove('is-hidden'));
             document.getElementById('form-pregnant').checked = cow.pregnant;
             if (cow.pregnant) {
-                document.querySelectorAll('.pregnancy-details-group').forEach(g => g.style.display = 'block');
+                document.querySelectorAll('.pregnancy-details-group').forEach(g => g.classList.remove('is-hidden'));
                 document.getElementById('form-calving-date').value = cow.expectedCalvingDate || '';
                 document.getElementById('form-insemination').value = cow.inseminationMethod || '';
             }
         } else {
-            document.querySelectorAll('.reproduction-field').forEach(f => f.style.display = 'none');
+            document.querySelectorAll('.reproduction-field').forEach(f => f.classList.add('is-hidden'));
         }
 
         // Financial checks
@@ -4067,7 +4117,7 @@ function openCattleFormModal(tagId = null) {
 
         // Status checks
         if (cow.status === 'Sold') {
-            document.querySelectorAll('.form-sale-group').forEach(f => f.style.display = 'block');
+            document.querySelectorAll('.form-sale-group').forEach(f => f.classList.remove('is-hidden'));
             document.getElementById('form-sale-date').value = cow.saleDate || '';
             document.getElementById('form-sale-price').value = cow.salePrice || '';
             document.getElementById('form-buyer').value = cow.buyer || '';
@@ -4313,7 +4363,7 @@ function applyEmergencyCard() {
     const cloud = db.mode === 'supabase';
     const allowed = !cloud || (db.isFarmAdmin() && !db.supportMode);
     if (card) {
-        card.style.display = allowed ? '' : 'none';
+        card.classList.toggle('is-hidden', !allowed);
         const text = card.querySelector('p');
         if (text) {
             text.textContent = cloud
@@ -4321,7 +4371,7 @@ function applyEmergencyCard() {
                 : 'Delete every animal and its history stored on this computer, or replace everything with demo data. Export a backup first.';
         }
     }
-    if (mockBtn) mockBtn.style.display = cloud ? 'none' : '';
+    if (mockBtn) mockBtn.classList.toggle('is-hidden', cloud);
 }
 
 /**
@@ -5264,7 +5314,7 @@ function startPaddockDrawingMode(paddockId, existingCoords) {
         banner.className = 'map-drawing-banner';
         document.getElementById('farm-gis-map').appendChild(banner);
     }
-    banner.style.display = 'flex';
+    banner.classList.remove('is-hidden');
     banner.innerHTML = `
         <span>
             <i class="fa-solid fa-draw-polygon" style="color: var(--gold); margin-right: 0.5rem;" aria-hidden="true"></i> 
@@ -5419,7 +5469,7 @@ function stopPaddockDrawingMode() {
     
     const banner = document.getElementById('map-drawing-active-banner');
     if (banner) {
-        banner.style.display = 'none';
+        banner.classList.add('is-hidden');
     }
     if (farmMapAutoFullscreen) {
         farmMapAutoFullscreen = false;

@@ -56,7 +56,7 @@
     </div>
 
     <!-- ==================== AUTH SCREEN (Cloud Mode Only) ==================== -->
-    <div class="auth-overlay" id="auth-screen" style="display: none;">
+    <div class="auth-overlay is-hidden" id="auth-screen">
         <div class="auth-container">
             <div class="auth-logo">
                 <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
@@ -89,7 +89,7 @@
             </div>
 
             <!-- Forgot Password Form -->
-            <div class="auth-form-box" id="auth-forgot-box" style="display: none;">
+            <div class="auth-form-box is-hidden" id="auth-forgot-box">
                 <h3>Reset Password</h3>
                 <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Enter your email and we'll send you a link to reset your password.</p>
                 <form id="forgot-form">
@@ -106,7 +106,7 @@
             </div>
 
             <!-- Signup Form -->
-            <div class="auth-form-box" id="auth-signup-box" style="display: none;">
+            <div class="auth-form-box is-hidden" id="auth-signup-box">
                 <h3>Create Account</h3>
                 <form id="signup-form">
                     <div class="form-group">
@@ -147,7 +147,7 @@
     </div>
 
     <!-- ==================== ONBOARDING SCREEN (New Users) ==================== -->
-    <div class="auth-overlay" id="onboarding-screen" style="display: none;">
+    <div class="auth-overlay is-hidden" id="onboarding-screen">
         <div class="onboarding-container" style="max-width: 650px;">
             <div class="auth-logo">
                 <div class="logo-icon" style="width: 60px; height: 60px; font-size: 1.5rem;">CT</div>
@@ -185,17 +185,17 @@
                     <div class="onboarding-step-content">
                         <h4>Import your herd (optional)</h4>
                         <p>Download our CSV template, fill it in with your cattle records in Excel, then upload it here. You can skip this and add cattle manually later.</p>
-                        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                        <div class="u-flex" style="gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
                             <button class="btn btn-secondary btn-sm" id="btn-download-template">
                                 <i class="fa-solid fa-download"></i> Download Template
                             </button>
                         </div>
                         <button type="button" class="upload-box upload-box-button" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;">
                             <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
-                            <span style="display: block; font-weight: 600; font-size: 0.85rem;">Choose your completed CSV file</span>
+                            <span class="u-block" style="font-weight: 600; font-size: 0.85rem;">Choose your completed CSV file</span>
                         </button>
-                        <input type="file" id="onboarding-import-file" style="display: none;" accept=".csv,.json" aria-label="CSV or JSON file with your cattle">
-                        <div id="onboarding-upload-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <input class="is-hidden" type="file" id="onboarding-import-file" accept=".csv,.json" aria-label="CSV or JSON file with your cattle">
+                        <div class="is-hidden" id="onboarding-upload-status" role="status" aria-live="polite" style="margin-top: 0.5rem; font-size: 0.85rem;"></div>
                     </div>
                 </div>
 
@@ -226,7 +226,7 @@
             </div>
 
             <!-- Farm Switcher (shown when user belongs to multiple farms) -->
-            <div class="farm-switcher" id="farm-switcher" style="display: none; padding: 0 1rem 0.5rem;">
+            <div class="farm-switcher is-hidden" id="farm-switcher" style="padding: 0 1rem 0.5rem;">
                 <select class="select-filter" id="farm-switcher-select" style="width: 100%; font-size: 0.8rem;">
                 </select>
             </div>
@@ -256,7 +256,7 @@
                     <li class="nav-item nav-secondary" data-target="readme-view">
                         <button type="button" class="nav-link"><i class="fa-solid fa-book-open" aria-hidden="true"></i> <span>App Guide</span></button>
                     </li>
-                    <li class="nav-item nav-secondary" data-target="admin-view" id="nav-admin-panel" style="display: none;">
+                    <li class="nav-item nav-secondary is-hidden" data-target="admin-view" id="nav-admin-panel">
                         <button type="button" class="nav-link"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Admin Panel</span></button>
                     </li>
                     <li class="nav-item nav-secondary shutdown-item" id="btn-shutdown-server" hidden>
@@ -332,7 +332,7 @@
                     <div class="dashboard-panel">
                         <div class="panel-header">
                             <h3><i class="fa-solid fa-compass"></i> Paddocks and Grazing Load</h3>
-                            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=pastures-view]').click()">Manage Paddocks</button>
+                            <button class="btn btn-secondary" data-action="goto-view" data-nav-target="pastures-view">Manage Paddocks</button>
                         </div>
                         <p class="pasture-desc">Select a paddock below to quickly view which cattle are currently grazing there.</p>
                         
@@ -353,7 +353,7 @@
                     <div class="dashboard-panel">
                         <div class="panel-header">
                             <h3><i class="fa-solid fa-clock"></i> Upcoming Schedule</h3>
-                            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=tasks-view]').click()">Full Board</button>
+                            <button class="btn btn-secondary" data-action="goto-view" data-nav-target="tasks-view">Full Board</button>
                         </div>
                         <div class="task-list" id="dashboard-task-list">
                             <!-- Populated dynamically via JS -->
@@ -434,8 +434,8 @@
                         </div>
                         
                         <div class="pastures-list-column">
-                            <h4 style="color: var(--gold); margin-bottom: 0.5rem; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-list"></i> Paddock List</h4>
-                            <div class="pasture-grid" id="map-pasture-grid" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                            <h4 class="u-flex" style="color: var(--gold); margin-bottom: 0.5rem; font-size: 0.95rem; align-items: center; gap: 0.5rem;"><i class="fa-solid fa-list"></i> Paddock List</h4>
+                            <div class="pasture-grid u-flex" id="map-pasture-grid" style="flex-direction: column; gap: 0.75rem;">
                                 <!-- Populated dynamically via JS -->
                             </div>
                         </div>
@@ -446,7 +446,7 @@
                         <div class="pasture-detail-header" style="flex-wrap: wrap; gap: 0.75rem;">
                             <h3 id="paddock-detail-name">House Paddock</h3>
                             <span class="meta-badge" id="paddock-detail-meta">5ha | Sweetveld</span>
-                            <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+                            <div class="u-flex" style="margin-left: auto; gap: 0.5rem;">
                                 <button class="btn btn-secondary btn-sm" id="btn-edit-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-pen"></i> Edit Paddock</button>
                                 <button class="btn btn-danger btn-danger-outline btn-sm" id="btn-delete-paddock-shortcut" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-trash-can"></i> Delete Paddock</button>
                             </div>
@@ -471,7 +471,7 @@
                         <button class="btn btn-primary" id="btn-add-task"><i class="fa-solid fa-plus"></i> Add New Task</button>
                     </div>
                     
-                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                    <div class="u-flex" style="gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
                         <button class="btn btn-secondary btn-sm filter-task-btn active" data-filter="All" aria-pressed="true">All Tasks</button>
                         <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Pending" aria-pressed="false">Pending</button>
                         <button class="btn btn-secondary btn-sm filter-task-btn" data-filter="Urgent" aria-pressed="false">Urgent</button>
@@ -512,7 +512,7 @@
                         </div>
                     </div>
 
-                    <div class="settings-card" id="account-settings-card" style="display: none;">
+                    <div class="settings-card is-hidden" id="account-settings-card">
                         <h4><i class="fa-solid fa-user-pen"></i> My Account</h4>
                         <div class="form-group" style="margin-top: 0.5rem;">
                             <label for="account-name">Your Name</label>
@@ -525,7 +525,7 @@
                         <button class="btn btn-primary" id="btn-save-account" style="margin-top: 0.75rem;" disabled>
                             <i class="fa-solid fa-floppy-disk"></i> Save Account
                         </button>
-                        <div id="account-status" role="status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <div class="is-hidden" id="account-status" role="status" style="margin-top: 0.5rem; font-size: 0.85rem;"></div>
                         <p class="settings-note" id="account-signed-in" style="margin-top: 1rem;"></p>
                         <button type="button" class="btn btn-secondary" id="btn-settings-signout"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out</button>
 
@@ -542,7 +542,7 @@
                             <button type="submit" class="btn btn-secondary" id="btn-change-password" style="margin-top: 0.5rem;">
                                 <i class="fa-solid fa-key"></i> Change Password
                             </button>
-                            <div id="password-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                            <div class="is-hidden" id="password-status" role="status" aria-live="polite" style="margin-top: 0.5rem; font-size: 0.85rem;"></div>
                         </form>
                     </div>
 
@@ -555,7 +555,7 @@
                             <i class="fa-solid fa-file-import"></i>
                             <p style="font-weight: 600;">Click to Import CSV or JSON</p>
                             <p style="font-size: 0.75rem;">Supports standard Cattleitics layouts</p>
-                            <input type="file" id="settings-import-file" style="display: none;" accept=".csv,.json">
+                            <input class="is-hidden" type="file" id="settings-import-file" accept=".csv,.json">
                         </div>
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-download-template" style="margin-top: 0.75rem;">
                             <i class="fa-solid fa-download"></i> Download CSV template
@@ -581,16 +581,16 @@
                     </div>
 
                     <!-- Team Members (Cloud mode only) -->
-                    <div class="settings-card" id="team-members-card" style="display: none;">
+                    <div class="settings-card is-hidden" id="team-members-card">
                         <h4><i class="fa-solid fa-user-group"></i> Farm Team Members</h4>
                         <p>Invite other users to access this farm's data. They'll need a Cattleitics account.</p>
                         <div id="team-members-list" style="margin-top: 1rem;">
                             <!-- Populated dynamically -->
                         </div>
-                        <div id="team-status" role="status" aria-live="polite" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                        <div class="is-hidden" id="team-status" role="status" aria-live="polite" style="margin-top: 0.5rem; font-size: 0.85rem;"></div>
                         <div style="margin-top: 1rem; border-top: 1px dashed var(--border-color); padding-top: 1rem;" id="invite-member-section">
                             <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem;">Invite a Member</h4>
-                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <div class="u-flex" style="gap: 0.5rem; flex-wrap: wrap;">
                                 <input type="email" class="form-control" id="invite-email" placeholder="farmer@example.com" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" style="flex: 1; min-width: 200px;">
                                 <select class="select-filter" id="invite-role" style="width: auto;">
                                     <option value="member">Member</option>
@@ -600,7 +600,7 @@
                                     <i class="fa-solid fa-paper-plane"></i> Invite
                                 </button>
                             </div>
-                            <div id="invite-status" style="display: none; margin-top: 0.5rem; font-size: 0.85rem;"></div>
+                            <div class="is-hidden" id="invite-status" style="margin-top: 0.5rem; font-size: 0.85rem;"></div>
                         </div>
                     </div>
 
@@ -623,7 +623,7 @@
                     <div class="panel-header">
                         <h2><i class="fa-solid fa-book-open" aria-hidden="true"></i> Quick guide</h2>
                     </div>
-                    <div id="readme-content-area" class="readme-rendered-markdown" style="font-size: 0.95rem; color: var(--text-main); display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem;">
+                    <div id="readme-content-area" class="readme-rendered-markdown u-flex" style="font-size: 0.95rem; color: var(--text-main); flex-direction: column; gap: 1.25rem; padding: 0.5rem;">
                         <p>The short version of how to use Cattleitics. For pictures and more detail, read the <a href="/help/" target="_blank" rel="noopener">full help</a>.</p>
 
                         <nav aria-label="Guide contents">
@@ -774,7 +774,7 @@
                         </div>
 
                         <!-- Core actions on profile -->
-                        <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
+                        <div class="u-flex" style="flex-direction: column; gap: 0.5rem; margin-top: 1rem;">
                             <button class="btn btn-primary" id="btn-profile-edit" style="justify-content: center;">
                                 <i class="fa-solid fa-pen-to-square"></i> Edit Profile
                             </button>
@@ -849,7 +849,7 @@
 
                         <!-- TAB: Event / Health log -->
                         <div class="tab-panel" id="tab-timeline" role="tabpanel" aria-labelledby="tabbtn-timeline">
-                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem;">
+                            <div class="u-flex" style="justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem;">
                                 <h4 style="color: var(--gold); font-size: 1rem;">Complete Veterinary & Activity Feed</h4>
                                 <button class="btn btn-secondary btn-sm" id="btn-add-timeline-event-shortcut">
                                     <i class="fa-solid fa-plus"></i> Add Event
@@ -893,8 +893,8 @@
                                     <button type="button" class="btn btn-secondary btn-sm" id="btn-remove-photo" style="min-height: 44px;" hidden><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Remove photo</button>
                                 </div>
                                 <span>Photos are made smaller automatically before saving.</span>
-                                <input type="file" id="form-file-photo" style="display: none;" accept="image/*">
-                                <input type="file" id="form-file-photo-camera" style="display: none;" accept="image/*" capture="environment">
+                                <input class="is-hidden" type="file" id="form-file-photo" accept="image/*">
+                                <input class="is-hidden" type="file" id="form-file-photo-camera" accept="image/*" capture="environment">
                             </div>
                         </div>
                     </div>
@@ -953,17 +953,17 @@
 
                     <!-- Reproductive Parameters (Visible for Cow/Heifer) -->
                     <div class="form-group reproduction-field">
-                        <label style="display: flex; align-items: center; gap: 0.5rem;">
+                        <label class="u-flex" style="align-items: center; gap: 0.5rem;">
                             <input type="checkbox" id="form-pregnant"> Pregnant?
                         </label>
                     </div>
 
-                    <div class="form-group reproduction-field pregnancy-details-group" style="display: none;">
+                    <div class="form-group reproduction-field pregnancy-details-group is-hidden">
                         <label for="form-insemination">Insemination Method</label>
                         <input type="text" class="form-control" id="form-insemination" placeholder="e.g. AI, or the bull's tag">
                     </div>
 
-                    <div class="form-group reproduction-field pregnancy-details-group" style="display: none;">
+                    <div class="form-group reproduction-field pregnancy-details-group is-hidden">
                         <label for="form-calving-date">Expected Calving Date</label>
                         <input type="date" class="form-control" id="form-calving-date">
                     </div>
@@ -989,17 +989,17 @@
                     </div>
 
                     <!-- Sales (Optional) -->
-                    <div class="form-group form-sale-group" style="display: none;">
+                    <div class="form-group form-sale-group is-hidden">
                         <label for="form-sale-date">Sale Date</label>
                         <input type="date" class="form-control" id="form-sale-date" data-max-today>
                     </div>
 
-                    <div class="form-group form-sale-group" style="display: none;">
+                    <div class="form-group form-sale-group is-hidden">
                         <label for="form-sale-price">Sale Price (R)</label>
                         <input type="number" class="form-control" id="form-sale-price" placeholder="Rands" inputmode="decimal" min="0" step="0.01">
                     </div>
 
-                    <div class="form-group form-sale-group" style="display: none;">
+                    <div class="form-group form-sale-group is-hidden">
                         <label for="form-buyer">Sold to</label>
                         <input type="text" class="form-control" id="form-buyer" placeholder="Buyer name" autocomplete="off">
                     </div>
@@ -1236,7 +1236,7 @@
 
                 <div class="form-group">
                     <span class="field-label" id="paddock-boundary-label">Paddock Boundaries (GPS Coordinates)</span>
-                    <div role="group" aria-labelledby="paddock-boundary-label" style="display: flex; gap: 0.5rem; align-items: center; background-color: var(--input-bg); padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+                    <div class="u-flex" role="group" aria-labelledby="paddock-boundary-label" style="gap: 0.5rem; align-items: center; background-color: var(--input-bg); padding: 0.75rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-draw-paddock-boundaries" style="padding: 0.4rem 0.75rem;"><i class="fa-solid fa-draw-polygon"></i> Draw Boundaries</button>
                         <span id="paddock-boundary-status" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 0.5rem;">No boundary drawn (0 points)</span>
                     </div>

@@ -1469,7 +1469,7 @@ button.upload-box-button {
     }
 
     /* Sheet is open: show the farm switcher too, but only if the app turned it on */
-    .sidebar:has(#nav-more-toggle:checked) .farm-switcher:not([style*="display: none"]) {
+    .sidebar:has(#nav-more-toggle:checked) .farm-switcher:not(.is-hidden) {
         display: block !important;
         padding-top: 0.75rem !important;
     }
@@ -1573,7 +1573,7 @@ button.upload-box-button {
         border-bottom: 1px solid var(--border-color);
     }
 
-    .sidebar:has(#nav-more-toggle:checked) .nav-links > .nav-secondary:not([style*="display: none"]):not([hidden]),
+    .sidebar:has(#nav-more-toggle:checked) .nav-links > .nav-secondary:not(.is-hidden):not([hidden]),
     .sidebar:has(#nav-more-toggle:checked) .nav-links > .signout-item {
         display: block;
     }
@@ -2825,7 +2825,7 @@ body.map-fullscreen { overflow: hidden; }
     }
 
     /* Settings: let button rows wrap */
-    .settings-card > div[style*="display: flex"] {
+    .settings-card > div.u-flex {
         flex-wrap: wrap;
     }
 }
@@ -3278,3 +3278,15 @@ body:not([data-mode="server"]):not([data-mode="offline"]) #btn-reload-mocks { di
 .offline-banner .offline-retry[hidden] { display: none; }
 #install-card .btn { margin: 0.25rem 0 0.5rem; }
 #install-card [hidden] { display: none; }
+
+/* Form groups the app shows/hides keep block layout when visible (previously set inline) */
+.reproduction-field,
+.pregnancy-details-group,
+.form-sale-group {
+    display: block;
+}
+
+/* Display utilities (replace inline display styles). is-hidden must stay last. */
+.u-flex { display: flex !important; }
+.u-block { display: block !important; }
+.is-hidden { display: none !important; }
