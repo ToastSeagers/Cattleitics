@@ -43,11 +43,13 @@ Read this first when picking the project up again. The per-task status is in the
 
 - **UX-18 finished (10 December 2026):** no inline event handlers or inline display styles remain; show and hide uses the `.is-hidden` class. The two inline scripts moved to `js/form-helpers.js` and `js/breeds.js`, and `script-src` in `vercel.json` no longer has `unsafe-inline`. Checked locally under the strict policy and signed in on the live site.
 
+- **Real phone test (10 December 2026):** Samsung SM-G990E, Android 16, Chrome, over USB debugging, signed in as the owner. Dashboard, Herd, Map and the More sheet display correctly at 360 px wide. With flight mode on and Wi-Fi off, the app reloads from the phone, shows the offline banner with the time of the saved copy, the 55 animals with photos, and the map with cached tiles; when the connection returns it goes back online by itself. Two phone-only bugs found and fixed: the Map view widened the page and pushed the bottom tab bar off the screen (`html { overflow-x: hidden }`), and the offline banner covered the page title (the page now leaves room for the measured banner height). Not tested on the phone: installing to the home screen and opening the installed copy, adding or editing records, an iPhone.
+
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
 
 Passed, with a throwaway animal that was deleted afterwards: add an animal without a paddock, duplicate tag refused, HTML in a name shown as text, add and delete a history event, add a task and complete it with "Yes, record it", rename a tag (history and the task followed), delete the animal (the task's link was cleared), paddock map tiles and outlines, team list, Settings, service worker active and the offline copy saved. No console errors.
 
-Not tested: a real phone, the installed app with no signal, a second user, sign-up, password reset, CSV import and export.
+Not tested: the installed copy on a home screen, an iPhone, a second user, sign-up, password reset, CSV import and export.
 
 The owner's 28 original photos were recovered from old git history (commit 9512ad2), resized and uploaded through the app's own form.
 

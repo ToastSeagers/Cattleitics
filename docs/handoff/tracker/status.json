@@ -328,8 +328,8 @@
   "Service worker deployed. Checked on localhost only."
  ],
  "OFF-05": [
-  "doing",
-  "Offline copy is saved while signed in (checked in Chrome). Opening it with no signal on a phone is untested."
+  "done",
+  "Read-only offline view checked on a real Android phone in flight mode, including coming back online. Saving changes offline is a separate task."
  ],
  "OFF-09": [
   "done",
