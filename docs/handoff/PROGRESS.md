@@ -64,6 +64,8 @@ Read this first when picking the project up again. The per-task status is in the
   - Tests: `tests/weights-and-more.spec.js` (7 tests). Tested in local mode only; the owner then tried a weight and a treatment on the live herd, signed in, on 10 December 2026 and reported that it works (calving and rest targets not confirmed signed in).
   - Design: the report sheet restyled as a stock-book page (farm name masthead, double rule, lined-up figures, side shadow when a table scrolls); sale and calving-date labels in the cattle form now sit above their fields.
 
+- **Map on phones (10 December 2026):** while a paddock pop-up is open the My location and Full screen buttons are hidden (`.map-toolbar.is-behind-popup`); paddock name labels no longer overlap (`updatePaddockLabels`: bigger paddocks keep their label, a clashing one is hidden until you zoom in); the tile credit stays on one line.
+
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
 
 Passed, with a throwaway animal that was deleted afterwards: add an animal without a paddock, duplicate tag refused, HTML in a name shown as text, add and delete a history event, add a task and complete it with "Yes, record it", rename a tag (history and the task followed), delete the animal (the task's link was cleared), paddock map tiles and outlines, team list, Settings, service worker active and the offline copy saved. No console errors.

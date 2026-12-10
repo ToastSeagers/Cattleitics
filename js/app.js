@@ -267,6 +267,29 @@ function bindFarmLocation() {
     });
 }
 
+/**
+ * Paddock name labels must not pile up. Bigger paddocks get their label first; a label
+ * that would cover one already shown is hidden until the map is zoomed in.
+ */
+function updatePaddockLabels() {
+    if (!farmMap) return;
+    const items = Object.values(paddockPolygons).map(polygon => {
+        const tip = polygon.getTooltip && polygon.getTooltip();
+        const el = tip && tip.getElement && tip.getElement();
+        if (!el) return null;
+        el.style.visibility = '';
+        const b = polygon.getBounds();
+        const a = farmMap.latLngToContainerPoint(b.getNorthWest()), c = farmMap.latLngToContainerPoint(b.getSouthEast());
+        return { el, area: Math.abs((c.x - a.x) * (c.y - a.y)), rect: el.getBoundingClientRect() };
+    }).filter(Boolean).sort((x, y) => y.area - x.area);
+    const shown = [];
+    items.forEach(item => {
+        const r = item.rect;
+        const clash = shown.some(s => r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top);
+        if (clash) item.el.style.visibility = 'hidden'; else shown.push(r);
+    });
+}
+
 /** Moves the paddock map to the active farm's default view. */
 async function recentreFarmMap() {
     if (!farmMap) return;
@@ -2995,6 +3018,13 @@ async function renderPasturesView() {
         }).addTo(farmMap);
         bindFarmMapControls();
 
+        // On a phone an open pop-up would sit on top of the map buttons, so they step aside
+        farmMap.on('popupopen popupclose', (ev) => {
+            const bar = document.querySelector('.map-toolbar');
+            if (bar) bar.classList.toggle('is-behind-popup', ev.type === 'popupopen');
+        });
+        farmMap.on('zoomend moveend', updatePaddockLabels);
+
         // Bind map clicks for drawing coordinates
         farmMap.on('click', (e) => {
             if (drawingMode) {
@@ -3082,6 +3112,8 @@ async function renderPasturesView() {
             paddockPolygons[paddock.id] = polygon;
         }
     });
+
+    updatePaddockLabels();
 
     // 3. Populate Paddock Directory List below the map
     const grid = document.getElementById('map-pasture-grid');

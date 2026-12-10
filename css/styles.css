@@ -3555,3 +3555,9 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
         linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0)) right center / 0.9rem 100% no-repeat scroll;
 }
 @media print { .report-table-wrap { background: none; } }
+
+/* Phones: map buttons step aside while a paddock pop-up is open, and the long tile credit stays on one line */
+@media (max-width: 768px) {
+    .map-toolbar.is-behind-popup { visibility: hidden; }
+    .leaflet-control-attribution { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80%; }
+}
