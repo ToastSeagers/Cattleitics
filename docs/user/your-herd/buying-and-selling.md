@@ -29,6 +29,8 @@ Cattleitics records what you type. It does not give financial or legal advice, a
 6. Tap **Save Cattle**.
    ![The Edit Cattle Record form with Status set to Sold and the Sale Date, Sale Price and Sold to fields showing](../images/sold-form.jpg)
 
+**Careful:** If the animal is still under a withdrawal period, a warning appears in the form when you choose **Sold**. It says when the animal is clear. The warning does not stop you saving. See [Record a treatment and its withdrawal period](treatments-and-withdrawal.md).
+
 When you save a sale, the app adds a history entry for you, for example `Sold to J. Smith for R9 500.`
 
 A new animal's first history entry is filed under **General**. If you give a purchase price or date, it is filed under **Financial** instead.
@@ -48,6 +50,8 @@ Set **Status** to **Deceased** or **Missing**, then give the date and the cause.
 7. In **Sold to**, type the buyer.
 8. Tap **Change status**. Each animal is marked sold and gets a sale entry in its history.
 
+If some of the animals are under withdrawal, a warning names them before you save. It does not stop the sale.
+
 ## What happens next
 - The profile's **Financial Breakdown** shows the purchase and sale details.
 - The **Dashboard** card **Herd value (purchase cost)** adds up the purchase prices of your **Active** animals. It is what you paid, not what the animals are worth today. A sold animal is no longer counted.
@@ -60,6 +64,7 @@ Set **Status** to **Deceased** or **Missing**, then give the date and the cause.
 - **You cannot delete a paddock because of sold animals.** Sold, deceased and missing animals still have a paddock on record. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
 
 ## Related pages
+- [Record a treatment and its withdrawal period](treatments-and-withdrawal.md)
 - [Add and edit cattle](add-and-edit-cattle.md)
 - [Record a death or a missing animal](deaths-and-losses.md)
 - [What the Dashboard tells you](../making-it-useful/what-the-dashboard-tells-you.md)

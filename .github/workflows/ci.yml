@@ -21,6 +21,8 @@ jobs:
           node --check js/db.js
           node --check js/mockData.js
           node --check js/reports.js
+          node --check js/records.js
+          node --check js/events.js
 
       - name: Parse JSON data files
         run: |

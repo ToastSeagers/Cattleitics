@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Record pregnancies and calvings | Cattleitics Help</title>
-<meta name="description" content="Mark a cow or heifer as pregnant, note the expected calving date, record the pregnancy check, and add the calf when it is born. You then see at a glance which cows are in calf and when calves are due.">
+<meta name="description" content="Mark a cow or heifer as pregnant, note the expected calving date, record the pregnancy check, and record the calving. The calf can be added to your herd in the same step. You then see at a glance...">
 <link rel="canonical" href="https://cattle.seagers.co.za/help/your-herd/pregnancy-and-calving.html">
 <link rel="stylesheet" href="../help.css">
 </head>
@@ -28,7 +28,7 @@
 <h1 id="record-pregnancies-and-calvings">Record pregnancies and calvings</h1>
 <p><em>Written for Cattleitics version 1.0.</em></p>
 <h2 id="what-you-will-do">What you will do</h2>
-<p>Mark a cow or heifer as pregnant, note the expected calving date, record the pregnancy check, and add the calf when it is born. You then see at a glance which cows are in calf and when calves are due.</p>
+<p>Mark a cow or heifer as pregnant, note the expected calving date, record the pregnancy check, and record the calving. The calf can be added to your herd in the same step. You then see at a glance which cows are in calf and when calves are due.</p>
 <h2 id="before-you-start">Before you start</h2>
 <ul>
 <li>The cow or heifer is already in your herd. See <a href="add-and-edit-cattle.html">Add and edit cattle</a>.</li>
@@ -52,11 +52,11 @@
 <ol>
 <li>Open the cow&#39;s profile.</li>
 <li>Tap <strong>Log Vet/Event</strong>.</li>
-<li>In <strong>Event Category</strong>, choose <strong>Pregnancy (Diagnostic, Calving)</strong>. A list called <strong>Pregnancy result</strong> appears.</li>
+<li>In <strong>Event Category</strong>, choose <strong>Pregnancy (check, calving)</strong>. A list called <strong>Pregnancy result</strong> appears.</li>
 <li>In <strong>Pregnancy result</strong>, choose one:<ul>
 <li><strong>Confirmed pregnant</strong>: she is pregnant.</li>
 <li><strong>Open (not pregnant)</strong>: she is not pregnant.</li>
-<li><strong>Calved</strong>: she has had her calf.</li>
+<li><strong>Calved</strong>: she has had her calf. See the next section.</li>
 <li><strong>Not recorded (no change)</strong>: only add a note.</li>
 </ul>
 </li>
@@ -66,7 +66,28 @@
 </ol>
 <p>The app updates her <strong>Pregnant?</strong> setting for you. <strong>Open</strong> and <strong>Calved</strong> also clear the <strong>Expected Calving Date</strong>. <strong>Confirmed pregnant</strong> does not set a date, so edit her profile to add it.</p>
 <p>If you choose <strong>Not recorded (no change)</strong>, the app looks for words in your description, such as <code>confirmed pregnant</code> or <code>calved</code>. It is safer to choose the result from the list.</p>
-<h2 id="steps-add-the-calf">Steps: add the calf</h2>
+<h2 id="steps-record-a-calving">Steps: record a calving</h2>
+<ol>
+<li>Open the cow&#39;s profile and tap <strong>Log Vet/Event</strong>.</li>
+<li>Set <strong>Event Date</strong> to the day the calf was born.</li>
+<li>In <strong>Event Category</strong>, choose <strong>Pregnancy (check, calving)</strong>.</li>
+<li>In <strong>Pregnancy result</strong>, choose <strong>Calved</strong>. A block called <strong>The calf</strong> appears.</li>
+<li>In <strong>Born</strong>, choose <strong>Alive</strong> or <strong>Stillborn</strong>.</li>
+<li>In <strong>Calving</strong>, choose <strong>Unassisted</strong>, <strong>Assisted</strong> or <strong>Difficult, vet called</strong>. This is optional.</li>
+<li>For a live calf, fill in <strong>Calf&#39;s ear tag</strong>, <strong>Sex</strong> (<strong>Heifer calf</strong> or <strong>Bull calf</strong>), <strong>Name</strong> and <strong>Birth weight (kg)</strong>. Only the tag is needed to add the calf.</li>
+<li>Tap <strong>Log Event</strong>.
+<img src="../images/event-form-calving.jpg" alt="The event form with Calved chosen and the calf block filled in: Alive, Unassisted, tag DM020, Heifer calf, birth weight 34" width="780" height="2000" loading="lazy" decoding="async"></li>
+</ol>
+<p>What the app does:</p>
+<ul>
+<li><strong>With a tag</strong>, the calf is added to your herd in the same step. The cow is its dam. The sire is filled in when the cow&#39;s <strong>Insemination Method</strong> names a bull that is in your herd, by tag number or by name. The calf is born on the event date, and has the cow&#39;s breed and paddock. The birth weight becomes its first weighing.</li>
+<li><strong>Without a tag</strong>, only the cow&#39;s history is updated. Add the calf later, as described below.</li>
+<li><strong>Stillborn</strong>: nothing is added to the herd. The cow&#39;s history says <code>Calved: stillborn calf.</code></li>
+<li>The cow is no longer marked pregnant, and her <strong>Expected Calving Date</strong> is cleared. A <strong>Heifer</strong> becomes a <strong>Cow</strong>.</li>
+</ul>
+<p>This works for one animal at a time. It is not offered when you log an event for several animals.</p>
+<h2 id="steps-add-the-calf-yourself">Steps: add the calf yourself</h2>
+<p>Use this when you did not type a tag at the calving, or for a calf you did not record as an event.</p>
 <ol>
 <li>Tap <strong>Add Cattle</strong>.</li>
 <li>Type a new <strong>Tag ID</strong>.</li>
@@ -75,7 +96,7 @@
 <li>Choose the mother in <strong>Dam (Mother)</strong> and the father in <strong>Sire (Father)</strong>.</li>
 <li>Choose <strong>Current Paddock</strong> and tap <strong>Save Cattle</strong>.</li>
 </ol>
-<p>Also record the mother&#39;s calving with a <strong>Pregnancy</strong> event and the result <strong>Calved</strong>, so she is no longer shown as pregnant.</p>
+<p>If you did not record the calving as an event, also log a <strong>Pregnancy</strong> event with the result <strong>Calved</strong>, so the mother is no longer shown as pregnant.</p>
 <h2 id="what-happens-next">What happens next</h2>
 <ul>
 <li>The <strong>Dashboard</strong> card <strong>Active Pregnancies</strong> counts active cows and heifers marked pregnant. Tap it to see them in <strong>Cattle Herd</strong>.</li>
@@ -89,24 +110,28 @@
 <li><strong>The cow still shows as pregnant after calving.</strong> Log a <strong>Pregnancy</strong> event with the result <strong>Calved</strong>, or edit her profile and untick <strong>Pregnant?</strong>.</li>
 <li><strong>The profile says <code>Not specified</code> for the due date.</strong> The date was left empty. Edit the profile and fill in <strong>Expected Calving Date</strong>.</li>
 <li><strong>The calf stays a <code>Calf</code> for ever.</strong> The app does not change <strong>Gender</strong> as the calf grows. Edit the profile when you know if it is a heifer, a steer or a bull.</li>
+<li><strong><code>An animal with the tag &quot;DM020&quot; already exists. Give the calf a different tag.</code></strong> Calf tags must be new. Type another tag.</li>
+<li><strong><code>Please type the birth weight in kilograms, for example 34.</code></strong> Birth weight must be a number up to 120.</li>
+<li><strong>The Calved result shows no calf fields.</strong> They show only when you log an event for one animal. They are hidden for a group.</li>
 </ul>
 <h2 id="related-pages">Related pages</h2>
 <ul>
 <li><a href="pedigree.html">Link mothers, fathers and calves</a></li>
+<li><a href="weights-and-growth.html">Record weights and watch growth</a></li>
 <li><a href="history-and-events.html">Keep a history of health and farm events</a></li>
 <li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li>
 </ul>
 
 <nav class="pager" aria-label="Previous and next page">
 <a class="prev" href="../your-herd/pedigree.html" rel="prev"><span>Previous</span>Link mothers, fathers and calves</a>
-<a class="next" href="../your-herd/buying-and-selling.html" rel="next"><span>Next</span>Record buying and selling</a>
+<a class="next" href="../your-herd/weights-and-growth.html" rel="next"><span>Next</span>Record weights and watch growth</a>
 </nav>
 </main>
 <nav id="contents" class="sidebar" aria-label="Help pages">
 <p><a href="../index.html">Help home</a></p>
 <h2>Start here</h2><ul><li><a href="../quick-start.html">Quick start</a></li><li><a href="../one-pager.html">One-page cheat sheet</a></li><li><a href="../install-on-your-phone.html">Install Cattleitics on your phone</a></li><li><a href="../using-it-without-signal.html">Use Cattleitics without signal</a></li></ul>
-<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html" aria-current="page">Record pregnancies and calvings</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
-<h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
+<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html" aria-current="page">Record pregnancies and calvings</a></li><li><a href="../your-herd/weights-and-growth.html">Record weights and watch growth</a></li><li><a href="../your-herd/treatments-and-withdrawal.html">Record a treatment and its withdrawal period</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
+<h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/grazing-and-rest-days.html">Count grazing and rest days</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>
 <h2>Import and export</h2><ul><li><a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a></li><li><a href="../import-export/backups.html">Back up your data</a></li></ul>

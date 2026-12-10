@@ -12,7 +12,7 @@ Use the **Paddock Map** and the **Dashboard** to see which paddocks you have, ho
 ## Steps: use the Paddock Map
 1. In the sidebar, tap **Paddock Map**. On a phone, tap **Map**.
 2. On a phone, tap **Tap to use the map** first. Then look at the satellite picture. Each paddock with a boundary is a coloured shape with its name.
-3. Tap a shape. A small window shows **Veld type**, **Hectares**, **Headcount** and the animals in the paddock.
+3. Tap a shape. A small window shows **Veld type**, **Hectares**, **Headcount**, **Grazing** and the animals in the paddock. **Grazing** says how many days the paddock has been grazed or has rested. See [Count grazing and rest days](grazing-and-rest-days.md).
 4. Tap an animal in that window to open its profile.
    ![The Paddock Map with a pop-up for House Paddock showing its veld type, hectares, headcount and two animals](../images/map-popup.jpg)
 5. Scroll to the **Paddock List**. Tap a paddock card. The map moves to it and the details open below.
@@ -31,6 +31,7 @@ Use the **Paddock Map** and the **Dashboard** to see which paddocks you have, ho
 | A gold, blue, grey-green, green or orange shape | The paddock type you chose: Homestead, Riverine, Ridge, Wooded or Grassland. |
 | **GPS Boundary Saved** | The paddock has a drawn boundary and shows on the map. |
 | **Boundary needed** | The paddock has no boundary yet. It shows in the list but not as a shape. |
+| `Grazed 12 days`, `Rested 30 of 45 days`, `Ready to graze` | How long the paddock has been grazed, or has rested since it was emptied. It comes from the moves you recorded. See [Count grazing and rest days](grazing-and-rest-days.md). |
 | `5 head` | Active animals in the paddock. Sold and deceased animals are not counted. |
 | Small round photos with `+3` | The first five animals. The number is how many more there are. |
 | **Unassigned** card, and `No paddock yet` (on an animal) | The animal is not in a paddock. Open it and tap **Move to Paddock**. |
@@ -48,5 +49,6 @@ The map and counts always show your latest records. Move an animal and the count
 - **The head count is lower than you expect.** Only animals with the status **Active** are counted.
 
 ## Related pages
+- [Count grazing and rest days](grazing-and-rest-days.md)
 - [Draw and edit paddocks](draw-paddocks.md)
 - [What the Dashboard tells you](../making-it-useful/what-the-dashboard-tells-you.md)

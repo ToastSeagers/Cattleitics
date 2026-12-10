@@ -14,8 +14,9 @@ Record that an animal moved to another paddock. The app updates the map and head
 2. Tap the animal's card.
 3. Tap **Move to Paddock**.
 4. In **Move to**, choose the new paddock. The first option, **Choose a paddock**, is only a reminder. Choose a real paddock.
-5. In **Reason for move**, type why. It starts as `Paddock rotation`.
-6. Tap **Confirm Move**.
+5. **Date moved** starts as today. Change it if the move happened earlier, so the grazing and rest days count from the right day.
+6. In **Reason for move**, type why. It starts as `Paddock rotation`.
+7. Tap **Confirm Move**.
    ![The Move to another paddock form with House Paddock chosen and the reason Fresh grazing](../images/move-form.jpg)
 
 ## Steps: from the map
@@ -34,6 +35,8 @@ Record that an animal moved to another paddock. The app updates the map and head
 7. Choose the paddock. Add a reason if you like. Tap **Confirm Move**.
 8. Tap **Done** when you have finished.
 
+The same bar has other buttons for the ticked animals: **Log event**, **Weigh** and **Status**. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
+
 Each animal gets its own move entry in its history. An animal that is already in that paddock is left alone, and the message tells you. For example: `Moved 2 animals to House Paddock. 1 animal was already there.`
 
 Tap **Done**, tap **Stop selecting**, or leave the **Cattle Herd** screen to stop selecting. Saving needs a connection, like everything else. If some animals could not be saved, the message names their tags and they stay ticked so you can try again.
@@ -48,6 +51,8 @@ Tap **Done**, tap **Stop selecting**, or leave the **Cattle Herd** screen to sto
 - The app does not stop you moving an animal to the paddock it is already in. That would log a move that did not happen.
 - Only **Active** animals count in paddock head counts.
 
+- The app counts grazing and rest days for each paddock from the moves you record here. See [Count grazing and rest days](grazing-and-rest-days.md).
+
 ## Common problems
 - **The animal shows `No paddock yet`.** It was added without a paddock. Use **Move to Paddock** to give it one.
 - **The paddock you want is not in the list.** Add it first. See [Draw and edit paddocks](draw-paddocks.md).
@@ -56,6 +61,7 @@ Tap **Done**, tap **Stop selecting**, or leave the **Cattle Herd** screen to sto
 - **`... was changed or removed by someone else since you opened it.`** A team member changed the animal at the same time. Open it again and repeat the move.
 
 ## Related pages
+- [Count grazing and rest days](grazing-and-rest-days.md)
 - [Read the paddock map](reading-the-map.md)
 - [Record a death or a missing animal](../your-herd/deaths-and-losses.md)
 - [Keep a history of health and farm events](../your-herd/history-and-events.md)

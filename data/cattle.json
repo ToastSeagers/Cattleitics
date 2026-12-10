@@ -195,6 +195,69 @@
         "type": "Move",
         "description": "Moved from House Paddock to Slope Paddock after weaning.",
         "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 900,
+        "performer": "Farm Manager",
+        "date": "2026-06-02",
+        "type": "Weight",
+        "description": "Weighed 212 kg.",
+        "details": {
+          "weightKg": 212
+        }
+      },
+      {
+        "id": 901,
+        "performer": "Farm Manager",
+        "date": "2026-08-04",
+        "type": "Weight",
+        "description": "Weighed 251 kg.",
+        "details": {
+          "weightKg": 251
+        }
+      },
+      {
+        "id": 902,
+        "performer": "Farm Manager",
+        "date": "2026-10-06",
+        "type": "Weight",
+        "description": "Weighed 288 kg.",
+        "details": {
+          "weightKg": 288
+        }
+      },
+      {
+        "id": 907,
+        "performer": "Farm Manager",
+        "date": "2026-10-06",
+        "type": "Health",
+        "description": "Treated with Ivermectin 1%, 6 ml. Withdrawal 21 days, clear from 27 Oct 2026.",
+        "details": {
+          "product": "Ivermectin 1%",
+          "dose": "6 ml",
+          "withdrawalDays": 21
+        }
+      },
+      {
+        "id": 908,
+        "performer": "Farm Manager",
+        "date": "2026-11-12",
+        "type": "Move",
+        "description": "Relocated from River Field to Slope Paddock. Reason: Paddock rotation.",
+        "details": {
+          "from": "river_field",
+          "to": "slope_paddock"
+        }
+      },
+      {
+        "id": 903,
+        "performer": "Farm Manager",
+        "date": "2026-12-01",
+        "type": "Weight",
+        "description": "Weighed 331 kg.",
+        "details": {
+          "weightKg": 331
+        }
       }
     ]
   },
@@ -262,6 +325,16 @@
         "type": "Pregnancy",
         "description": "Born on the farm, heifer calf.",
         "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 906,
+        "performer": "Farm Manager",
+        "date": "2026-12-01",
+        "type": "Weight",
+        "description": "Weighed 302 kg.",
+        "details": {
+          "weightKg": 302
+        }
       }
     ]
   },
@@ -292,6 +365,26 @@
         "type": "Financial",
         "description": "Purchased as a replacement heifer at the weaner sale.",
         "performer": "Sam (Farm Manager)"
+      },
+      {
+        "id": 904,
+        "performer": "Farm Manager",
+        "date": "2026-08-04",
+        "type": "Weight",
+        "description": "Weighed 178 kg.",
+        "details": {
+          "weightKg": 178
+        }
+      },
+      {
+        "id": 905,
+        "performer": "Farm Manager",
+        "date": "2026-12-01",
+        "type": "Weight",
+        "description": "Weighed 236 kg.",
+        "details": {
+          "weightKg": 236
+        }
       }
     ]
   }

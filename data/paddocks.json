@@ -8,22 +8,23 @@
     "description": "Close to the homestead, ideal for maternity and young calves.",
     "coordinates": [
       [
-        -28.5980,
-        27.2010
+        -28.598,
+        27.201
       ],
       [
-        -28.5980,
-        27.2030
+        -28.598,
+        27.203
       ],
       [
-        -28.5990,
-        27.2030
+        -28.599,
+        27.203
       ],
       [
-        -28.5990,
-        27.2010
+        -28.599,
+        27.201
       ]
-    ]
+    ],
+    "restDays": 30
   },
   {
     "id": "river_field",
@@ -34,22 +35,23 @@
     "description": "Grass near the stream with good water access.",
     "coordinates": [
       [
-        -28.5990,
-        27.2010
+        -28.599,
+        27.201
       ],
       [
-        -28.5990,
-        27.2030
-      ],
-      [
-        -28.6005,
-        27.2030
+        -28.599,
+        27.203
       ],
       [
         -28.6005,
-        27.2010
+        27.203
+      ],
+      [
+        -28.6005,
+        27.201
       ]
-    ]
+    ],
+    "restDays": 45
   },
   {
     "id": "ridge_pasture",
@@ -60,11 +62,11 @@
     "description": "Higher ground with good drainage, used for general grazing.",
     "coordinates": [
       [
-        -28.5970,
-        27.2030
+        -28.597,
+        27.203
       ],
       [
-        -28.5970,
+        -28.597,
         27.2055
       ],
       [
@@ -73,9 +75,10 @@
       ],
       [
         -28.5995,
-        27.2030
+        27.203
       ]
-    ]
+    ],
+    "restDays": 60
   },
   {
     "id": "slope_paddock",
@@ -87,7 +90,7 @@
     "coordinates": [
       [
         -28.5995,
-        27.2030
+        27.203
       ],
       [
         -28.5995,
@@ -99,8 +102,9 @@
       ],
       [
         -28.6015,
-        27.2030
+        27.203
       ]
-    ]
+    ],
+    "restDays": 45
   }
 ]

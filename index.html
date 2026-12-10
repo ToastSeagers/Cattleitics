@@ -57,6 +57,7 @@
         <div class="bulk-bar-actions">
             <button type="button" class="btn btn-gold" id="btn-bulk-move"><i class="fa-solid fa-person-walking-arrow-right" aria-hidden="true"></i> Move</button>
             <button type="button" class="btn btn-secondary" id="btn-bulk-event"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i> Log event</button>
+            <button type="button" class="btn btn-secondary" id="btn-bulk-weigh"><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Weigh</button>
             <button type="button" class="btn btn-secondary" id="btn-bulk-status"><i class="fa-solid fa-tags" aria-hidden="true"></i> Status</button>
             <button type="button" class="btn btn-secondary" id="btn-bulk-done">Done</button>
         </div>
@@ -656,6 +657,9 @@
                                 <option value="calving">Calving summary</option>
                                 <option value="money">Sales and purchases</option>
                                 <option value="losses">Deaths and losses</option>
+                                <option value="weights">Weights and growth</option>
+                                <option value="treatments">Treatments and withdrawal</option>
+                                <option value="grazing">Grazing and rest</option>
                                 <option value="animal">Animal record</option>
                             </select>
                         </div>
@@ -875,6 +879,7 @@
 
                         <!-- TAB: Biological Info and Financials -->
                         <div class="tab-panel active" id="tab-info" role="tabpanel" aria-labelledby="tabbtn-info">
+                            <div class="withdrawal-banner" id="profile-withdrawal" hidden></div>
                             
                             <div class="profile-two-col">
                                 <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
@@ -891,6 +896,11 @@
                                         <!-- Computed reproductive info -->
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="settings-card growth-card" style="padding: 1rem; background: rgba(0,0,0,0.15); margin-top: 1rem;">
+                                <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Weight and growth</h4>
+                                <div id="profile-weight-box"></div>
                             </div>
 
                             <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15); margin-top: 1rem;">
@@ -1125,6 +1135,27 @@
     </div>
 
     <!-- ==================== MODAL: ADD TIMELINE / EVENT RECORD ==================== -->
+    <div class="modal-overlay" id="weigh-modal">
+        <div class="modal-card" style="max-width: 480px;" role="dialog" aria-modal="true" aria-labelledby="weigh-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="weigh-modal-title"><i class="fa-solid fa-weight-scale"></i> Record weights</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-weigh" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="weigh-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <div class="form-group">
+                    <label for="weigh-date">Date weighed *</label>
+                    <input type="date" class="form-control" id="weigh-date" required>
+                </div>
+                <p class="bulk-form-note">Type the kilograms next to each animal. Leave a box empty to skip that animal.</p>
+                <div class="weigh-rows" id="weigh-rows"></div>
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-weigh">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Save weights</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="event-form-modal">
         <div class="modal-card" style="max-width: 450px;" role="dialog" aria-modal="true" aria-labelledby="event-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
@@ -1144,12 +1175,38 @@
                 <div class="form-group">
                     <label for="event-type">Event Category *</label>
                     <select class="form-control" id="event-type" required>
-                        <option value="Health">Health (Vaccination, Treatment, Deworming)</option>
-                        <option value="Pregnancy">Pregnancy (Diagnostic, Calving)</option>
+                        <option value="Health">Health (vaccination, treatment, deworming)</option>
+                        <option value="Weight">Weight (weighing)</option>
+                        <option value="Pregnancy">Pregnancy (check, calving)</option>
                         <option value="Move">Movement (changing paddock)</option>
                         <option value="Financial">Financial (Purchase, Sale, Valuation)</option>
                         <option value="General">General / Notes</option>
                     </select>
+                </div>
+
+                <div class="form-group" id="event-weight-group" hidden>
+                    <label for="event-weight">Weight (kg) *</label>
+                    <input type="number" class="form-control" id="event-weight" min="1" max="2500" step="0.5" inputmode="decimal" placeholder="e.g. 412">
+                </div>
+
+                <div class="event-extra" id="event-medicine-group">
+                    <p class="event-extra-title">Medicine given <span>(optional)</span></p>
+                    <div class="form-group">
+                        <label for="event-product">Medicine or product</label>
+                        <input type="text" class="form-control" id="event-product" list="event-product-list" placeholder="e.g. Ivermectin 1%" autocomplete="off">
+                        <datalist id="event-product-list"></datalist>
+                    </div>
+                    <div class="event-extra-pair">
+                        <div class="form-group">
+                            <label for="event-dose">Dose</label>
+                            <input type="text" class="form-control" id="event-dose" placeholder="e.g. 8 ml">
+                        </div>
+                        <div class="form-group">
+                            <label for="event-withdrawal">Withdrawal (days)</label>
+                            <input type="number" class="form-control" id="event-withdrawal" min="0" max="730" step="1" inputmode="numeric" placeholder="From the label" aria-describedby="event-withdrawal-until">
+                        </div>
+                    </div>
+                    <p class="field-help" id="event-withdrawal-until">The withdrawal period is on the label: the days to wait before the animal may be slaughtered.</p>
                 </div>
 
                 <div class="form-group" id="event-preg-outcome-group" hidden>
@@ -1162,8 +1219,56 @@
                     </select>
                 </div>
 
+                <div class="event-extra" id="event-calving-group" hidden>
+                    <p class="event-extra-title">The calf</p>
+                    <div class="event-extra-pair">
+                        <div class="form-group">
+                            <label for="event-calf-result">Born</label>
+                            <select class="form-control" id="event-calf-result">
+                                <option value="live">Alive</option>
+                                <option value="stillborn">Stillborn</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="event-calving-ease">Calving</label>
+                            <select class="form-control" id="event-calving-ease">
+                                <option value="">Not recorded</option>
+                                <option value="Unassisted">Unassisted</option>
+                                <option value="Assisted">Assisted</option>
+                                <option value="Difficult, vet called">Difficult, vet called</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="event-calf-fields">
+                        <div class="event-extra-pair">
+                            <div class="form-group">
+                                <label for="event-calf-tag">Calf's ear tag</label>
+                                <input type="text" class="form-control" id="event-calf-tag" placeholder="e.g. DM009" autocomplete="off" aria-describedby="event-calf-help">
+                            </div>
+                            <div class="form-group">
+                                <label for="event-calf-sex">Sex</label>
+                                <select class="form-control" id="event-calf-sex">
+                                    <option value="Heifer">Heifer calf</option>
+                                    <option value="Bull">Bull calf</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="event-extra-pair">
+                            <div class="form-group">
+                                <label for="event-calf-name">Name</label>
+                                <input type="text" class="form-control" id="event-calf-name" placeholder="Optional">
+                            </div>
+                            <div class="form-group">
+                                <label for="event-calf-weight">Birth weight (kg)</label>
+                                <input type="number" class="form-control" id="event-calf-weight" min="1" max="120" step="0.5" inputmode="decimal" placeholder="Optional">
+                            </div>
+                        </div>
+                        <p class="field-help" id="event-calf-help">With a tag, the calf is added to the herd with this cow as its dam. Leave the tag empty to add the calf later.</p>
+                    </div>
+                </div>
+
                 <div class="form-group">
-                    <label for="event-desc">Detailed Description *</label>
+                    <label for="event-desc" id="event-desc-label">Detailed Description *</label>
                     <textarea class="form-control" id="event-desc" rows="3" placeholder="e.g. Anthrax vaccination administered. No adverse reactions." required></textarea>
                 </div>
 
@@ -1320,6 +1425,11 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="move-date">Date moved</label>
+                    <input type="date" class="form-control" id="move-date" data-max-today required>
+                </div>
+
+                <div class="form-group">
                     <label for="move-reason">Reason for move</label>
                     <input type="text" class="form-control" id="move-reason" placeholder="e.g. Seasonal paddock rotation">
                 </div>
@@ -1377,6 +1487,12 @@
                         <option value="Wooded">Wooded Slope (Tree Clusters Icon)</option>
                         <option value="Grassland">Open Grassland (Wheat Accent Icon)</option>
                     </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="paddock-rest-field">Rest after grazing (days)</label>
+                    <input type="number" class="form-control" id="paddock-rest-field" min="0" max="3650" step="1" inputmode="numeric" placeholder="e.g. 45" aria-describedby="paddock-rest-help">
+                    <p class="field-help" id="paddock-rest-help">Optional. Once the paddock is empty, the map counts the days and tells you when it has rested this long.</p>
                 </div>
 
                 <div class="form-group">
@@ -1460,6 +1576,8 @@
     <script src="js/db.js"></script>
     <script src="js/mockData.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/records.js"></script>
+    <script src="js/events.js"></script>
     <script src="js/reports.js"></script>
     <script src="js/pwa.js"></script>
 </body>

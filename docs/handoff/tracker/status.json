@@ -374,5 +374,21 @@
  "DOC-02": [
   "done",
   "npm run screenshots makes the help pictures from the sample farm; 23 of 26 done, three need a signed-in session."
+ ],
+ "FEAT-03": [
+  "done",
+  "Weight events, weigh-several list, growth card with chart, weights report."
+ ],
+ "FEAT-04": [
+  "done",
+  "Calved result adds the calf with dam, sire, birth weight; heifer becomes cow."
+ ],
+ "FEAT-05": [
+  "done",
+  "Medicine, dose and withdrawal days on health events; flags on card, profile and sale; report."
+ ],
+ "FEAT-06": [
+  "done",
+  "Days grazed and rested per paddock from recorded moves, optional rest target, report."
  ]
 }

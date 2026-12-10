@@ -47,6 +47,18 @@ Yes. Tap **Edit Profile**, then **Remove photo**, then **Save Cattle**. You can 
 **Does the app work out when a cow will calve?**
 No. You type the expected date, after asking your vet. See [Record pregnancies and calvings](../your-herd/pregnancy-and-calving.md).
 
+**Can I weigh many animals at once?**
+Yes. On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Weigh**. Type the kilograms next to each animal. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
+
+**Will the app stop me selling an animal that is under withdrawal?**
+No. It shows a warning and lets you decide. It knows the withdrawal only if you typed the days in **Withdrawal (days)**, and it counts meat only, not milk. See [Record a treatment and its withdrawal period](../your-herd/treatments-and-withdrawal.md).
+
+**Does the app know how long a withdrawal period is?**
+No. The days come from the medicine's label or your vet. You type them in.
+
+**Can recording a calving add the calf to my herd?**
+Yes. Log a **Pregnancy** event, choose **Calved** and type the calf's ear tag. See [Record pregnancies and calvings](../your-herd/pregnancy-and-calving.md).
+
 **Can I move many animals at once?**
 Yes. On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Move**. See [Move cattle between paddocks](../your-farm/move-cattle.md).
 
@@ -59,6 +71,9 @@ No. **Current Paddock (optional)** can stay on **No paddock yet**. Those animals
 
 **Why can I not delete a paddock?**
 Animals are still on record there, including sold and deceased ones. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
+
+**Why does my paddock say "Being grazed" with no number of days?**
+The days are counted from moves recorded with **Move to Paddock**. Animals put in a paddock any other way have no recorded move. The count starts from the next move. See [Count grazing and rest days](../your-farm/grazing-and-rest-days.md).
 
 **Is the paddock size exact?**
 No. It is worked out from the corners you tap on a satellite picture. Treat it as an estimate.

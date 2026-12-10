@@ -15,8 +15,9 @@ Add a paddock to the map, draw its fence line, and later change or delete it. Th
 4. In **Paddock Size (Hectares)**, type the size, for example `10`. You can skip this step if you will draw the boundary. The app fills it in for you.
 5. In **Veld type**, choose the kind of grazing, for example **Sweetveld** or **Sourveld**.
 6. In **Paddock type (changes the icon)**, choose the look you want, for example **Riverine Field (Water Stream Icon)**.
-7. Tap **Draw Boundaries**. See the next section.
-8. Tap **Save Paddock**.
+7. In **Rest after grazing (days)**, type how long the paddock should rest, for example `45`. This is optional. See [Count grazing and rest days](grazing-and-rest-days.md).
+8. Tap **Draw Boundaries**. See the next section.
+9. Tap **Save Paddock**.
    ![The Add Paddock form filled in with the name Ridge Paddock, size 10, Sweetveld and Riverine Field](../images/paddock-form.jpg)
 
 A message says `Paddock "Ridge Paddock" saved successfully.` and the paddock opens in the details below the map.
@@ -66,6 +67,7 @@ The paddock appears on the map with its name. The **Paddock List** and the **Das
 - **You cannot find your farm on the map.** Tap **My location** if you are on the farm, or zoom out and then zoom in on your farm. You can set where the map opens on the setup screen when you first sign in.
 
 ## Related pages
+- [Count grazing and rest days](grazing-and-rest-days.md)
 - [Move cattle between paddocks](move-cattle.md)
 - [Read the paddock map](reading-the-map.md)
 - [Troubleshooting](../help/troubleshooting.md)

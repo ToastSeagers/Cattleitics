@@ -15,8 +15,9 @@ Add dated notes to an animal: vaccinations, treatments, pregnancy checks and any
 2. Tap **Log Vet/Event**. Or tap the **Veterinary & Event Log** tab, then **Add Event**.
 3. Check **Event Date**. It starts as today. Change it if the event was earlier.
 4. In **Event Category**, choose one:
-   - **Health (Vaccination, Treatment, Deworming)**
-   - **Pregnancy (Diagnostic, Calving)**
+   - **Health (vaccination, treatment, deworming)**
+   - **Weight (weighing)**
+   - **Pregnancy (check, calving)**
    - **Movement (changing paddock)**
    - **Financial (Purchase, Sale, Valuation)**
    - **General / Notes**
@@ -25,7 +26,10 @@ Add dated notes to an animal: vaccinations, treatments, pregnancy checks and any
 7. Tap **Log Event**.
    ![The Log Veterinary or Farm Event form with the Health category and an example description](../images/event-form.jpg)
 
-If you choose the **Pregnancy** category, a **Pregnancy result** list appears. See [Record pregnancies and calvings](pregnancy-and-calving.md).
+Some categories add extra fields:
+- **Health** adds an optional **Medicine given** block with **Medicine or product**, **Dose** and **Withdrawal (days)**. If you name a medicine, **Detailed Description** becomes optional. See [Record a treatment and its withdrawal period](treatments-and-withdrawal.md).
+- **Weight (weighing)** adds **Weight (kg)**. See [Record weights and watch growth](weights-and-growth.md).
+- **Pregnancy** adds a **Pregnancy result** list. Choosing **Calved** adds **The calf**. See [Record pregnancies and calvings](pregnancy-and-calving.md).
 
 ## Steps: log one event for several animals
 Use this for a job done to a group, such as dipping, vaccinating or deworming.
@@ -37,7 +41,7 @@ Use this for a job done to a group, such as dipping, vaccinating or deworming.
 5. Tap **Log Event**.
 6. Tap **Done** when you have finished.
 
-Every ticked animal gets the same entry. Saving needs a connection. If some animals could not be saved, the message names their tags and they stay ticked so you can try again.
+Every ticked animal gets the same entry. The **Weight (weighing)** category and the calf fields are not offered for a group. To weigh a group, tap **Weigh** instead of **Log event**. Saving needs a connection. If some animals could not be saved, the message names their tags and they stay ticked so you can try again.
 
 ## Steps: read an animal's history
 1. Open the animal's profile.
@@ -63,4 +67,6 @@ The new event shows at the top of the log. If you used **Pregnancy** with a resu
 ## Related pages
 - [Plan vaccinations and dipping](../tasks/plan-vaccinations-and-dipping.md)
 - [Record pregnancies and calvings](pregnancy-and-calving.md)
+- [Record weights and watch growth](weights-and-growth.md)
+- [Record a treatment and its withdrawal period](treatments-and-withdrawal.md)
 - [Move cattle between paddocks](../your-farm/move-cattle.md)

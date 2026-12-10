@@ -15,16 +15,18 @@ For a calf, choose its **Dam (Mother)** and **Sire (Father)**.
 Open the animal. Tap **Move to Paddock**, choose the paddock (the first option, **Choose a paddock**, is only a reminder), add a reason. Tap **Confirm Move**.
 
 **3. Every treatment**
-Open the animal. Tap **Log Vet/Event**, choose **Health**. Write the product, the amount and the batch number. Tap **Log Event**.
+Open the animal. Tap **Log Vet/Event**, choose **Health**. Under **Medicine given**, write the product and the dose. Type the **Withdrawal (days)** from the label, and the app flags the animal until it is clear. Tap **Log Event**.
 
 **4. Every pregnancy and calving**
 In calf: **Edit Profile**, tick **Pregnant?**, fill in **Expected Calving Date**.
-Calved: untick **Pregnant?**, then add the calf (see 1).
+Calved: **Log Vet/Event**, choose **Pregnancy**, then **Calved**. Type the calf's tag and the app adds the calf for you.
 
 **5. Every sale, death or lost animal**
 **Edit Profile**, set **Status** to `Sold`, `Deceased` or `Missing`. For a sale, fill in the date, price and buyer. For a death or a missing animal, fill in the date and the cause. Do not delete the animal.
 
-**Same job for many animals?** On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Move** or **Log event**.
+**Same job for many animals?** On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Move**, **Log event** or **Weigh**.
+
+**Weighing?** Tap **Record a weight** on the animal's profile, or **Weigh** for a group. The profile then shows the gain in kilograms a day.
 
 ## Once a week
 Tick off done jobs on the **Task Board**. Add next week's jobs with **Add New Task**.

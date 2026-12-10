@@ -360,6 +360,72 @@ const SHOTS = [
         }
     },
     {
+        name: 'event-form-medicine',
+        async run(page) {
+            await shortViewport(page, 900);
+            await openApp(page);
+            await openProfile(page, 'DM003');
+            await page.locator('#btn-profile-log-event').click();
+            await page.locator('#event-form-modal.active').waitFor();
+            await page.locator('#event-type').selectOption('Health');
+            await page.locator('#event-product').fill('Example dewormer');
+            await page.locator('#event-dose').fill('8 ml');
+            await page.locator('#event-withdrawal').fill('28');
+            await page.locator('#event-withdrawal').blur();
+            await wait(200);
+            await capture(page, modalCard(page, 'event-form-modal'), 'event-form-medicine');
+        }
+    },
+    {
+        name: 'weight-growth-card',
+        async run(page) {
+            // Tall screen, as for pedigree-tab: on a normal phone screen the profile is squashed.
+            await shortViewport(page, 1500);
+            await openApp(page);
+            await openProfile(page, 'DM005');
+            const card = page.locator('#cow-details-modal .growth-card');
+            await card.scrollIntoViewIfNeeded();
+            await capture(page, card, 'weight-growth-card');
+        }
+    },
+    {
+        name: 'event-form-calving',
+        async run(page) {
+            await shortViewport(page, 1000);
+            await openApp(page);
+            await openProfile(page, 'DM003');
+            await page.locator('#btn-profile-log-event').click();
+            await page.locator('#event-form-modal.active').waitFor();
+            await page.locator('#event-type').selectOption('Pregnancy');
+            await page.locator('#event-preg-outcome').selectOption('calved');
+            await page.locator('#event-calving-group').waitFor({ state: 'visible' });
+            await page.locator('#event-calving-ease').selectOption('Unassisted');
+            await page.locator('#event-calf-tag').fill('DM020');
+            await page.locator('#event-calf-sex').selectOption('Heifer');
+            await page.locator('#event-calf-weight').fill('34');
+            await scrollFormTo(page, '#event-preg-outcome');
+            await capture(page, modalCard(page, 'event-form-modal'), 'event-form-calving');
+        }
+    },
+    {
+        name: 'weigh-list',
+        async run(page) {
+            await shortViewport(page, 640);
+            await openApp(page);
+            await goTo(page, 'cattle-view');
+            await page.locator('#btn-herd-select').click();
+            for (const tag of ['DM005', 'DM007', 'DM008']) {
+                await page.locator('.cow-card', { has: page.locator('.cow-tag-badge', { hasText: new RegExp('^' + tag + '$') }) }).click();
+            }
+            await page.locator('#btn-bulk-weigh').click();
+            await page.locator('#weigh-modal.active').waitFor();
+            const boxes = page.locator('#weigh-rows input');
+            const kgs = ['348', '326', '262'];
+            for (let i = 0; i < kgs.length; i++) await boxes.nth(i).fill(kgs[i]);
+            await capture(page, modalCard(page, 'weigh-modal'), 'weigh-list');
+        }
+    },
+    {
         name: 'task-form-dipping',
         async run(page) {
             await shortViewport(page, 700);

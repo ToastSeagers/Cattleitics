@@ -3287,10 +3287,13 @@ body:not([data-mode="server"]):not([data-mode="offline"]) #btn-reload-mocks { di
 #install-card [hidden] { display: none; }
 
 /* Form groups the app shows/hides keep block layout when visible (previously set inline) */
-.reproduction-field,
+.reproduction-field {
+    display: block;
+}
+/* These hold a label above a field, like every other form group */
 .pregnancy-details-group,
 .form-sale-group {
-    display: block;
+    display: flex;
 }
 
 /* Display utilities (replace inline display styles). is-hidden must stay last. */
@@ -3462,3 +3465,93 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
     .profile-main-content { overflow: visible; height: auto; min-height: 0; min-width: 0; }
     .profile-tabs { flex-shrink: 0; }
 }
+
+/* ==================== WEIGHTS, MEDICINE, CALVING, GRAZING ==================== */
+/* Extra fields in the event form that belong together */
+.event-extra {
+    border-left: 3px solid var(--gold);
+    padding: 0.25rem 0 0.25rem 0.9rem;
+    margin: 0 0 1.25rem;
+}
+.event-extra[hidden] { display: none; }
+.event-extra-title { font-weight: 600; color: var(--text-main); margin: 0 0 0.75rem; }
+.event-extra-title span { font-weight: 400; color: var(--text-muted); }
+.event-extra-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.75rem; }
+.event-extra .form-group { margin-bottom: 0.85rem; }
+.event-extra .field-help { margin: 0 0 0.25rem; }
+
+/* Weighing several animals: a name on the left, a box on the right */
+.weigh-rows { display: flex; flex-direction: column; margin: 0.5rem 0 1.25rem; border-top: 1px solid var(--border-color); }
+.weigh-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border-color); cursor: text;
+}
+.weigh-who { min-width: 0; color: var(--text-main); }
+.weigh-who strong { color: var(--gold); margin-right: 0.35rem; }
+.weigh-who small { display: block; color: var(--text-muted); font-size: 0.8rem; margin-top: 0.1rem; }
+.weigh-box { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; color: var(--text-muted); }
+.weigh-box input { width: 6.5rem; text-align: right; font-size: 1.1rem; }
+
+/* The animal's weight: the number first, then what it means */
+.growth-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.5rem; margin-bottom: 0.75rem; }
+.growth-now { margin: 0; color: var(--text-muted); white-space: nowrap; }
+.growth-kg { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 2.4rem; line-height: 1; color: var(--text-main); letter-spacing: -0.02em; }
+.growth-now small { display: block; font-size: 0.8rem; margin-top: 0.2rem; }
+.growth-facts { flex: 1 1 14rem; }
+.growth-facts p { margin: 0 0 0.2rem; font-size: 0.9rem; }
+.growth-up { color: var(--success); }
+.growth-down { color: var(--warning); }
+.growth-chart { display: block; width: 100%; height: 96px; overflow: visible; }
+.growth-line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.growth-area { fill: var(--gold); opacity: 0.12; }
+.growth-axis { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 0.3rem; margin-bottom: 0.9rem; }
+
+/* Withdrawal: one amber tone wherever it shows */
+.withdrawal-banner {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    border: 1px solid var(--warning); border-left-width: 4px; border-radius: var(--border-radius-sm);
+    background: rgba(247, 127, 0, 0.1); padding: 0.75rem 1rem; margin-bottom: 1rem;
+}
+.withdrawal-banner[hidden] { display: none; }
+.withdrawal-banner i { color: var(--warning); margin-top: 0.2rem; }
+.withdrawal-banner strong { display: block; color: var(--text-main); }
+.withdrawal-banner span { font-size: 0.9rem; color: var(--text-muted); }
+.cow-withdrawal-badge {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: rgba(20, 12, 0, 0.82); color: #ffb454; border-top: 2px solid var(--warning);
+    font-size: 0.8rem; font-weight: 600; padding: 0.3rem 0.75rem;
+}
+.withdrawal-note { border-left: 3px solid var(--warning); padding-left: 0.75rem; color: var(--text-main); }
+
+/* Paddock cards: grazing or resting, and how far the rest has come */
+.paddock-grazing { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); margin-top: 0.2rem; }
+.paddock-grazing.is-grazing { color: var(--gold-light); }
+.paddock-grazing.is-ready { color: var(--success); }
+.paddock-rest-bar { display: block; height: 4px; max-width: 11rem; border-radius: 2px; background: var(--border-color); margin-top: 0.3rem; overflow: hidden; }
+.paddock-rest-bar span { display: block; height: 100%; background: var(--gold); }
+.paddock-grazing.is-ready .paddock-rest-bar span { background: var(--success); }
+
+/* ==================== THE REPORT SHEET AS A STOCK BOOK PAGE ====================
+   A register gets shown to a vet, an auctioneer or the bank, so it should read like a
+   kept record: the farm's name as the masthead, ruled lines, figures that line up. */
+.report-farm { font-family: 'Outfit', sans-serif; font-size: 1.05rem; font-weight: 700; text-transform: none; letter-spacing: 0; color: #111; }
+.report-sheet h2 { font-size: 1.6rem; letter-spacing: -0.01em; margin: 0.15rem 0 0.1rem; }
+.report-head { border-bottom: 4px double #111; }
+.report-facts { gap: 0.4rem 2.25rem; padding-bottom: 0.9rem; border-bottom: 1px solid #bbb; }
+.report-facts dt { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: #444; }
+.report-facts dd { font-family: 'Outfit', sans-serif; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.report-table { font-variant-numeric: tabular-nums; }
+.report-table th { font-weight: 600; border-bottom: 1px solid #111; color: #333; }
+.report-table td { border-bottom: 1px solid #dcdcdc; }
+.report-table td:first-child { font-weight: 600; }
+.report-table tbody tr:nth-child(even) { background: none; }
+.report-table tbody tr:last-child td { border-bottom: 1px solid #111; }
+/* A wide table on a narrow screen: a soft shadow on the side that has more to see */
+.report-table-wrap {
+    background:
+        linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) left center / 2.5rem 100% no-repeat local,
+        linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) right center / 2.5rem 100% no-repeat local,
+        linear-gradient(to right, rgba(0,0,0,0.22), rgba(0,0,0,0)) left center / 0.9rem 100% no-repeat scroll,
+        linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0)) right center / 0.9rem 100% no-repeat scroll;
+}
+@media print { .report-table-wrap { background: none; } }

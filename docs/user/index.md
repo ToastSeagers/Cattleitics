@@ -9,8 +9,8 @@ Cattleitics is a free web app for cattle farmers. You use it in the browser on y
 
 It keeps your farm records in one place:
 - **Your herd.** One record for each animal, with a photo, tag number, breed, dates, family links and money records.
-- **Your paddocks.** Draw each paddock on a satellite map. See which cattle are grazing where.
-- **Your health and life events.** Vaccinations, treatments, moves, pregnancies and calvings, each with a date.
+- **Your paddocks.** Draw each paddock on a satellite map. See which cattle are grazing where, and how long each paddock has grazed or rested.
+- **Your health and life events.** Vaccinations, treatments with their withdrawal periods, weights, moves, pregnancies and calvings, each with a date.
 - **Your tasks.** Plan jobs such as vaccinations and dipping, and tick them off.
 - **Your team.** Add family or workers to the same farm.
 - **Your data.** Import from a spreadsheet. Export a backup whenever you like.
@@ -39,6 +39,8 @@ The app is at **cattle.seagers.co.za**. You must sign in to use it.
 - [Add a photo](your-herd/photos.md)
 - [Link mothers, fathers and calves](your-herd/pedigree.md)
 - [Record pregnancies and calvings](your-herd/pregnancy-and-calving.md)
+- [Record weights and watch growth](your-herd/weights-and-growth.md)
+- [Record a treatment and its withdrawal period](your-herd/treatments-and-withdrawal.md)
 - [Record buying and selling](your-herd/buying-and-selling.md)
 - [Record a death or a missing animal](your-herd/deaths-and-losses.md)
 - [Keep a history of health and farm events](your-herd/history-and-events.md)
@@ -46,6 +48,7 @@ The app is at **cattle.seagers.co.za**. You must sign in to use it.
 ## Your farm
 - [Draw and edit paddocks](your-farm/draw-paddocks.md)
 - [Move cattle between paddocks](your-farm/move-cattle.md)
+- [Count grazing and rest days](your-farm/grazing-and-rest-days.md)
 - [Read the paddock map](your-farm/reading-the-map.md)
 
 ## Tasks

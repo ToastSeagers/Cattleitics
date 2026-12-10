@@ -13,6 +13,9 @@ const REPORT_TYPES = {
     calving: { title: 'Calving summary', range: true },
     money: { title: 'Sales and purchases', range: true },
     losses: { title: 'Deaths and losses', range: true },
+    weights: { title: 'Weights and growth', range: false },
+    treatments: { title: 'Treatments and withdrawal', range: true },
+    grazing: { title: 'Grazing and rest', range: false },
     animal: { title: 'Animal record', range: false }
 };
 
@@ -197,6 +200,8 @@ function buildAnimalReport(options) {
     if (cow.gender === 'Cow' || cow.gender === 'Heifer') {
         facts.push(['Pregnant', cow.pregnant ? (cow.expectedCalvingDate ? 'Yes, due ' + reportDate(cow.expectedCalvingDate) : 'Yes') : 'No']);
     }
+    const weighed = weightSummary(cow);
+    if (weighed) facts.push(['Last weight', formatKg(weighed.latest.kg) + ' on ' + reportDate(weighed.latest.date)]);
     if (cow.purchaseDate || Number(cow.purchasePrice) > 0 || cow.supplier) {
         facts.push(['Bought', [cow.purchaseDate ? reportDate(cow.purchaseDate) : '', cow.supplier ? 'from ' + cow.supplier : '',
             Number(cow.purchasePrice) > 0 ? 'for ' + formatCurrencyZAR(cow.purchasePrice) : ''].filter(Boolean).join(' ')]);
@@ -272,7 +277,7 @@ function renderReport() {
     if (REPORT_TYPES[type].range && options.from && options.to && options.from > options.to) {
         built = { html: '<p class="report-empty">The "From" date is after the "To" date. Change one of them.</p>' };
     } else {
-        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport }[type](options);
+        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport, weights: buildWeightsReport, treatments: buildTreatmentsReport, grazing: buildGrazingReport }[type](options);
     }
     const period = REPORT_TYPES[type].range
         ? (options.from ? reportDate(options.from) : 'the start') + ' to ' + (options.to ? reportDate(options.to) : 'today')
@@ -324,4 +329,68 @@ function openAnimalReport(tagId) {
 function openReportsView() {
     reportFarmName = '';
     renderReport();
+}
+
+/* ---------- weights, treatments, grazing (the sums are in records.js) ---------- */
+
+function buildWeightsReport() {
+    const active = currentCattleList.filter(c => c.status === 'Active').slice().sort(byTag);
+    const weighed = active.map(c => ({ cow: c, w: weightSummary(c) })).filter(x => x.w);
+    const kg = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const rows = weighed.map(x => {
+        const g = x.w.recent;
+        return [x.cow.tagId, reportAnimalName(x.cow), x.cow.gender, x.cow.dob ? formatAgeString(x.cow.dob) : '-',
+            reportDate(x.w.latest.date), kg(x.w.latest.kg),
+            g ? (g.kg >= 0 ? '+' : '-') + kg(Math.abs(g.kg)) : '-', g ? g.days : '-', g ? g.perDay.toFixed(2) : '-'];
+    });
+    const gains = weighed.filter(x => x.w.recent).map(x => x.w.recent.perDay);
+    const facts = [['Active animals', active.length], ['Weighed at least once', weighed.length], ['Never weighed', active.length - weighed.length]];
+    if (gains.length > 0) facts.push(['Average gain', (gains.reduce((a, b) => a + b, 0) / gains.length).toFixed(2) + ' kg a day']);
+    return {
+        subtitle: 'Active animals, latest weighing',
+        html: reportFacts(facts) +
+            reportTable([{ label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Age' }, { label: 'Weighed' }, { label: 'Weight (kg)', num: true },
+                { label: 'Change (kg)', num: true }, { label: 'Over days', num: true }, { label: 'Kg a day', num: true }],
+                rows, 'No weights recorded yet. Open an animal and use Log Vet/Event, Weight, or select several in the herd and choose Weigh.') +
+            '<p class="report-note">Change and kg a day compare each animal\'s last two weighings.</p>'
+    };
+}
+
+function buildTreatmentsReport(options) {
+    const today = todayLocal();
+    const all = [];
+    currentCattleList.forEach(c => treatmentRecords(c).forEach(t => all.push({ cow: c, t })));
+    const held = currentCattleList.filter(c => c.status === 'Active').map(c => ({ cow: c, w: activeWithdrawal(c, today) })).filter(x => x.w)
+        .sort((a, b) => a.w.clearFrom.localeCompare(b.w.clearFrom));
+    const inRange = all.filter(x => reportInRange(x.t.date, options.from, options.to))
+        .sort((a, b) => a.t.date.localeCompare(b.t.date) || byTag(a.cow, b.cow));
+    return {
+        html: '<h3>Under withdrawal today</h3>' +
+            reportTable([{ label: 'Tag' }, { label: 'Name' }, { label: 'Medicine' }, { label: 'Given' }, { label: 'Clear from' }, { label: 'Days to go', num: true }],
+                held.map(x => [x.cow.tagId, reportAnimalName(x.cow), x.w.product, reportDate(x.w.date), reportDate(x.w.clearFrom), x.w.daysLeft]),
+                'No animal is under withdrawal today.') +
+            '<h3>Treatments in this period</h3>' +
+            reportTable([{ label: 'Date' }, { label: 'Tag' }, { label: 'Name' }, { label: 'Medicine' }, { label: 'Dose' }, { label: 'Withdrawal (days)', num: true }, { label: 'Clear from' }, { label: 'By' }],
+                inRange.map(x => [reportDate(x.t.date), x.cow.tagId, reportAnimalName(x.cow), x.t.product, x.t.dose, x.t.withdrawalDays || '-', x.t.clearFrom ? reportDate(x.t.clearFrom) : '-', x.t.performer]),
+                'No treatments with a named medicine in this period.') +
+            '<p class="report-note">Only health events where a medicine or product was named are listed. Withdrawal periods are the ones typed in from the label.</p>'
+    };
+}
+
+function buildGrazingReport() {
+    const today = todayLocal();
+    const grazing = paddockGrazing(currentPaddockList, currentCattleList, today);
+    const rows = currentPaddockList.slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(p => {
+        const g = grazing.get(p.id);
+        const state = g.state === 'grazing' ? 'Being grazed' : g.state === 'resting' ? (g.ready === true ? 'Ready to graze' : 'Resting') : 'Empty';
+        return [p.name, p.size, g.head, state, g.since ? reportDate(g.since) : (g.state === 'grazing' ? 'Not recorded' : '-'),
+            g.days === null ? '-' : g.days, g.restDays === null ? '-' : g.restDays,
+            g.state === 'resting' && g.restDays !== null ? (g.ready ? 'Now' : reportDate(recordAddDays(g.since, g.restDays))) : '-'];
+    });
+    return {
+        subtitle: 'As at ' + reportDate(today),
+        html: reportTable([{ label: 'Paddock' }, { label: 'Size' }, { label: 'Head', num: true }, { label: 'Now' }, { label: 'Since' }, { label: 'Days', num: true },
+            { label: 'Rest wanted (days)', num: true }, { label: 'Ready from' }], rows, 'No paddocks yet.') +
+            '<p class="report-note">Worked out from the moves recorded in the app. A paddock whose animals were put there without a recorded move shows "Not recorded". Set the rest wanted on each paddock under Edit Paddock.</p>'
+    };
 }

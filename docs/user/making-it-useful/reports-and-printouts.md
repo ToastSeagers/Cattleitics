@@ -18,6 +18,9 @@ Cattleitics reports are a summary of what you typed. They are not a tax or accou
 - **Calving summary.** Animals born on the farm between two dates, and the cows and heifers that are pregnant now with their due dates.
 - **Sales and purchases.** Animals bought and sold between two dates, with prices and totals.
 - **Deaths and losses.** Animals that died or went missing between two dates, with the cause.
+- **Weights and growth.** Every active animal with its latest weight and how much it gained since the weighing before, in kilograms and kilograms a day. It also shows how many animals were never weighed.
+- **Treatments and withdrawal.** Who is under withdrawal today and when each is clear, then every treatment with a named medicine between two dates. The days come from what you typed in, taken from the label or your vet. Only meat withdrawal is counted.
+- **Grazing and rest.** Every paddock with its state (being grazed, resting, ready or empty), the days, the rest you wanted and the date it is ready from. It is worked out from the moves you recorded.
 - **Animal record.** One animal on one sheet: its details, its calves and its full history.
 
 ## Steps: print a report
@@ -44,9 +47,15 @@ Cattleitics reports are a summary of what you typed. They are not a tax or accou
 - **A sale is missing from Sales and purchases.** The sale needs a **Sale Date** inside the dates you chose. See [Record buying and selling](../your-herd/buying-and-selling.md).
 - **The total received looks too low.** Some sales have no price. The report tells you how many.
 - **A death is listed under "Recorded without a date or cause".** It was recorded before the app asked for a date and cause. See [Record a death or a missing animal](../your-herd/deaths-and-losses.md).
+- **The Weights and growth report is nearly empty.** Only weighed animals are listed. Record weights first. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
+- **An animal is missing from Under withdrawal today.** The treatment needs a named medicine and a number of days in **Withdrawal (days)**. See [Record a treatment and its withdrawal period](../your-herd/treatments-and-withdrawal.md).
+- **A paddock shows `Not recorded` under Since.** Its animals were put there without a recorded move. See [Count grazing and rest days](../your-farm/grazing-and-rest-days.md).
 - **The table is cut off on the phone screen.** Slide the table sideways. The printed page shows all the columns. If a wide report does not fit the paper, choose landscape in the print window.
 
 ## Related pages
+- [Record weights and watch growth](../your-herd/weights-and-growth.md)
+- [Record a treatment and its withdrawal period](../your-herd/treatments-and-withdrawal.md)
+- [Count grazing and rest days](../your-farm/grazing-and-rest-days.md)
 - [Five questions your records can answer](five-questions-your-records-can-answer.md)
 - [Back up your data](../import-export/backups.md)
 - [Record buying and selling](../your-herd/buying-and-selling.md)

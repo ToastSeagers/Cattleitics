@@ -16,6 +16,8 @@ Look up a farming word or an app word you do not know.
 
 **Bull.** An adult male that has not been castrated.
 
+**Average daily gain.** How many kilograms an animal gains each day between two weighings. The profile shows it as `kg a day`. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
+
 **Calf.** A young animal, usually under about 8 months old. In the app, **Calf** is also a choice for **Gender**.
 
 **Calving.** A cow giving birth. See [Record pregnancies and calvings](../your-herd/pregnancy-and-calving.md).
@@ -42,6 +44,8 @@ Look up a farming word or an app word you do not know.
 
 **Pedigree.** The family record of an animal: its mother, father and calves.
 
+**Rest period.** The days a paddock is left empty so the veld can recover. You set it in **Rest after grazing (days)**. See [Count grazing and rest days](../your-farm/grazing-and-rest-days.md).
+
 **Sire.** An animal's father.
 
 **Steer.** A castrated male.
@@ -56,7 +60,7 @@ Look up a farming word or an app word you do not know.
 - **Karoo veld.** Dry shrubby grazing, as in the Karoo.
 - **Clover Pasture** and **Lucerne Field.** Planted pasture.
 
-**Withdrawal period.** The time you must wait after a treatment before the animal's meat or milk may be sold. Your vet or the product label tells you. The app does not work this out.
+**Withdrawal period.** The time you must wait after a treatment before the animal's meat or milk may be sold. Your vet or the product label tells you. The app does not work this out. You type the days in **Withdrawal (days)**, and the app counts meat only. See [Record a treatment and its withdrawal period](../your-herd/treatments-and-withdrawal.md).
 
 ## App words
 **Account.** Your login. You use an email and a password.

@@ -725,7 +725,7 @@ class CattleiticsDB {
      */
     async addHistoryBulk(tagIds, event) {
         const wanted = new Set(tagIds);
-        const make = () => ({ id: this._newUuid(), date: event.date || '', type: event.type || 'General', description: event.description || '', performer: event.performer || '' });
+        const make = () => ({ id: this._newUuid(), date: event.date || '', type: event.type || 'General', description: event.description || '', performer: event.performer || '', ...(event.details ? { details: event.details } : {}) });
         if (wanted.size === 0) return 0;
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
@@ -1092,7 +1092,7 @@ class CattleiticsDB {
             const { data, error } = await this.supabase.from('paddocks').select('*')
                 .eq('farm_id', this.farmId);
             if (error) throw error;
-            return data.map(p => ({ id: p.paddock_id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates }));
+            return data.map(p => ({ id: p.paddock_id, name: p.name, size: p.size, type: p.type, category: p.category, description: p.description, coordinates: p.coordinates, restDays: (p.rest_days === null || p.rest_days === undefined) ? null : p.rest_days }));
         }
         if (this.mode === 'server') {
             const r = await fetch('/api/paddocks');
@@ -1104,7 +1104,7 @@ class CattleiticsDB {
     }
 
     _paddockRow(p) {
-        return { farm_id: this.farmId, paddock_id: p.id, name: p.name, size: (p.size === null || p.size === undefined) ? null : String(p.size), type: p.type, category: p.category, description: p.description, coordinates: p.coordinates };
+        return { farm_id: this.farmId, paddock_id: p.id, name: p.name, size: (p.size === null || p.size === undefined) ? null : String(p.size), type: p.type, category: p.category, description: p.description, coordinates: p.coordinates, rest_days: (p.restDays === null || p.restDays === undefined || p.restDays === '') ? null : Number(p.restDays) };
     }
 
     /** Adds or updates one paddock. Never touches the others. */
@@ -1271,7 +1271,8 @@ class CattleiticsDB {
                 date: h.date || '',
                 type: h.type || 'General',
                 description: h.description || '',
-                performer: h.performer || ''
+                performer: h.performer || '',
+                details: h.details || null
             });
         }));
 
@@ -1323,7 +1324,7 @@ class CattleiticsDB {
             saleDate: row.sale_date || null, buyer: row.buyer || null,
             image: row.image || '',
             updatedAt: row.updated_at || null,
-            history: historyRows.map(h => ({ id: h.id, date: h.date, type: h.type, description: h.description, performer: h.performer }))
+            history: historyRows.map(h => ({ id: h.id, date: h.date, type: h.type, description: h.description, performer: h.performer, ...(h.details ? { details: h.details } : {}) }))
         };
     }
 
