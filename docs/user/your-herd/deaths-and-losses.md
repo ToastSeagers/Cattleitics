@@ -32,6 +32,17 @@ Record that an animal has died or gone missing. You keep its record and history,
 2. Change **Status** back to **Active**.
 3. Tap **Save Cattle**.
 
+## Steps: several animals at once
+Use this when more than one animal died or went missing in the same event, for example a lightning strike or a theft.
+1. Open **Cattle Herd** and tap **Select several**.
+2. Tap each animal. A gold tick shows on its card.
+3. Tap **Status** in the bar at the bottom.
+4. In **New status**, choose **Deceased** or **Missing**.
+5. Check the date, choose the cause, and add a note if you want.
+6. Tap **Change status**. Each animal gets its own entry in its history.
+
+To bring several missing animals back, change the status filter to **Status: Missing**, select them, tap **Status** and choose **Active (back in the herd)**.
+
 ## What happens next
 - The app adds an entry to the animal's history. For example: `Died. Cause: Snake bite. Found near the dam.` or `Went missing. What happened: Strayed.` See the **Veterinary & Event Log** tab.
 - When a missing animal is set back to **Active**, the history says `Back in the herd (was missing).`

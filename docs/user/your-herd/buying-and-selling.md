@@ -38,6 +38,16 @@ A new animal's first history entry is filed under **General**. If you give a pur
 ## Steps: record a death or a missing animal
 Set **Status** to **Deceased** or **Missing**, then give the date and the cause. See [Record a death or a missing animal](deaths-and-losses.md).
 
+## Steps: sell several animals at once
+1. Open **Cattle Herd** and tap **Select several**.
+2. Tap each animal you sold. A gold tick shows on its card.
+3. Tap **Status** in the bar at the bottom.
+4. Leave **New status** on **Sold**.
+5. Check **Sale Date**. It starts as today.
+6. In **Sale Price for each animal (R)**, type the price of one animal, for example `8500`. Leave it empty if the prices differ, and fill them in on each animal later.
+7. In **Sold to**, type the buyer.
+8. Tap **Change status**. Each animal is marked sold and gets a sale entry in its history.
+
 ## What happens next
 - The profile's **Financial Breakdown** shows the purchase and sale details.
 - The **Dashboard** card **Herd value (purchase cost)** adds up the purchase prices of your **Active** animals. It is what you paid, not what the animals are worth today. A sold animal is no longer counted.

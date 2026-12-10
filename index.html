@@ -57,6 +57,7 @@
         <div class="bulk-bar-actions">
             <button type="button" class="btn btn-gold" id="btn-bulk-move"><i class="fa-solid fa-person-walking-arrow-right" aria-hidden="true"></i> Move</button>
             <button type="button" class="btn btn-secondary" id="btn-bulk-event"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i> Log event</button>
+            <button type="button" class="btn btn-secondary" id="btn-bulk-status"><i class="fa-solid fa-tags" aria-hidden="true"></i> Status</button>
             <button type="button" class="btn btn-secondary" id="btn-bulk-done">Done</button>
         </div>
     </div>
@@ -1193,6 +1194,61 @@
     </div>
 
     <!-- ==================== MOVE TO ANOTHER PADDOCK ==================== -->
+    <!-- Change of status for several animals at once (sold, died, missing, back in the herd) -->
+    <div class="modal-overlay" id="bulk-status-modal">
+        <div class="modal-card" style="max-width: 420px;" role="dialog" aria-modal="true" aria-labelledby="bulk-status-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="bulk-status-title"><i class="fa-solid fa-tags"></i> Change status</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-bulk-status" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+
+            <form id="bulk-status-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <p class="bulk-form-note">Changing <strong id="bulk-status-info">0 animals</strong>. Each one gets an entry in its history.</p>
+
+                <div class="form-group">
+                    <label for="bulk-status-value">New status *</label>
+                    <select class="form-control" id="bulk-status-value" required>
+                        <option value="Sold">Sold</option>
+                        <option value="Deceased">Deceased</option>
+                        <option value="Missing">Missing</option>
+                        <option value="Active">Active (back in the herd)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="bulk-status-date-group">
+                    <label for="bulk-status-date" id="bulk-status-date-label">Sale Date</label>
+                    <input type="date" class="form-control" id="bulk-status-date" data-max-today>
+                </div>
+
+                <div class="form-group bulk-sale-group">
+                    <label for="bulk-status-price">Sale Price for each animal (R)</label>
+                    <input type="number" class="form-control" id="bulk-status-price" placeholder="Rands, for one animal" inputmode="decimal" min="0" step="0.01">
+                    <small class="settings-note">Leave empty if the prices differ; you can fill them in on each animal later.</small>
+                </div>
+
+                <div class="form-group bulk-sale-group">
+                    <label for="bulk-status-buyer">Sold to</label>
+                    <input type="text" class="form-control" id="bulk-status-buyer" placeholder="Buyer name" autocomplete="off">
+                </div>
+
+                <div class="form-group bulk-leave-group is-hidden">
+                    <label for="bulk-status-reason" id="bulk-status-reason-label">Cause</label>
+                    <select class="form-control" id="bulk-status-reason"></select>
+                </div>
+
+                <div class="form-group bulk-leave-group is-hidden">
+                    <label for="bulk-status-note">Notes (optional)</label>
+                    <input type="text" class="form-control" id="bulk-status-note" placeholder="Anything worth remembering" autocomplete="off">
+                </div>
+
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-bulk-status">Cancel</button>
+                    <button type="submit" class="btn btn-gold" data-busy-label="Saving...">Change status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="movement-form-modal">
         <div class="modal-card" style="max-width: 400px;" role="dialog" aria-modal="true" aria-labelledby="movement-modal-title" tabindex="-1">
             <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">

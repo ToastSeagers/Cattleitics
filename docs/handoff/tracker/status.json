@@ -349,7 +349,7 @@
  ],
  "FEAT-02": [
   "done",
-  "Select several on the Herd screen, then move or log one event for all. Bulk change of status is not built."
+  "Select several on the Herd screen, then move, log one event, or change status (sell, died, missing) for all."
  ],
  "FEAT-09": [
   "done",

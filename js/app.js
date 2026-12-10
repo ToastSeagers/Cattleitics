@@ -2707,6 +2707,7 @@ function updateBulkBar() {
     all.hidden = herdShownTags.length === 0;
     document.getElementById('btn-bulk-move').disabled = n === 0;
     document.getElementById('btn-bulk-event').disabled = n === 0;
+    document.getElementById('btn-bulk-status').disabled = n === 0;
 }
 
 function animalsPhrase(n) { return n === 1 ? '1 animal' : n + ' animals'; }
@@ -2842,13 +2843,18 @@ function updateStatusFields() {
 }
 
 /** The history entry for a change of status, or null when the status did not change. */
-function statusChangeEntry(previous, cow) {
+function statusChangeEntry(previous, cow, details) {
     if (cow.status === previous) return null;
+    details = details || {
+        reason: document.getElementById('form-leave-reason').value,
+        note: document.getElementById('form-leave-note').value,
+        date: document.getElementById('form-leave-date').value
+    };
     const sentence = t => (/[.!?]$/.test(t) ? t : t + '.');
     if (LEAVE_REASONS[cow.status]) {
-        const reason = document.getElementById('form-leave-reason').value || 'Unknown';
-        const note = document.getElementById('form-leave-note').value.trim();
-        const date = document.getElementById('form-leave-date').value || todayLocal();
+        const reason = details.reason || 'Unknown';
+        const note = String(details.note || '').trim();
+        const date = details.date || todayLocal();
         const text = (cow.status === 'Deceased' ? 'Died. Cause: ' : 'Went missing. What happened: ') + reason + '.' + (note ? ' ' + sentence(note) : '');
         return newHistoryEntry(date, 'General', text, currentPerformer());
     }
@@ -2860,6 +2866,64 @@ function statusChangeEntry(previous, cow) {
         return newHistoryEntry(todayLocal(), 'General', 'Back in the herd (was ' + previous.toLowerCase() + ').', currentPerformer());
     }
     return null;
+}
+
+/** Change of status for the ticked animals: shows the fields that fit the chosen status. */
+function updateBulkStatusFields() {
+    const status = document.getElementById('bulk-status-value').value;
+    const leaving = !!LEAVE_REASONS[status];
+    document.querySelectorAll('.bulk-sale-group').forEach(f => f.classList.toggle('is-hidden', status !== 'Sold'));
+    document.querySelectorAll('.bulk-leave-group').forEach(f => f.classList.toggle('is-hidden', !leaving));
+    document.getElementById('bulk-status-date-group').classList.toggle('is-hidden', status === 'Active');
+    document.getElementById('bulk-status-date-label').textContent = status === 'Sold' ? 'Sale Date' : status === 'Deceased' ? 'Date of death' : 'Date last seen';
+    if (leaving) {
+        document.getElementById('bulk-status-reason-label').textContent = status === 'Deceased' ? 'Cause' : 'What happened';
+        const select = document.getElementById('bulk-status-reason');
+        if (select.dataset.forStatus !== status) {
+            select.innerHTML = '';
+            LEAVE_REASONS[status].forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; select.appendChild(o); });
+            select.dataset.forStatus = status;
+        }
+    }
+}
+
+function openBulkStatusModal() {
+    if (herdSelected.size === 0) return;
+    document.getElementById('bulk-status-form').reset();
+    bulkActionTags = [...herdSelected];
+    document.getElementById('bulk-status-info').textContent = animalsPhrase(bulkActionTags.length);
+    document.getElementById('bulk-status-date').value = todayLocal();
+    updateBulkStatusFields();
+    openModal('bulk-status-modal');
+}
+
+async function submitBulkStatus() {
+    const form = document.getElementById('bulk-status-form');
+    const tags = bulkActionTags || [];
+    const status = document.getElementById('bulk-status-value').value;
+    const date = document.getElementById('bulk-status-date').value || todayLocal();
+    const price = Number(document.getElementById('bulk-status-price').value) || 0;
+    const buyer = document.getElementById('bulk-status-buyer').value.trim();
+    const details = { date, reason: document.getElementById('bulk-status-reason').value, note: document.getElementById('bulk-status-note').value };
+
+    const result = await saveForSeveral(form, tags, (cow) => {
+        const previous = cow.status;
+        if (previous === status) return false;   // already has this status
+        cow.status = status;
+        if (status === 'Sold') {
+            cow.saleDate = date;
+            cow.salePrice = price > 0 ? price : null;
+            cow.buyer = buyer || null;
+        } else {
+            cow.saleDate = null; cow.salePrice = null; cow.buyer = null;
+        }
+        if (LEAVE_REASONS[status]) { cow.pregnant = false; cow.expectedCalvingDate = null; cow.inseminationMethod = null; }
+        const entry = statusChangeEntry(previous, cow, details);
+        if (entry) cow.history.push(entry);
+    }, 'Could not change the status');
+    const word = { Sold: 'sold', Deceased: 'deceased', Missing: 'missing', Active: 'active' }[status];
+    finishBulk(result, n => 'Marked ' + animalsPhrase(n) + ' as ' + word + '.', 'bulk-status-modal',
+        n => animalsPhrase(n) + (n === 1 ? ' was' : ' were') + ' already ' + word + '.');
 }
 
 /**
@@ -3684,6 +3748,11 @@ function bindFormHandlers() {
     });
     document.getElementById('btn-bulk-move').addEventListener('click', openBulkMoveModal);
     document.getElementById('btn-bulk-event').addEventListener('click', openBulkEventModal);
+    document.getElementById('btn-bulk-status').addEventListener('click', openBulkStatusModal);
+    document.getElementById('bulk-status-value').addEventListener('change', updateBulkStatusFields);
+    document.getElementById('btn-close-bulk-status').addEventListener('click', () => requestCloseModal('bulk-status-modal'));
+    document.getElementById('btn-cancel-bulk-status').addEventListener('click', () => requestCloseModal('bulk-status-modal'));
+    document.getElementById('bulk-status-form').addEventListener('submit', (e) => { e.preventDefault(); submitBulkStatus(); });
 
     document.getElementById('paddock-add-edit-form').addEventListener('submit', async (e) => {
         e.preventDefault();
