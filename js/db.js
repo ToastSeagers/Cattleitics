@@ -696,6 +696,56 @@ class CattleiticsDB {
         return result;
     }
 
+    /**
+     * A calving: saves the cow and adds her calf as one step. In the cloud a
+     * database function does both in one transaction, so it is never the case
+     * that the calving is recorded and the calf is missing. Throws, with
+     * nothing saved, if the cow changed meanwhile (code CONFLICT) or the
+     * calf's tag is already in use (code TAG_IN_USE).
+     * Local modes save one after the other, as before.
+     */
+    async saveCowWithCalf(cow, calf) {
+        if (this.mode !== 'supabase') {
+            await this.saveCow(cow);
+            try { await this.saveCow(calf); }
+            catch (first) {
+                try { await this.saveCow(calf); }
+                catch (second) {
+                    throw new Error(`The calving is recorded on ${cow.tagId}, but the calf ${calf.tagId} could not be added. Add it with Add Cattle and choose ${cow.tagId} as its dam.`);
+                }
+            }
+            return { cow, calf };
+        }
+        if (!this.farmId) throw new Error("No active farm");
+        if (!cow.updatedAt) throw new Error(`"${cow.tagId}" has not been saved yet.`);
+        const row = data => { const r = this._appFormatToDbRow(data); delete r.farm_id; return r; };
+        const entries = data => (data.history || []).filter(h => this._isUuid(h.id))
+            .map(h => ({ id: h.id, date: h.date || '', type: h.type || 'General', description: h.description || '', performer: h.performer || '', details: h.details || null }));
+        // The calf's own entries need ids before they are sent, so a retry cannot add them twice.
+        (calf.history || []).forEach(h => { if (!this._isUuid(h.id)) h.id = this._newUuid(); });
+        const { data, error } = await this.supabase.rpc('save_cow_with_calf', {
+            p_farm_id: this.farmId,
+            p_dam: row(cow), p_dam_stamp: cow.updatedAt, p_dam_history: entries(cow),
+            p_calf: row(calf), p_calf_history: entries(calf)
+        });
+        if (error) {
+            if (error.message === 'CONFLICT') {
+                const err = new Error(`"${cow.tagId}" was changed or removed by someone else since you opened it. Nothing was saved. The latest version has been loaded, so please check it and try again.`);
+                err.code = 'CONFLICT';
+                throw err;
+            }
+            if (error.code === '23505') {
+                const err = new Error(`The tag "${calf.tagId}" is already in use on this farm. Nothing was saved. Give the calf a different tag.`);
+                err.code = 'TAG_IN_USE';
+                throw err;
+            }
+            throw error;
+        }
+        cow.updatedAt = calf.updatedAt = data && data.updated_at;
+        this._photoByTag.set(calf.tagId, calf.image || '');
+        return { cow, calf };
+    }
+
     async _saveCow(cowData) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");

@@ -418,5 +418,9 @@
  "OFF-08": [
   "doing",
   "Photo files are now kept on the device after they have been seen once. Not tested with no signal on a real phone."
+ ],
+ "DATA-05": [
+  "doing",
+  "A calving now saves the cow and her calf as one database step: both or neither. Tag renames, imports and group moves are still several steps."
  ]
 }

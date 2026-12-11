@@ -3593,7 +3593,6 @@ function bindFormHandlers() {
 
             // A calving can add the calf to the herd in the same step
             let calf = null;
-            let calfNotSaved = '';
             if (outcome === 'calved') {
                 const calving = buildCalvingFromForm(cow, event);
                 if (calving.error) { showFormError(eventForm, calving.error, calving.field); return; }
@@ -3603,19 +3602,12 @@ function bindFormHandlers() {
             applyEventToCow(cow, event, outcome);
 
             const saved = await runSave(eventForm, async () => {
-                await db.saveCow(cow);
-                if (calf) {
-                    // The cow is saved. Try the calf twice before giving up, and say exactly what is missing.
-                    try { await db.saveCow(calf); }
-                    catch (first) {
-                        try { await db.saveCow(calf); }
-                        catch (second) { console.error('Calf not saved', second); calfNotSaved = calf.tagId; }
-                    }
-                }
+                // A calving saves the cow and her calf together: both or neither (in the cloud, one database step).
+                if (calf) await db.saveCowWithCalf(cow, calf);
+                else await db.saveCow(cow);
                 await loadAppState();
             }, 'Could not save this event');
             if (!saved) return;
-            if (calfNotSaved) showToast('The calving is recorded, but the calf ' + calfNotSaved + ' could not be added. Add it with Add Cattle and choose ' + cow.tagId + ' as its dam.', 'error');
 
             // Refresh modal tabs and UI
             closeModal('event-form-modal');

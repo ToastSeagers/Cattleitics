@@ -39,7 +39,7 @@ function makeStore() {
     };
     // db.js runs in a vm context, so its promises and errors are from another realm and
     // expect().rejects refuses them. Re-wrap the async methods under test so callers get native promises.
-    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle']) {
+    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf']) {
         const original = db[name];
         db[name] = async (...args) => original.apply(db, args);
     }
@@ -388,6 +388,80 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
         await settle();
         expect(fake.rowsOf('cattle')[0].image).toBe(PHOTO);
         expect(fake.files.size).toBe(0);
+    });
+
+    // ---- a calving: cow and calf together ----
+    // A stand-in for the database function save_cow_with_calf (supabase/migrations/20261211213000_...).
+    // The real function was tested against the database itself; this checks what the app sends and how it reads the answer.
+    function calvingFunction(fake) {
+        const calls = [];
+        fake.rpcs.save_cow_with_calf = async args => {
+            calls.push(JSON.parse(JSON.stringify(args)));
+            const rows = fake.rowsOf('cattle');
+            const dam = rows.find(r => r.farm_id === args.p_farm_id && r.tag_id === args.p_dam.tag_id && r.updated_at === args.p_dam_stamp);
+            if (!dam) return { data: null, error: { message: 'CONFLICT', code: 'P0001' } };
+            if (rows.some(r => r.farm_id === args.p_farm_id && r.tag_id === args.p_calf.tag_id)) return { data: null, error: { message: 'duplicate key value', code: '23505' } };
+            const stamp = '2027-01-01T00:00:00.000+00:00';
+            Object.assign(dam, args.p_dam, { updated_at: stamp });
+            const calfId = nodeCrypto.randomUUID();
+            rows.push({ id: calfId, farm_id: args.p_farm_id, ...args.p_calf, updated_at: stamp, created_at: stamp });
+            const history = fake.rowsOf('cattle_history');
+            const add = (cattleId, list) => list.forEach(h => { if (!history.some(x => x.id === h.id)) history.push({ ...h, farm_id: args.p_farm_id, cattle_id: cattleId }); });
+            add(dam.id, args.p_dam_history); add(calfId, args.p_calf_history);
+            return { data: { updated_at: stamp }, error: null };
+        };
+        return calls;
+    }
+    const newCalf = () => ({ tagId: 'C1', name: 'Calf', gender: 'Heifer', status: 'Active', dam: 'A1', image: null, updatedAt: null, history: [{ date: '2026-12-11', type: 'Weight', description: 'Birth weight', details: { weightKg: 32 } }] });
+
+    test('a calving sends the cow and her calf to the database in one call', async () => {
+        const { db, fake } = makeStore();
+        const calls = calvingFunction(fake);
+        await db.saveCow(newCow('A1', [entry()]));
+        const [cow] = await db.getAllCattle();
+        cow.gender = 'Cow';
+        cow.history.push(entry({ type: 'Pregnancy', description: 'Calved', details: { calving: { calfTag: 'C1' } } }));
+        const calf = newCalf();
+
+        await db.saveCowWithCalf(cow, calf);
+        expect(calls.length).toBe(1);
+        const sent = calls[0];
+        expect(sent.p_farm_id).toBe(FARM);
+        expect(sent.p_dam.tag_id).toBe('A1');
+        expect(sent.p_dam.farm_id).toBeUndefined();
+        expect(sent.p_dam_history.length).toBe(2);
+        expect(sent.p_calf).toMatchObject({ tag_id: 'C1', dam: 'A1', gender: 'Heifer', image: '' });
+        expect(sent.p_calf_history.length).toBe(1);
+        expect(sent.p_calf_history[0].id).toMatch(UUID);
+        expect(sent.p_calf_history[0].details).toEqual({ weightKg: 32 });
+
+        const herd = await db.getAllCattle();
+        expect(herd.map(c => c.tagId).sort()).toEqual(['A1', 'C1']);
+        expect(herd.find(c => c.tagId === 'A1').history.length).toBe(2);
+        expect(herd.find(c => c.tagId === 'C1').history.length).toBe(1);
+        // Both can be saved again straight away from the copies in hand
+        expect(cow.updatedAt).toBe('2027-01-01T00:00:00.000+00:00');
+        cow.name = 'Again';
+        await db.saveCow(cow);
+        expect(fake.rowsOf('cattle_history').length).toBe(3);
+    });
+
+    test('a calving saves nothing when the cow changed meanwhile or the calf tag is taken', async () => {
+        const { db, fake } = makeStore();
+        calvingFunction(fake);
+        await db.saveCow(newCow('A1'));
+        await db.saveCow(newCow('C1'));
+        const herd = await db.getAllCattle();
+        const cow = herd.find(c => c.tagId === 'A1');
+
+        await expect(db.saveCowWithCalf({ ...cow, name: 'Changed' }, newCalf())).rejects.toMatchObject({ code: 'TAG_IN_USE' });
+        const stale = { ...cow, name: 'Changed', updatedAt: '2020-01-01T00:00:00.000Z' };
+        await expect(db.saveCowWithCalf(stale, { ...newCalf(), tagId: 'C2' })).rejects.toMatchObject({ code: 'CONFLICT' });
+        fake.rpcs.save_cow_with_calf = async () => ({ data: null, error: { message: 'permission denied', code: '42501' } });
+        await expect(db.saveCowWithCalf(cow, { ...newCalf(), tagId: 'C2' })).rejects.toMatchObject({ message: 'permission denied' });
+
+        expect(fake.rowsOf('cattle').map(r => r.tag_id + ':' + r.name)).toEqual(['A1:Daisy', 'C1:Daisy']);
+        expect(fake.rowsOf('cattle_history')).toEqual([]);
     });
 
     test('with no active farm, writes refuse instead of saving nowhere', async () => {

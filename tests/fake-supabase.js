@@ -134,7 +134,7 @@ function createFakeSupabase() {
         _fatal(msg) { const e = new Error('fake-supabase: ' + msg); e.fatal = true; return e; }
     }
 
-    // Anything not listed here (rpc, auth, ...) throws, so new db.js calls cannot pass silently.
+    // Anything not listed here (auth, ...) throws, so new db.js calls cannot pass silently.
     const known = new Set(Object.getOwnPropertyNames(Query.prototype));
     // A query-builder method that is not implemented throws instead of returning undefined.
     const guard = q => new Proxy(q, { get(t, p, r) { if (typeof p === 'string' && !(p in t) && !known.has(p)) throw new Error(`fake-supabase: query.${p}() is not implemented`); return Reflect.get(t, p, r); } });
@@ -169,14 +169,20 @@ function createFakeSupabase() {
             };
         }
     };
-    const client = new Proxy({ from: table => guard(new Query(table)), storage }, {
+    // Database functions: a test registers a stand-in with fake.rpcs[name] = async args => ({ data, error }).
+    const rpcs = {};
+    const rpc = async (name, args) => {
+        if (!rpcs[name]) throw new Error(`fake-supabase: rpc ${name} is not registered`);
+        return rpcs[name](args);
+    };
+    const client = new Proxy({ from: table => guard(new Query(table)), storage, rpc }, {
         get(target, prop) {
             if (prop in target) return target[prop];
             if (prop === 'then') return undefined;
             throw new Error(`fake-supabase: client.${String(prop)} is not implemented`);
         }
     });
-    return { client, tables, rowsOf, failNext, files, failNextStorage };
+    return { client, tables, rowsOf, failNext, files, failNextStorage, rpcs };
 }
 
 module.exports = { createFakeSupabase };
