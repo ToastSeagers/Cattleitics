@@ -14,7 +14,7 @@ When you use Cattleitics, we store:
 - **Your account:** your email address, your full name and your password. The password is stored in a scrambled form that nobody can read back, not even the operator.
 - **Your farm:** the farm name and, if you set one, the pin you placed on the map for your farm location. You can change it in **Data Settings**, under **Farm Setup**, with **Change farm location**.
 - **Your herd records:** everything you type about your cattle. That includes tag numbers, names, breeds, dates of birth, pregnancy details, parents, purchase and sale dates, prices, who you bought from and sold to, and the history and events you log.
-- **Photos:** the photos you take or upload of your animals. The app makes them smaller before saving.
+- **Photos:** the photos you take or upload of your animals. The app makes them smaller before saving. When you are signed in, each photo is kept as a file with a long random web address. Only members of your farm can add or remove photos, and nobody can list them, but anyone who has a photo's exact address can open that one photo. The rest of the animal's record is never shown that way.
 - **Your paddocks:** names, sizes, veld types, notes and the boundaries you draw on the map.
 - **Tasks:** the jobs you plan on the **Task Board**.
 - **Your team:** who belongs to your farm and their role (owner, admin or member).

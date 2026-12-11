@@ -13,8 +13,12 @@ const sandbox = {
     window: { location: { protocol: 'https:', hostname: 'cattle.example.test' } },
     navigator: { onLine: true },
     crypto: nodeCrypto.webcrypto,
+    atob, Blob,
+    // Reading an uploaded photo back: answered from the fake's files (set per test).
+    fetch: async url => sandbox.__fetch(url),
     console
 };
+sandbox.__fetch = async () => ({ ok: false, blob: async () => ({ size: 0 }) });
 vm.runInNewContext(source + '\nthis.CattleiticsDB = CattleiticsDB;', sandbox, { filename: 'js/db.js' });
 const CattleiticsDB = sandbox.CattleiticsDB;
 
@@ -28,9 +32,14 @@ function makeStore() {
     db.mode = 'supabase';
     db.farmId = FARM;
     db.user = { id: 'user-1' };
+    sandbox.__fetch = async url => {
+        const key = decodeURIComponent(String(url).split('/storage/v1/object/public/')[1] || '');
+        const file = fake.files.get(key);
+        return { ok: !!file, blob: async () => ({ size: file ? file.size : 0 }) };
+    };
     // db.js runs in a vm context, so its promises and errors are from another realm and
     // expect().rejects refuses them. Re-wrap the async methods under test so callers get native promises.
-    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock']) {
+    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle']) {
         const original = db[name];
         db[name] = async (...args) => original.apply(db, args);
     }
@@ -240,6 +249,145 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
         await expect(db.deleteHistoryEntry('A1', nodeCrypto.randomUUID())).rejects.toMatchObject({ message: 'delete refused' });
         fake.failNext('cattle', 'select', 'read refused');
         await expect(db.getAllCattle()).rejects.toMatchObject({ message: 'read refused' });
+    });
+
+    // ---- photos ----
+    const PHOTO = 'data:image/jpeg;base64,' + Buffer.from('a small picture').toString('base64');
+    const PHOTO_2 = 'data:image/jpeg;base64,' + Buffer.from('another, different picture').toString('base64');
+    const settle = () => new Promise(r => setTimeout(r, 20));   // old files are removed in the background
+
+    test('a new photo goes to storage in the farm folder and the record keeps only its link', async () => {
+        const { db, fake } = makeStore();
+        const cow = { ...newCow('P1'), image: PHOTO };
+        await db.saveCow(cow);
+        expect(fake.files.size).toBe(1);
+        const [key, file] = [...fake.files.entries()][0];
+        expect(key).toMatch(new RegExp('^cattle-photos/' + FARM + '/[0-9a-f-]{36}\\.jpg$'));
+        expect(file).toEqual({ size: 15, type: 'image/jpeg' });
+        const row = fake.rowsOf('cattle')[0];
+        expect(row.image).toBe('https://fake.supabase.co/storage/v1/object/public/' + key);
+        expect(cow.image).toBe(row.image);
+        expect((await db.getAllCattle())[0].image).toBe(row.image);
+
+        // Saving again with the link changes nothing in storage
+        await db.saveCow(cow);
+        await settle();
+        expect(fake.files.size).toBe(1);
+    });
+
+    test('if storage refuses the upload, the photo is saved on the record as before', async () => {
+        const { db, fake } = makeStore();
+        fake.failNextStorage('upload', 'bucket not found');
+        const cow = { ...newCow('P1'), image: PHOTO };
+        await db.saveCow(cow);
+        expect(fake.files.size).toBe(0);
+        expect(fake.rowsOf('cattle')[0].image).toBe(PHOTO);
+        expect(cow.image).toBe(PHOTO);
+    });
+
+    test('if the record cannot be saved, the uploaded file is removed and the form keeps its picture', async () => {
+        const { db, fake } = makeStore();
+        const cow = { ...newCow('P1'), image: PHOTO };
+        fake.failNext('cattle', 'upsert', 'row refused');
+        await expect(db.saveCow(cow)).rejects.toMatchObject({ message: 'row refused' });
+        await settle();
+        expect(fake.files.size).toBe(0);
+        expect(cow.image).toBe(PHOTO);
+        expect(fake.rowsOf('cattle')).toEqual([]);
+    });
+
+    test('replacing or removing a photo, or deleting the animal, removes the old file', async () => {
+        const { db, fake } = makeStore();
+        await db.saveCow({ ...newCow('P1'), image: PHOTO });
+        await db.saveCow({ ...newCow('P2'), image: PHOTO });
+        let [p1, p2] = await db.getAllCattle();
+        const first = p1.image;
+
+        p1.image = PHOTO_2;
+        await db.saveCow(p1);
+        await settle();
+        expect(fake.files.size).toBe(2);
+        expect(p1.image).not.toBe(first);
+        expect(fake.files.has(decodeURIComponent(first.split('/public/')[1]))).toBe(false);
+
+        p1.image = '';
+        await db.saveCow(p1);
+        await settle();
+        expect(fake.files.size).toBe(1);
+        expect(fake.rowsOf('cattle').find(r => r.tag_id === 'P1').image).toBe('');
+
+        await db.deleteCow('P2');
+        await settle();
+        expect(fake.files.size).toBe(0);
+    });
+
+    test('a link to a file outside this farm folder is never removed', async () => {
+        const { db, fake } = makeStore();
+        const foreign = 'cattle-photos/22222222-2222-4222-8222-222222222222/x.jpg';
+        fake.files.set(foreign, { size: 3, type: 'image/jpeg' });
+        const url = 'https://fake.supabase.co/storage/v1/object/public/' + foreign;
+        await db.saveCow({ ...newCow('P1'), image: url });
+        const [cow] = await db.getAllCattle();
+        cow.image = '';
+        await db.saveCow(cow);
+        await db.saveCow({ ...newCow('P3'), image: url });
+        await db.deleteCow('P3');
+        await settle();
+        expect(fake.files.has(foreign)).toBe(true);
+    });
+
+    test('older photos move to storage: file first, checked, then the record, with its stamp untouched', async () => {
+        const { db, fake } = makeStore();
+        // Three animals saved the old way (picture as text), one without a photo
+        for (const tag of ['M1', 'M2', 'M3']) fake.rowsOf('cattle').push({ id: nodeCrypto.randomUUID(), farm_id: FARM, tag_id: tag, name: tag, image: tag === 'M2' ? PHOTO_2 : PHOTO, created_at: '2026-01-0' + tag[1] + 'T00:00:00.000Z', updated_at: '2026-06-01T00:00:00.000Z' });
+        fake.rowsOf('cattle').push({ id: nodeCrypto.randomUUID(), farm_id: FARM, tag_id: 'M4', name: 'M4', image: '', created_at: '2026-01-04T00:00:00.000Z', updated_at: '2026-06-01T00:00:00.000Z' });
+        const list = await db.getAllCattle();
+        // Someone saves M3 after this copy was loaded: it must be left alone
+        fake.rowsOf('cattle').find(r => r.tag_id === 'M3').updated_at = '2026-06-02T00:00:00.000Z';
+
+        expect(await db.movePhotosToStorage(list)).toBe(2);
+        await settle();
+        const rows = Object.fromEntries(fake.rowsOf('cattle').map(r => [r.tag_id, r]));
+        expect(rows.M1.image).toMatch(/^https:\/\/fake\.supabase\.co\/storage\/v1\/object\/public\/cattle-photos\//);
+        expect(rows.M2.image).toMatch(/^https:/);
+        expect(rows.M1.updated_at).toBe('2026-06-01T00:00:00.000Z');
+        expect(rows.M3.image).toBe(PHOTO);
+        expect(rows.M4.image).toBe('');
+        expect(fake.files.size).toBe(2);
+        expect(list.map(c => c.image.slice(0, 5))).toEqual(['https', 'https', 'data:', '']);
+        // The moved animal can still be saved from the copy that was open (its stamp did not change)
+        list[0].name = 'Renamed';
+        await db.saveCow(list[0]);
+        await settle();
+        expect(fake.files.size).toBe(2);
+
+        // A second run has nothing left it is allowed to move
+        expect(await db.movePhotosToStorage(list)).toBe(0);
+        expect(fake.files.size).toBe(2);
+    });
+
+    test('moving stops, and changes nothing, when the upload fails or the file cannot be read back', async () => {
+        const { db, fake } = makeStore();
+        fake.rowsOf('cattle').push({ id: nodeCrypto.randomUUID(), farm_id: FARM, tag_id: 'M1', image: PHOTO, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-06-01T00:00:00.000Z' });
+        const list = await db.getAllCattle();
+
+        fake.failNextStorage('upload', 'no room');
+        expect(await db.movePhotosToStorage(list)).toBe(0);
+        expect(fake.rowsOf('cattle')[0].image).toBe(PHOTO);
+
+        sandbox.__fetch = async () => ({ ok: false, blob: async () => ({ size: 0 }) });
+        expect(await db.movePhotosToStorage(list)).toBe(0);
+        await settle();
+        expect(fake.rowsOf('cattle')[0].image).toBe(PHOTO);
+        expect(list[0].image).toBe(PHOTO);
+        expect(fake.files.size).toBe(0);
+
+        fake.failNext('cattle', 'update', 'row refused');
+        sandbox.__fetch = async () => ({ ok: true, blob: async () => ({ size: 15 }) });
+        expect(await db.movePhotosToStorage(list)).toBe(0);
+        await settle();
+        expect(fake.rowsOf('cattle')[0].image).toBe(PHOTO);
+        expect(fake.files.size).toBe(0);
     });
 
     test('with no active farm, writes refuse instead of saving nowhere', async () => {

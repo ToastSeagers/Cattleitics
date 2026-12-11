@@ -42,7 +42,7 @@ Restoring adds your backup's records to the farm. It does not delete anything.
 A message says how many animals were added and updated, and how many paddocks and tasks were added.
 
 ## How a restore works
-- **Animals** are matched by **Tag ID**. A new tag is added. An existing tag is updated with the backup's values. Photos and history in the backup are added. History already there is kept.
+- **Animals** are matched by **Tag ID**. A new tag is added. An existing tag is updated with the backup's values. Photos and history in the backup are added. The backup file holds the pictures themselves, not links to them, so it needs a connection while it is being made if you are signed in. History already there is kept.
 - **Animals not in the backup** stay as they are.
 - **Paddocks** are added if you do not have one with the same internal code. Existing paddocks are not changed.
 - **Tasks** are added unless you already have one with the same title, due date and target.

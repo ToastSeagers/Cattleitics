@@ -42,6 +42,9 @@ function isNetworkError(err) {
 /** Supabase returns at most this many rows per request. */
 const PAGE_SIZE = 1000;
 
+const PHOTO_BUCKET = 'cattle-photos';
+const PHOTO_URL_MARK = '/storage/v1/object/public/' + PHOTO_BUCKET + '/';
+
 class CattleiticsDB {
     constructor() {
         this.dbName = 'CattleiticsDB';
@@ -51,6 +54,7 @@ class CattleiticsDB {
         this.user = null;
         this.farmId = null;       // Active farm UUID
         this.farmRole = null;     // 'owner', 'admin', 'member'
+        this._photoByTag = new Map(); // tag -> photo as last read from the cloud
         this.globalRole = null;   // 'user' or 'superadmin'
         this.mode = 'offline';    // 'supabase', 'server', 'offline'
         this.readOnly = false;    // true while showing the saved offline snapshot (cloud mode, no connection)
@@ -628,6 +632,7 @@ class CattleiticsDB {
                 if (!byCow.has(h.cattle_id)) byCow.set(h.cattle_id, []);
                 byCow.get(h.cattle_id).push(h);
             });
+            this._photoByTag = new Map(cattleRows.map(row => [row.tag_id, row.image || '']));
             return cattleRows.map(row => this._dbRowToAppFormat(row, byCow.get(row.id) || []));
         }
         if (this.mode === 'server') {
@@ -662,7 +667,36 @@ class CattleiticsDB {
         return cattle.find(c => c.tagId === tagId) || null;
     }
 
+    /**
+     * Saves one animal. In the cloud a new photo (a data: picture from the
+     * form) is first put in Storage and only its link is kept on the row. If
+     * the upload fails, the photo is saved on the row as before, so a photo is
+     * never lost because Storage is unavailable.
+     */
     async saveCow(cowData) {
+        if (this.mode !== 'supabase' || !this.farmId) return this._saveCow(cowData);
+        const previous = this._photoByTag.get(cowData.tagId) || '';
+        const original = cowData.image;
+        let uploaded = null;
+        if (this._isInlinePhoto(original)) {
+            try { uploaded = await this._uploadPhoto(original); }
+            catch (err) { console.warn('Photo kept on the record (storage upload failed):', err && err.message); }
+        }
+        if (uploaded) cowData.image = uploaded;
+        let result;
+        try {
+            result = await this._saveCow(cowData);
+        } catch (err) {
+            if (uploaded) { cowData.image = original; this._removePhotos([uploaded]); }
+            throw err;
+        }
+        const now = cowData.image || '';
+        if (previous && previous !== now && this._isStoredPhoto(previous)) this._removePhotos([previous]);
+        this._photoByTag.set(cowData.tagId, now);
+        return result;
+    }
+
+    async _saveCow(cowData) {
         if (this.mode === 'supabase') {
             if (!this.farmId) throw new Error("No active farm");
             const dbRow = this._appFormatToDbRow(cowData);
@@ -788,9 +822,11 @@ class CattleiticsDB {
             if (!this.farmId) throw new Error("No active farm");
             // Only owners and admins may delete. A refused delete returns no error and no rows.
             const { data, error } = await this.supabase.from('cattle').delete()
-                .eq('tag_id', tagId).eq('farm_id', this.farmId).select('id');
+                .eq('tag_id', tagId).eq('farm_id', this.farmId).select('id,image');
             if (error) throw error;
             if (!data || data.length === 0) throw new Error(`"${tagId}" was not deleted (it may already be gone, or only a farm owner or admin can delete animals).`);
+            this._removePhotos(data.map(r => r.image));
+            this._photoByTag.delete(tagId);
             return true;
         }
         if (this.mode === 'server') {
@@ -964,8 +1000,10 @@ class CattleiticsDB {
             if (!this.farmId) throw new Error("No active farm");
             // Row-level security silently skips rows a member may not delete, so check first.
             if (!this.isFarmAdmin()) throw new Error("Only a farm owner or admin can delete animals.");
-            const { error } = await this.supabase.from('cattle').delete().eq('farm_id', this.farmId);
+            const { data, error } = await this.supabase.from('cattle').delete().eq('farm_id', this.farmId).select('id,image');
             if (error) throw error;
+            this._removePhotos((data || []).map(r => r.image));
+            this._photoByTag = new Map();
             return true;
         }
         if (this.mode === 'server') {
@@ -1310,6 +1348,93 @@ class CattleiticsDB {
             const r = Math.random() * 16 | 0;
             return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
         });
+    }
+
+    // ==================== PHOTOS IN STORAGE ====================
+
+    /** True for a picture held as text on the record (how photos were saved before December 2026). */
+    _isInlinePhoto(value) {
+        return typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(value);
+    }
+
+    /** True for a link to a file in this app's photo bucket. */
+    _isStoredPhoto(value) {
+        return typeof value === 'string' && value.includes(PHOTO_URL_MARK);
+    }
+
+    /** Puts a data: picture in Storage under this farm's folder and returns its public link. */
+    async _uploadPhoto(dataUrl) {
+        const m = /^data:(image\/(jpeg|png|webp));base64,(.+)$/.exec(dataUrl);
+        if (!m) throw new Error('Not a photo this app can store.');
+        const binary = atob(m[3]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const filePath = this.farmId + '/' + crypto.randomUUID() + '.' + (m[2] === 'jpeg' ? 'jpg' : m[2]);
+        const bucket = this.supabase.storage.from(PHOTO_BUCKET);
+        // The name is random and never reused, so the file can be cached for a year.
+        const { error } = await bucket.upload(filePath, new Blob([bytes], { type: m[1] }), { contentType: m[1], cacheControl: '31536000', upsert: false });
+        if (error) throw error;
+        const url = bucket.getPublicUrl(filePath).data.publicUrl;
+        if (!this._isStoredPhoto(url)) throw new Error('Storage returned an unexpected link.');
+        return url;
+    }
+
+    /** Removes photo files (best effort, in the background). Only files inside this farm's folder. */
+    _removePhotos(urls) {
+        if (this.mode !== 'supabase' || !this.farmId) return;
+        const paths = (urls || []).filter(u => this._isStoredPhoto(u))
+            .map(u => decodeURIComponent(u.split(PHOTO_URL_MARK)[1].split('?')[0]))
+            .filter(p => p.startsWith(this.farmId + '/'));
+        if (paths.length === 0) return;
+        Promise.resolve()
+            .then(() => this.supabase.storage.from(PHOTO_BUCKET).remove(paths))
+            .then(res => { if (res && res.error) console.warn('Old photo file not removed:', res.error.message); })
+            .catch(err => console.warn('Old photo file not removed:', err && err.message));
+    }
+
+    /**
+     * Moves photos still held as text on the record into Storage, one at a
+     * time. Each file is uploaded and read back before the record is pointed
+     * at it, and the record is only changed if nobody has saved it meanwhile.
+     * Stops at the first problem and leaves the rest as they are.
+     * The animals in the list are updated in place. Returns how many moved.
+     */
+    async movePhotosToStorage(cattleList) {
+        if (this.mode !== 'supabase' || !this.farmId || this.readOnly || this._movingPhotos) return 0;
+        this._movingPhotos = true;
+        const farmId = this.farmId;
+        let moved = 0;
+        try {
+            for (const cow of cattleList || []) {
+                if (this.farmId !== farmId || this.readOnly) break;
+                if (!this._isInlinePhoto(cow.image) || !cow.updatedAt) continue;
+                const url = await this._uploadPhoto(cow.image);
+                let pointed = false;
+                try {
+                    const check = await fetch(url, { cache: 'no-store' });
+                    const size = check.ok ? (await check.blob()).size : 0;
+                    if (size === 0) throw new Error('The uploaded photo could not be read back.');
+                    // updated_at is left alone on purpose: an open edit form stays valid.
+                    const { data, error } = await this.supabase.from('cattle')
+                        .update({ image: url })
+                        .eq('farm_id', farmId).eq('tag_id', cow.tagId).eq('updated_at', cow.updatedAt)
+                        .select('id');
+                    if (error) throw error;
+                    pointed = !!(data && data.length);
+                } finally {
+                    if (!pointed) this._removePhotos([url]);
+                }
+                if (!pointed) continue; // someone saved this animal meanwhile: it moves on a later visit
+                cow.image = url;
+                this._photoByTag.set(cow.tagId, url);
+                moved++;
+            }
+        } catch (err) {
+            console.warn('Photos not moved to storage this time:', err && err.message);
+        } finally {
+            this._movingPhotos = false;
+        }
+        return moved;
     }
 
     _dbRowToAppFormat(row, historyRows = []) {

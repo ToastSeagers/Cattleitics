@@ -410,5 +410,13 @@
  "CODE-05": [
   "done",
   "14 tests run the cloud save path against an in-memory stand-in for Supabase, on every push."
+ ],
+ "DATA-01": [
+  "doing",
+  "Built and live. New photos go to file storage; old ones move across in the background the next time someone signs in. Waiting for you to confirm photos still show, then the safety copy is dropped."
+ ],
+ "OFF-08": [
+  "doing",
+  "Photo files are now kept on the device after they have been seen once. Not tested with no signal on a real phone."
  ]
 }

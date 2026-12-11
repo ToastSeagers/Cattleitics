@@ -1945,6 +1945,11 @@ async function loadAppState() {
     }
     currentCattleList = rawCattle.map(normaliseCow);
     currentTaskList = rawTasks;
+    // Older photos are held as text on each record: move them to file storage quietly, a few seconds after loading.
+    if (db.mode === 'supabase' && !db.readOnly) {
+        const list = currentCattleList;
+        setTimeout(() => { db.movePhotosToStorage(list).catch(() => {}); }, 4000);
+    }
 
     if (db.mode === 'supabase') {
         // Cloud users: use whatever they have (empty for new users)
@@ -4866,6 +4871,34 @@ function exportHerdToCSV() {
  */
 const BACKUP_SCHEMA_VERSION = 2;
 
+/**
+ * For a backup: photos kept as links (cloud file storage) are fetched and put
+ * inside the file as pictures, so the backup still has them if the cloud copy
+ * is ever gone. A photo that cannot be fetched keeps its link.
+ */
+async function cattleWithPhotosInside(list) {
+    const out = [];
+    for (const cow of list) {
+        if (typeof cow.image === 'string' && /^https?:/.test(cow.image)) {
+            try {
+                const res = await fetch(cow.image);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const blob = await res.blob();
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(reader.error);
+                    reader.readAsDataURL(blob);
+                });
+                out.push({ ...cow, image: dataUrl });
+                continue;
+            } catch (err) { console.warn('Photo of ' + cow.tagId + ' left as a link in the backup:', err && err.message); }
+        }
+        out.push(cow);
+    }
+    return out;
+}
+
 async function exportHerdToJSON() {
     if (currentCattleList.length === 0 && currentPaddockList.length === 0 && currentTaskList.length === 0) {
         showToast("No records found to export.", 'info');
@@ -4880,7 +4913,7 @@ async function exportHerdToJSON() {
         farmName: document.querySelector('.logo-text span').textContent,
         exportDate: new Date().toISOString(),
         farm_location: farmLocation,
-        cattle: currentCattleList,
+        cattle: await cattleWithPhotosInside(currentCattleList),
         tasks: currentTaskList,
         paddocks: currentPaddockList
     };

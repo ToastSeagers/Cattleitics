@@ -134,18 +134,49 @@ function createFakeSupabase() {
         _fatal(msg) { const e = new Error('fake-supabase: ' + msg); e.fatal = true; return e; }
     }
 
-    // Anything not listed here (rpc, auth, storage, ...) throws, so new db.js calls cannot pass silently.
+    // Anything not listed here (rpc, auth, ...) throws, so new db.js calls cannot pass silently.
     const known = new Set(Object.getOwnPropertyNames(Query.prototype));
     // A query-builder method that is not implemented throws instead of returning undefined.
     const guard = q => new Proxy(q, { get(t, p, r) { if (typeof p === 'string' && !(p in t) && !known.has(p)) throw new Error(`fake-supabase: query.${p}() is not implemented`); return Reflect.get(t, p, r); } });
-    const client = new Proxy({ from: table => guard(new Query(table)) }, {
+    // Storage: files by "bucket/path". Only the three calls db.js makes.
+    const files = new Map();
+    const storageFailures = [];   // op names: 'upload' | 'remove'
+    function failNextStorage(op, message = 'fake storage failure') { storageFailures.push({ op, message }); }
+    const takeStorageFailure = op => {
+        const i = storageFailures.findIndex(f => f.op === op);
+        return i < 0 ? null : storageFailures.splice(i, 1)[0];
+    };
+    const storage = {
+        from(bucket) {
+            return {
+                async upload(filePath, body, options = {}) {
+                    const fail = takeStorageFailure('upload');
+                    if (fail) return { data: null, error: { message: fail.message } };
+                    const key = bucket + '/' + filePath;
+                    if (files.has(key) && !options.upsert) return { data: null, error: { message: 'The resource already exists' } };
+                    files.set(key, { size: body.size, type: options.contentType || body.type });
+                    return { data: { path: filePath }, error: null };
+                },
+                getPublicUrl(filePath) {
+                    return { data: { publicUrl: 'https://fake.supabase.co/storage/v1/object/public/' + bucket + '/' + filePath } };
+                },
+                async remove(paths) {
+                    const fail = takeStorageFailure('remove');
+                    if (fail) return { data: null, error: { message: fail.message } };
+                    paths.forEach(p => files.delete(bucket + '/' + p));
+                    return { data: paths.map(name => ({ name })), error: null };
+                }
+            };
+        }
+    };
+    const client = new Proxy({ from: table => guard(new Query(table)), storage }, {
         get(target, prop) {
             if (prop in target) return target[prop];
             if (prop === 'then') return undefined;
             throw new Error(`fake-supabase: client.${String(prop)} is not implemented`);
         }
     });
-    return { client, tables, rowsOf, failNext };
+    return { client, tables, rowsOf, failNext, files, failNextStorage };
 }
 
 module.exports = { createFakeSupabase };

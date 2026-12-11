@@ -38,3 +38,7 @@ One rule: **every change to the live database is a file in `migrations/`, and th
 6. Note the change in `docs/handoff/PROGRESS.md`.
 
 Never edit a migration that has already been applied; write a new one. Never change the database by hand without a file: that is how the June to December 2026 changes went unrecorded.
+
+## Photos
+
+Animal photos are files in the public Storage bucket `cattle-photos`, at `<farm_id>/<random id>.jpg`; `cattle.image` holds the public link. Rows saved before 11 December 2026 hold the picture itself as `data:` text until the app moves them (see `movePhotosToStorage` in `js/db.js`). `cattle_photo_backup` is a temporary safety copy of those older photos with no access policies; drop it once the photos are confirmed.
