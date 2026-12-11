@@ -70,6 +70,8 @@ Read this first when picking the project up again. The per-task status is in the
 - **Calving save (11 December 2026):** the calf save is tried twice; if it still fails the farmer is told the calving is recorded and which calf to add by hand. Still two writes, not one transaction (DATA-05 stays open).
 - **TOOL-04:** the rule for changing the database is in `supabase/README.md` under "How to change the database".
 
+- **CODE-05 cloud-path tests (11 December 2026):** `tests/fake-supabase.js` is an in-memory stand-in for the Supabase client (it throws on any call it does not implement), and `tests/cloud-store.spec.js` runs `js/db.js` in supabase mode against it: 14 tests covering insert, the stale-copy CONFLICT, history only ever added and never duplicated, `details` round trip, group history, deletes refused by zero rows, paddock `restDays`, paging over 2,300 animals, the import merge, and errors surfacing. `npm run test:cloud` runs just these; they also run in CI with the rest (28 tests). Not covered: rename, tasks, settings, sign-in and farm context, rpc calls. Row-level security is not modelled, so policies still need checking in the database itself.
+
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
 
 Passed, with a throwaway animal that was deleted afterwards: add an animal without a paddock, duplicate tag refused, HTML in a name shown as text, add and delete a history event, add a task and complete it with "Yes, record it", rename a tag (history and the task followed), delete the animal (the task's link was cleared), paddock map tiles and outlines, team list, Settings, service worker active and the offline copy saved. No console errors.

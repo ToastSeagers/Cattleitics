@@ -21,7 +21,8 @@
     "start": "node server.js",
     "build:help": "node scripts/build-help.js",
     "screenshots": "node scripts/screenshots.js",
-    "test:smoke": "playwright test"
+    "test:smoke": "playwright test",
+    "test:cloud": "playwright test cloud-store"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

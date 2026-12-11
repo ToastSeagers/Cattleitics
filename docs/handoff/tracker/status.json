@@ -406,5 +406,9 @@
  "CODE-03": [
   "doing",
   "Weights, withdrawal, grazing and the attention list are pure functions in js/records.js with tests. Older logic is still inside app.js."
+ ],
+ "CODE-05": [
+  "done",
+  "14 tests run the cloud save path against an in-memory stand-in for Supabase, on every push."
  ]
 }
