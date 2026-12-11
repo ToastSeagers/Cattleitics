@@ -41,4 +41,4 @@ Never edit a migration that has already been applied; write a new one. Never cha
 
 ## Photos
 
-Animal photos are files in the public Storage bucket `cattle-photos`, at `<farm_id>/<random id>.jpg`; `cattle.image` holds the public link. Rows saved before 11 December 2026 hold the picture itself as `data:` text until the app moves them (see `movePhotosToStorage` in `js/db.js`). `cattle_photo_backup` is a temporary safety copy of those older photos with no access policies; drop it once the photos are confirmed.
+Animal photos are files in the public Storage bucket `cattle-photos`, at `<farm_id>/<random id>.jpg`; `cattle.image` holds the public link. Rows saved before 11 December 2026 hold the picture itself as `data:` text until the app moves them (see `movePhotosToStorage` in `js/db.js`).

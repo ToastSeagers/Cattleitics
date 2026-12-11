@@ -412,8 +412,8 @@
   "14 tests run the cloud save path against an in-memory stand-in for Supabase, on every push."
  ],
  "DATA-01": [
-  "doing",
-  "Built and live. New photos go to file storage; old ones move across in the background the next time someone signs in. Waiting for you to confirm photos still show, then the safety copy is dropped."
+  "done",
+  "All 28 photos moved to file storage and checked identical to the originals. New photos go straight there."
  ],
  "OFF-08": [
   "doing",
