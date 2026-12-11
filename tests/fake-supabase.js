@@ -9,9 +9,10 @@ const UNIQUE = {
     cattle_history: [['id']],
     paddocks: [['farm_id', 'paddock_id']],
     tasks: [['id']],
-    settings: [['farm_id', 'key']]
+    settings: [['farm_id', 'key']],
+    farm_invitations: [['id'], ['farm_id', 'email']]
 };
-const WITH_ID = new Set(['cattle', 'cattle_history', 'tasks']);   // tables whose id defaults to a uuid
+const WITH_ID = new Set(['cattle', 'cattle_history', 'tasks', 'farm_invitations']);   // tables whose id defaults to a uuid
 const WITH_STAMPS = new Set(['cattle']);                          // created_at / updated_at defaults
 
 function createFakeSupabase() {
@@ -72,7 +73,7 @@ function createFakeSupabase() {
 
         then(resolve, reject) {
             let result;
-            try { result = this._run(); } catch (e) { result = { data: null, error: { message: e.message, fake: true } }; if (e.fatal) return Promise.reject(e).then(resolve, reject); }
+            try { result = this._run(); } catch (e) { result = { data: null, error: { message: e.message, fake: true, ...(e.code ? { code: e.code } : {}) } }; if (e.fatal) return Promise.reject(e).then(resolve, reject); }
             return Promise.resolve(result).then(resolve, reject);
         }
 
@@ -103,7 +104,7 @@ function createFakeSupabase() {
                         }
                     }
                     const clash = all.find(r => keys.some(k => sameKey(r, row, k)));
-                    if (clash) throw new Error(`duplicate key value violates unique constraint on ${this.table}`);
+                    if (clash) throw Object.assign(new Error(`duplicate key value violates unique constraint on ${this.table}`), { code: '23505' });
                     all.push(row); affected.push(row);
                 }
             } else if (this.op === 'update') {

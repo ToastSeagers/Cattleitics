@@ -39,7 +39,7 @@ function makeStore() {
     };
     // db.js runs in a vm context, so its promises and errors are from another realm and
     // expect().rejects refuses them. Re-wrap the async methods under test so callers get native promises.
-    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf']) {
+    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'acceptFarmInvitations']) {
         const original = db[name];
         db[name] = async (...args) => original.apply(db, args);
     }
@@ -462,6 +462,36 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
 
         expect(fake.rowsOf('cattle').map(r => r.tag_id + ':' + r.name)).toEqual(['A1:Daisy', 'C1:Daisy']);
         expect(fake.rowsOf('cattle_history')).toEqual([]);
+    });
+
+    // ---- invitations ----
+    test('an invitation is stored with a tidy email, listed, refused twice, and can be cancelled', async () => {
+        const { db, fake } = makeStore();
+        expect(await db.inviteByEmail('  Thabo@Example.COM ')).toBe('thabo@example.com');
+        expect(fake.rowsOf('farm_invitations')[0]).toMatchObject({ farm_id: FARM, email: 'thabo@example.com', invited_by: 'user-1' });
+        await expect(db.inviteByEmail('not an email')).rejects.toThrow('does not look like an email');
+        await expect(db.inviteByEmail('THABO@example.com')).rejects.toThrow('already been invited');
+        fake.rowsOf('farm_invitations').push({ id: 'other', farm_id: 'another-farm', email: 'x@example.com' });
+
+        const list = await db.getFarmInvitations();
+        expect(list.map(i => i.email)).toEqual(['thabo@example.com']);
+        await db.cancelFarmInvitation(list[0].id);
+        expect(await db.getFarmInvitations()).toEqual([]);
+        await expect(db.cancelFarmInvitation(list[0].id)).rejects.toThrow('could not be cancelled');
+        await expect(db.cancelFarmInvitation('other')).rejects.toThrow('could not be cancelled');
+        expect(fake.rowsOf('farm_invitations').length).toBe(1);
+    });
+
+    test('accepting invitations asks the database, and reports how many farms were joined', async () => {
+        const { db, fake } = makeStore();
+        let calls = 0;
+        fake.rpcs.accept_farm_invitations = async () => { calls++; return { data: 2, error: null }; };
+        expect(await db.acceptFarmInvitations()).toBe(2);
+        fake.rpcs.accept_farm_invitations = async () => ({ data: null, error: { message: 'function missing' } });
+        await expect(db.acceptFarmInvitations()).rejects.toMatchObject({ message: 'function missing' });
+        db.user = null;
+        expect(await db.acceptFarmInvitations()).toBe(0);
+        expect(calls).toBe(1);
     });
 
     test('with no active farm, writes refuse instead of saving nowhere', async () => {

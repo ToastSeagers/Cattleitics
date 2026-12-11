@@ -422,5 +422,9 @@
  "DATA-05": [
   "doing",
   "A calving now saves the cow and her calf as one database step: both or neither. Tag renames, imports and group moves are still several steps."
+ ],
+ "DATA-06": [
+  "done",
+  "Invite an email with no account: they join as a member when they sign up with that address. No email is sent, you tell them. Needs \"Confirm email\" switched on in Supabase to be safe."
  ]
 }

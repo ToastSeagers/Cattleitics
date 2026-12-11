@@ -150,7 +150,7 @@ These are not errors. They tell you what to do next.
 ## Team and settings
 - **Searching for user...** The app is looking up the email.
 - **Error looking up user: ...** The lookup failed. Try again.
-- **No account found for that email. They need to sign up at cattle.seagers.co.za first.** The person needs an account first.
+- **Someone you invited signed up but does not see your farm.** They used a different email address, or have not confirmed it yet. See [Add people to your farm](../team/add-people.md).
 - **Successfully added <email> as <role>! They'll see this farm next time they log in.** It worked.
 - **Failed to invite member.** Or a message that the person is already a member. Check the list.
 - **Only a farm owner can add owners and admins.** Or **Only a farm owner can add, change or remove owners and admins.** Ask an owner.

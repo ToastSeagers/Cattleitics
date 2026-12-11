@@ -298,6 +298,9 @@ class CattleiticsDB {
      */
     async _loadFarmContextNow() {
         this.farmContextError = null;
+        // Someone invited by email before they had an account joins that farm now.
+        // A failure here must never stop the farm from loading.
+        try { await this.acceptFarmInvitations(); } catch (err) { console.warn('Invitations not checked:', err && err.message); }
         // Get profile with active_farm_id and global_role
         const { data: profile, error } = await this.supabase
             .from('profiles')
@@ -421,6 +424,54 @@ class CattleiticsDB {
             .from('farm_members')
             .insert({ farm_id: this.farmId, user_id: userId, role });
         if (error) throw error;
+    }
+
+    // ---- invitations for people who have no account yet ----
+
+    /** Tidies an email address the way the database stores it. */
+    _cleanEmail(email) { return String(email || '').trim().toLowerCase(); }
+
+    /**
+     * Saves an invitation: when someone signs in with this (confirmed) email
+     * address, they join the current farm as a member.
+     */
+    async inviteByEmail(email) {
+        if (!this.farmId) throw new Error("No active farm");
+        const clean = this._cleanEmail(email);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error('That does not look like an email address.');
+        const { error } = await this.supabase.from('farm_invitations')
+            .insert({ farm_id: this.farmId, email: clean, invited_by: this.user.id });
+        if (error) {
+            if (error.code === '23505') throw new Error(clean + ' has already been invited to this farm.');
+            throw error;
+        }
+        return clean;
+    }
+
+    /** Invitations to the current farm that have not been taken up yet (owners and admins only). */
+    async getFarmInvitations() {
+        if (!this.farmId) return [];
+        const { data, error } = await this.supabase.from('farm_invitations')
+            .select('id, email, created_at').eq('farm_id', this.farmId).order('created_at');
+        if (error) throw error;
+        return data || [];
+    }
+
+    async cancelFarmInvitation(id) {
+        if (!this.farmId) throw new Error("No active farm");
+        const { data, error } = await this.supabase.from('farm_invitations')
+            .delete().eq('farm_id', this.farmId).eq('id', id).select('id');
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('That invitation could not be cancelled (it may already have been used).');
+    }
+
+    /** Joins every farm this signed-in person was invited to. Returns how many. */
+    async acceptFarmInvitations() {
+        if (this.mode !== 'supabase' || !this.user) return 0;
+        const { data, error } = await this.supabase.rpc('accept_farm_invitations');
+        if (error) throw error;
+        this.invitationsJustAccepted = Number(data) || 0;
+        return this.invitationsJustAccepted;
     }
 
     /**

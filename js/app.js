@@ -1528,6 +1528,9 @@ function handleDataAction(e, root) {
             if (detail) detail.classList.toggle('is-hidden');
             break;
         }
+        case 'cancel-farm-invitation':
+            cancelFarmInvitation(el.dataset.invitationId);
+            break;
         case 'remove-farm-member':
             removeFarmMember(el.dataset.userId);
             break;
@@ -1792,8 +1795,12 @@ async function initTeamMembers() {
                 }
 
                 if (!foundUserId) {
-                    statusEl.style.color = 'var(--danger-text)';
-                    statusEl.textContent = 'No account found for that email. They need to sign up at cattle.seagers.co.za first.';
+                    // No account yet: keep an invitation, which makes them a member when they sign up.
+                    const invited = await db.inviteByEmail(email);
+                    statusEl.style.color = 'var(--success)';
+                    statusEl.textContent = `${invited} has no account yet, so an invitation is saved. Ask them to sign up at cattle.seagers.co.za with exactly this email address. They join this farm as a member the first time they sign in${role !== 'member' ? ', and you can change their role after that' : ''}.`;
+                    document.getElementById('invite-email').value = '';
+                    await renderTeamMembers();
                     return;
                 }
 
@@ -1841,7 +1848,8 @@ async function renderTeamMembers() {
     try {
         const members = await db.getFarmMembers();
         if (members.length === 0) {
-            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">You are the only member so far. To share this farm, invite someone below. They need a Cattleitics account first.</p>';
+            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.85rem;">You are the only member so far. To share this farm, invite someone below.</p>';
+            await renderFarmInvitations(container);
             return;
         }
 
@@ -1886,8 +1894,39 @@ async function renderTeamMembers() {
                 await renderTeamMembers();
             });
         });
+        await renderFarmInvitations(container);
     } catch (err) {
         container.innerHTML = `<p style="color: var(--danger-text); font-size: 0.85rem;">${esc(err.message)}</p>`;
+    }
+}
+
+/** Adds the list of people invited by email who have not signed up yet. */
+async function renderFarmInvitations(container) {
+    if (!db.isFarmAdmin()) return;
+    let invitations = [];
+    try { invitations = await db.getFarmInvitations(); }
+    catch (err) { console.warn('Could not load invitations:', err && err.message); return; }
+    if (invitations.length === 0) return;
+    container.insertAdjacentHTML('beforeend', `
+        <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.75rem 0 0.25rem;">Invited, waiting for them to sign up:</p>
+        ${invitations.map(i => `
+            <div class="admin-item" style="padding: 0.5rem 0; border-bottom: 1px dashed var(--border-color);">
+                <div class="admin-item-info">
+                    <strong style="overflow-wrap: anywhere;">${esc(i.email)}</strong>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Invited ${esc(String(i.created_at || '').slice(0, 10))}</span>
+                </div>
+                <button type="button" class="btn btn-sm" aria-label="Cancel the invitation for ${esc(i.email)}" style="color: var(--danger-text); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" data-action="cancel-farm-invitation" data-invitation-id="${esc(i.id)}"><i class="fa-solid fa-xmark"></i></button>
+            </div>`).join('')}`);
+}
+
+async function cancelFarmInvitation(id) {
+    showTeamStatus(true, '');
+    try {
+        await db.cancelFarmInvitation(id);
+        await renderTeamMembers();
+        showTeamStatus(true, 'Invitation cancelled.');
+    } catch (err) {
+        showTeamStatus(false, (err && err.message) || 'The invitation could not be cancelled.');
     }
 }
 
