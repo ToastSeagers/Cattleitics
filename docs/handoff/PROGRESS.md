@@ -66,6 +66,10 @@ Read this first when picking the project up again. The per-task status is in the
 
 - **Map on phones (10 December 2026):** while a paddock pop-up is open the My location and Full screen buttons are hidden (`.map-toolbar.is-behind-popup`); paddock name labels no longer overlap (`updatePaddockLabels`: bigger paddocks keep their label, a clashing one is hidden until you zoom in); the tile credit stays on one line.
 
+- **Dashboard "Needs attention" (11 December 2026):** the in-app half of FEAT-07. `attentionItems()` in `js/records.js` lists late tasks and tasks due within 7 days, cows due to calve within 21 days (or up to 60 days overdue), animals under withdrawal, and paddocks rested past their target; `renderAttention()` draws it above the dashboard panels and hides it when empty. Reminders by email or push are not built (they need a sender and the owner's decision).
+- **Calving save (11 December 2026):** the calf save is tried twice; if it still fails the farmer is told the calving is recorded and which calf to add by hand. Still two writes, not one transaction (DATA-05 stays open).
+- **TOOL-04:** the rule for changing the database is in `supabase/README.md` under "How to change the database".
+
 ## Signed-in test on the live site, 10 December 2026 (desktop Chrome, owner account)
 
 Passed, with a throwaway animal that was deleted afterwards: add an animal without a paddock, duplicate tag refused, HTML in a name shown as text, add and delete a history event, add a task and complete it with "Yes, record it", rename a tag (history and the task followed), delete the animal (the task's link was cleared), paddock map tiles and outlines, team list, Settings, service worker active and the offline copy saved. No console errors.

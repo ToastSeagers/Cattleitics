@@ -50,6 +50,21 @@ test.describe('the sums', () => {
         expect(records.grazingLine(grazing.get('far'))).toBe('Empty');
         expect(records.grazingLine(records.paddockGrazing(paddocks, [animal], '2027-01-05').get('old'))).toBe('Ready to graze, rested 35 days');
 
+        // The dashboard list: late first, then soon, then ready
+        const dueCow = { tagId: 'C', name: 'Bella', status: 'Active', pasture: 'new', pregnant: true, expectedCalvingDate: '2026-12-20', history: [] };
+        const list = records.attentionItems(paddocks, [], [], '2026-12-10');
+        expect(list).toEqual([]);
+        const items = records.attentionItems([animal, dueCow], paddocks,
+            [{ title: 'Dip the herd', dueDate: '2026-12-07', status: 'Pending' }, { title: 'Done job', dueDate: '2026-12-01', status: 'Completed' }], '2027-01-05');
+        expect(items.map(i => i.level + ': ' + i.text)).toEqual([
+            'late: Dip the herd is 29 days late',
+            'late: C Bella was due to calve 16 days ago',
+            'ready: Old Camp has rested 35 days and is ready to graze'
+        ]);
+        expect(records.attentionItems([animal, dueCow], paddocks, [], '2026-12-10').map(i => i.text)).toEqual([
+            'C Bella is due to calve in 10 days', 'A is under withdrawal for another 16 days'
+        ]);
+
         // An animal put in a paddock with no recorded move: grazing, start unknown
         const noMove = { tagId: 'B', status: 'Active', pasture: 'far', history: [] };
         expect(records.paddockGrazing(paddocks, [noMove], '2026-12-10').get('far')).toMatchObject({ state: 'grazing', since: null, days: null });
@@ -109,6 +124,13 @@ test.describe.serial('weights, medicine, calving and grazing in the app', () => 
         await expect(page.locator('#form-withdrawal-note')).toContainText('under withdrawal');
         await page.locator('#form-status').selectOption('Active');
         await expect(page.locator('#form-withdrawal-note')).toHaveCount(0);
+        // It shows on the dashboard too
+        await page.evaluate(() => closeModal('cow-form-modal'));
+        await page.evaluate(() => closeModal('cow-details-modal'));
+        await page.evaluate(() => showView('dashboard-view'));
+        await expect(page.locator('#dashboard-attention')).toContainText('under withdrawal');
+        await page.locator('#dashboard-attention .attention-item', { hasText: 'under withdrawal' }).click();
+        await expect(page.locator('#cow-details-modal')).toHaveClass(/active/);
         expect(errors).toEqual([]);
     });
 

@@ -17,8 +17,9 @@ Set aside about 15 minutes once a week, for example on a Sunday evening, to brin
 
 ### 1. Check the Dashboard (2 minutes)
 1. In the sidebar, tap **Dashboard**.
-2. Look at **Urgent Tasks** and **Upcoming Schedule**. Is anything late?
-3. Look at **Paddocks and Grazing Load**. Does each head count match what you saw in the veld this week?
+2. Read **Needs attention** at the top, if it is there. It lists late tasks and tasks due this week, cows due to calve in the next three weeks, animals still under withdrawal, and paddocks that have rested long enough. Tap a line to open the animal or the screen it is about. When nothing needs attention, the list is not shown.
+3. Look at **Urgent Tasks** and **Upcoming Schedule**. Is anything late?
+4. Look at **Paddocks and Grazing Load**. Does each head count match what you saw in the veld this week?
 
 If a count is wrong, an animal was probably moved without being recorded. Fix that in part 2.
 

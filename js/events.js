@@ -279,3 +279,21 @@ function grazingBadgeHTML(row) {
     const bar = row.state === 'resting' && row.restDays ? '<span class="paddock-rest-bar" aria-hidden="true"><span style="width:' + Math.min(100, Math.round(100 * row.days / row.restDays)) + '%"></span></span>' : '';
     return '<div class="paddock-grazing ' + cls + '">' + esc(grazingLine(row)) + bar + '</div>';
 }
+
+/* ---------- the dashboard: what needs attention ---------- */
+
+function renderAttention() {
+    const panel = document.getElementById('dashboard-attention');
+    if (!panel) return;
+    const items = attentionItems(currentCattleList, currentPaddockList, currentTaskList, todayLocal());
+    panel.hidden = items.length === 0;
+    if (items.length === 0) { panel.innerHTML = ''; return; }
+    const shown = items.slice(0, 8);
+    const word = { late: 'Late', soon: 'Soon', ready: 'Ready' };
+    panel.innerHTML = '<h3 class="attention-title">Needs attention</h3><ul class="attention-list">' + shown.map(i =>
+        '<li><button type="button" class="attention-item is-' + i.level + '" ' +
+            (i.tag ? 'data-action="open-cattle" data-tag="' + esc(i.tag) + '"' : 'data-action="goto-view" data-nav-target="' + esc(i.view) + '"') + '>' +
+            '<span class="attention-level">' + word[i.level] + '</span><span class="attention-text">' + esc(i.text) + '</span>' +
+            '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></li>').join('') + '</ul>' +
+        (items.length > shown.length ? '<p class="attention-more">and ' + (items.length - shown.length) + ' more</p>' : '');
+}

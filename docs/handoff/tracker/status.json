@@ -394,5 +394,17 @@
  "WEB-03": [
   "done",
   "Website page refreshed with new screenshots and the December features, deployed 10 December 2026."
+ ],
+ "TOOL-04": [
+  "done",
+  "The rule is in supabase/README.md: migration file first, additive only, database before app."
+ ],
+ "FEAT-07": [
+  "doing",
+  "In-app part done: a Needs attention list on the dashboard. Email or push reminders need your decision on a sender."
+ ],
+ "CODE-03": [
+  "doing",
+  "Weights, withdrawal, grazing and the attention list are pure functions in js/records.js with tests. Older logic is still inside app.js."
  ]
 }

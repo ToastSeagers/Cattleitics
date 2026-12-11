@@ -180,6 +180,55 @@ function grazingLine(row) {
     return 'Empty';
 }
 
+/* ---------- what needs attention today ---------- */
+
+/**
+ * The short list for the dashboard: late and coming tasks, cows due to calve, animals under
+ * withdrawal, paddocks that have rested long enough. Each item is
+ *   { level: 'late' | 'soon' | 'ready', text, tag?, view? }
+ * sorted with the most pressing first.
+ */
+function attentionItems(cattle, paddocks, tasks, today) {
+    const items = [];
+    const d = n => n + (n === 1 ? ' day' : ' days');
+    const who = c => c.tagId + (c.name ? ' ' + c.name : '');
+
+    (tasks || []).forEach(t => {
+        if (t.status === 'Completed') return;
+        const left = recordDaysBetween(today, t.dueDate);
+        if (left === null || left > 7) return;
+        items.push({ level: left < 0 ? 'late' : 'soon', order: left, view: 'tasks-view',
+            text: left < 0 ? t.title + ' is ' + d(-left) + ' late' : left === 0 ? t.title + ' is due today' : t.title + ' is due in ' + d(left) });
+    });
+
+    const active = cattle.filter(c => c.status === 'Active');
+    active.forEach(c => {
+        if (!c.pregnant || !c.expectedCalvingDate) return;
+        const left = recordDaysBetween(today, c.expectedCalvingDate);
+        if (left === null || left > 21 || left < -60) return;
+        items.push({ level: left < 0 ? 'late' : 'soon', order: left, tag: c.tagId,
+            text: left < 0 ? who(c) + ' was due to calve ' + d(-left) + ' ago' : left === 0 ? who(c) + ' is due to calve today' : who(c) + ' is due to calve in ' + d(left) });
+    });
+
+    const held = active.map(c => ({ c, w: activeWithdrawal(c, today) })).filter(x => x.w).sort((x, y) => x.w.clearFrom < y.w.clearFrom ? 1 : -1);
+    if (held.length === 1) {
+        items.push({ level: 'soon', order: 30, tag: held[0].c.tagId, text: who(held[0].c) + ' is under withdrawal for another ' + d(held[0].w.daysLeft) });
+    } else if (held.length > 1) {
+        items.push({ level: 'soon', order: 30, view: 'cattle-view', text: held.length + ' animals are under withdrawal, the last for another ' + d(held[0].w.daysLeft) });
+    }
+
+    const grazing = paddockGrazing(paddocks, cattle, today);
+    paddocks.forEach(p => {
+        const g = grazing.get(p.id);
+        if (g && g.state === 'resting' && g.ready === true) {
+            items.push({ level: 'ready', order: 100 - Math.min(99, g.days - g.restDays), view: 'pastures-view', text: p.name + ' has rested ' + d(g.days) + ' and is ready to graze' });
+        }
+    });
+
+    const rank = { late: 0, soon: 1, ready: 2 };
+    return items.sort((x, y) => rank[x.level] - rank[y.level] || x.order - y.order);
+}
+
 if (typeof module !== 'undefined') {
-    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine };
+    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems };
 }
