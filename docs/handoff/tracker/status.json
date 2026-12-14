@@ -426,5 +426,9 @@
  "DATA-06": [
   "done",
   "Invite an email with no account: they join as a member when they sign up with that address. No email is sent, you tell them. Needs \"Confirm email\" switched on in Supabase to be safe."
+ ],
+ "DATA-02": [
+  "done",
+  "Done a simpler way: the database now moves dam, sire and task links itself when a tag is renamed or an animal is deleted, in one step. No id columns, because sires are free text."
  ]
 }

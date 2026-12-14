@@ -39,7 +39,7 @@ function makeStore() {
     };
     // db.js runs in a vm context, so its promises and errors are from another realm and
     // expect().rejects refuses them. Re-wrap the async methods under test so callers get native promises.
-    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'acceptFarmInvitations']) {
+    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'acceptFarmInvitations', 'renameCow', 'replaceTagReferences']) {
         const original = db[name];
         db[name] = async (...args) => original.apply(db, args);
     }
@@ -492,6 +492,20 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
         db.user = null;
         expect(await db.acceptFarmInvitations()).toBe(0);
         expect(calls).toBe(1);
+    });
+
+    test('a rename is one update, and the app leaves the pedigree and task links to the database', async () => {
+        const { db, fake } = makeStore();
+        await db.saveCow(newCow('A1'));
+        await db.saveCow({ ...newCow('K1'), dam: 'A1' });
+        const [cow] = await db.getAllCattle();
+        const stamp = await db.renameCow('A1', 'A2', cow.updatedAt);
+        expect(typeof stamp).toBe('string');
+        expect(fake.rowsOf('cattle').map(r => r.tag_id).sort()).toEqual(['A2', 'K1']);
+        await expect(db.renameCow('A2', 'K1')).rejects.toThrow('already used');
+        // No request at all: the trigger cascade_cattle_tag (tested against the database) moves the links
+        fake.failNext('cattle', 'update', 'must not be called');
+        expect(await db.replaceTagReferences('A1', 'A2', 'A2')).toEqual({ cattle: 0, tasks: 0 });
     });
 
     test('with no active farm, writes refuse instead of saving nowhere', async () => {

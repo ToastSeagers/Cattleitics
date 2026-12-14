@@ -1012,20 +1012,9 @@ class CattleiticsDB {
      */
     async replaceTagReferences(oldTag, newCattleValue, newTaskValue) {
         if (!oldTag) return { cattle: 0, tasks: 0 };
-        if (this.mode === 'supabase') {
-            if (!this.farmId) throw new Error("No active farm");
-            let cattleChanged = 0;
-            for (const col of ['dam', 'sire']) {
-                const { data, error } = await this.supabase.from('cattle').update({ [col]: newCattleValue, updated_at: new Date().toISOString() })
-                    .eq('farm_id', this.farmId).eq(col, oldTag).select('id');
-                if (error) throw error;
-                cattleChanged += data.length;
-            }
-            const { data: tData, error: tErr } = await this.supabase.from('tasks').update({ cattle_tag: newTaskValue })
-                .eq('farm_id', this.farmId).eq('cattle_tag', oldTag).select('id');
-            if (tErr) throw tErr;
-            return { cattle: cattleChanged, tasks: tData.length };
-        }
+        // In the cloud the database does this itself, in the same step as the rename or delete
+        // (trigger cascade_cattle_tag), so the links can never be left half changed.
+        if (this.mode === 'supabase') return { cattle: 0, tasks: 0 };
         const list = await this.getAllCattle();
         const touched = [];
         list.forEach(c => {
