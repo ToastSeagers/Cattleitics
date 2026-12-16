@@ -1962,6 +1962,9 @@ async function seedDemoData() {
     await initializeDatabaseIfEmpty(db);
 }
 
+/** The farmer's own selling prices (setting "price_table"), or null. Loaded with the records. */
+let currentPriceTable = null;
+
 /** Sends events recorded without signal. Never throws: what cannot be sent stays on the device. */
 async function sendWaitingEvents() {
     if (db.mode !== 'supabase' || db.readOnly || db.outbox().length === 0) return;
@@ -2047,6 +2050,8 @@ async function loadAppState() {
     }
 
     applyPendingChanges();
+
+    currentPriceTable = await db.getSetting('price_table').catch(() => null) || null;
 
     // Load farm name setup
     let farmName = 'My Farm';
@@ -2195,9 +2200,6 @@ function renderDashboard() {
     const activeCattle = currentCattleList.filter(c => c.status === 'Active');
     const totalHerdCount = activeCattle.length;
     
-    // Valuation - Sum of purchase prices for active cows
-    const totalValuation = activeCattle.reduce((sum, c) => sum + (Number(c.purchasePrice) || 0), 0);
-    
     // Active pregnancies
     const activePregnancies = activeCattle.filter(c => c.pregnant === true).length;
 
@@ -2207,9 +2209,15 @@ function renderDashboard() {
     // 2. Set stats values in header block
     document.getElementById('stat-total-count').textContent = currentCattleList.length;
     document.getElementById('stat-active-count').textContent = `${totalHerdCount} active cattle`;
-    document.getElementById('stat-herd-value').textContent = formatCurrencyZAR(totalValuation);
+    const held = activeCattle.map(c => activeWithdrawal(c, todayLocal())).filter(Boolean);
+    document.getElementById('stat-withdrawal-count').textContent = held.length;
+    document.getElementById('stat-withdrawal-details').textContent = held.length
+        ? 'All clear from ' + niceDate(held.map(w => w.clearFrom).sort().pop()) : 'No medicine to wait for';
     document.getElementById('stat-pregnancy-count').textContent = activePregnancies;
     document.getElementById('stat-tasks-count').textContent = urgentTasks;
+    const taskNote = document.getElementById('stat-tasks-summary');
+    taskNote.textContent = urgentTasks ? 'Action required' : 'Nothing urgent';
+    taskNote.style.color = urgentTasks ? 'var(--danger-text)' : '';
 
     renderAttention();
 
@@ -4046,6 +4054,15 @@ function bindModals() {
         });
     }
 
+    const showTreatments = () => {
+        document.getElementById('report-type').value = 'treatments';
+        showView('reports-view');
+        renderReport();
+    };
+    const withdrawalCard = document.getElementById('card-withdrawal');
+    withdrawalCard.addEventListener('click', showTreatments);
+    withdrawalCard.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showTreatments(); } });
+
     const urgentTasksCard = document.getElementById('card-urgent-tasks');
     if (urgentTasksCard) {
         urgentTasksCard.addEventListener('click', () => {
@@ -4374,11 +4391,14 @@ function openCattleDetailsModal(tagId) {
 
     // Financial logs
     document.getElementById('fin-purchase-date').textContent = cow.purchaseDate || '-';
-    document.getElementById('fin-purchase-price').textContent = formatCurrencyZAR(cow.purchasePrice);
+    document.getElementById('fin-purchase-price').textContent = Number(cow.purchasePrice) > 0 ? formatCurrencyZAR(cow.purchasePrice) : '-';
     document.getElementById('fin-supplier').textContent = cow.supplier || '-';
+    const estimate = estimateValue(cow, currentPriceTable, todayLocal());
+    document.getElementById('fin-estimate-line').hidden = !estimate;
+    if (estimate) document.getElementById('fin-estimate').textContent = formatCurrencyZAR(estimate.value) + ' (' + valueBasis(estimate) + ')';
 
     document.getElementById('fin-sale-date').textContent = cow.saleDate || '-';
-    document.getElementById('fin-sale-price').textContent = formatCurrencyZAR(cow.salePrice);
+    document.getElementById('fin-sale-price').textContent = Number(cow.salePrice) > 0 ? formatCurrencyZAR(cow.salePrice) : '-';
     document.getElementById('fin-buyer').textContent = cow.buyer || '-';
 
     renderWeightBox(cow);
@@ -5019,6 +5039,7 @@ async function exportHerdToJSON() {
         farmName: document.querySelector('.logo-text span').textContent,
         exportDate: new Date().toISOString(),
         farm_location: farmLocation,
+        price_table: currentPriceTable,
         cattle: await cattleWithPhotosInside(currentCattleList),
         tasks: currentTaskList,
         paddocks: currentPaddockList
@@ -5134,6 +5155,7 @@ function importDataFile(file) {
                     try { current = await db.getSetting('farm_location'); } catch (e) { /* ignore */ }
                     if (!current) await db.saveSetting('farm_location', parsed.farm_location);
                 }
+                if (parsed.price_table && typeof parsed.price_table === 'object' && !currentPriceTable) await db.saveSetting('price_table', parsed.price_table);
                 if (renameFarm) {
                     const name = String(parsed.farmName).trim();
                     if (db.mode === 'supabase' && db.farmId) await db.updateFarm({ name });

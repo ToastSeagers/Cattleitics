@@ -71,6 +71,49 @@ test.describe('the sums', () => {
     });
 });
 
+test.describe('value and sell or keep', () => {
+    const today = '2026-12-10';
+    const weighed = (kg, date) => [{ date, details: { weightKg: kg } }];
+    const bull = (tagId, dob, kg, more) => ({ tagId, gender: 'Bull', status: 'Active', dob, history: kg ? weighed(kg, '2026-12-01') : [], ...more });
+
+    test('an estimate uses the weight, then the typical weight, and the price per head for an animal in calf', () => {
+        const table = { date: today, inCalf: 18000, groups: { weaner: { perKg: 46.5, typicalKg: 180 }, steer: { perKg: 40 }, cow: { perKg: 30, typicalKg: 400 } } };
+        const value = (cow) => records.estimateValue({ status: 'Active', history: [], ...cow }, table, today);
+        expect(value({ gender: 'Heifer', dob: '2026-04-01', history: weighed(200, '2026-12-01') })).toMatchObject({ value: 9300, basis: 'weighed' });
+        expect(value({ gender: 'Heifer', dob: '2026-04-01' })).toMatchObject({ value: 8370, basis: 'typical' });
+        // He has grown out of the weaner price; with no weight and no typical weight there is nothing to go on
+        expect(value({ gender: 'Bull', dob: '2025-06-01', history: weighed(300, '2026-12-01') })).toMatchObject({ value: 12000, perKg: 40 });
+        expect(value({ gender: 'Bull', dob: '2025-06-01' })).toBeNull();
+        expect(value({ gender: 'Cow', pregnant: true })).toMatchObject({ value: 18000, basis: 'head' });
+        expect(value({ gender: 'Cow', status: 'Sold' })).toBeNull();
+        expect(records.estimateValue({ gender: 'Cow', status: 'Active', history: [] }, null, today)).toBeNull();
+    });
+
+    test('young bulls are compared with males of their age, and cows by their calves', () => {
+        const calf = (tagId, dam, dob) => ({ tagId, dam, dob, gender: 'Heifer', status: 'Sold', history: [] });
+        const herd = [
+            bull('B1', '2025-12-01', 260, { dam: 'GOOD' }), bull('B2', '2025-12-10', 200),
+            bull('B3', '2025-11-20', 215), bull('B4', '2025-12-05', 230), bull('B5', '2026-03-01', null),
+            { tagId: 'GOOD', gender: 'Cow', status: 'Active', pregnant: true, history: [] },
+            { tagId: 'OPEN', gender: 'Cow', status: 'Active', history: [] },
+            { tagId: 'OLD', gender: 'Bull', status: 'Active', dob: '2020-01-01', history: [] },
+            { tagId: 'D1', gender: 'Heifer', status: 'Active', dob: '2025-01-01', sire: 'OLD', history: [] },
+            calf('c1', 'GOOD', '2024-12-01'), calf('c2', 'OPEN', '2025-01-01')
+        ];
+        const hints = new Map(records.saleHints(herd, today).map(h => [h.cow.tagId, h]));
+        expect(hints.get('B1').verdict).toBe('keep');
+        expect(hints.get('B2').verdict).toBe('sell');
+        expect(hints.get('B4').verdict).toBe('look');      // heavy enough, but nothing known of his dam
+        expect(hints.get('B5').reasons.join(' ')).toContain('Weigh him together');
+        expect(hints.get('OPEN').reasons[0]).toContain('23 months ago');
+        expect(hints.get('OLD').reasons[0]).toContain('1 of his daughters is');
+        expect(hints.has('GOOD')).toBe(false);
+        expect(hints.has('D1')).toBe(false);
+        // Twins are one calving
+        expect(records.calvingRecord('X', [calf('t1', 'X', '2024-01-01'), calf('t2', 'X', '2024-01-01'), calf('t3', 'X', '2025-01-01')])).toEqual({ calves: 3, last: '2025-01-01', interval: 366 });
+    });
+});
+
 test.describe.serial('weights, medicine, calving and grazing in the app', () => {
     test.use({ viewport: { width: 1280, height: 900 } });
 
@@ -116,6 +159,37 @@ test.describe.serial('weights, medicine, calving and grazing in the app', () => 
         const moved = await page.evaluate(() => keepForLater([[currentCattleList[0], { ...currentCattleList[0], pasture: 'elsewhere', history: [...currentCattleList[0].history, { id: 'n' }] }]]));
         expect(moved).toBe(false);
         expect(await page.evaluate(() => db.outbox().length)).toBe(3);
+        expect(errors).toEqual([]);
+    });
+
+    test('set prices and see the herd value, which is not on the dashboard', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await expect(page.locator('.stats-grid')).not.toContainText('value');
+        await goTo(page, 'reports-view');
+        await expect(page.locator('#btn-price-table')).toBeHidden();
+        await page.locator('#report-type').selectOption('value');
+        await expect(page.locator('#report-output')).toContainText('Set prices');
+        await page.locator('#btn-price-table').click();
+        const box = (group, field) => page.locator('#price-rows input[data-group="' + group + '"][data-field="' + field + '"]');
+        await box('steer', 'perKg').fill('4000');
+        await page.locator('#price-form button[type="submit"]').click();
+        await expect(page.locator('#price-form')).toContainText('looks too high');
+        await box('steer', 'perKg').fill('40');
+        await box('cow', 'perKg').fill('30');
+        await box('cow', 'typicalKg').fill('450');
+        await page.locator('#price-form button[type="submit"]').click();
+        await expect(page.locator('#price-modal')).not.toHaveClass(/active/);
+        await expect(page.locator('#report-output')).toContainText('Typical 450 kg at R30 a kg');
+
+        // Still there after a reload, and on the animal's profile
+        await openApp(page);
+        await page.evaluate(() => openCattleDetailsModal('DM005'));
+        await expect(page.locator('#fin-estimate')).toContainText('at R40 a kg');
+        await page.evaluate(() => closeModal('cow-details-modal'));
+        await goTo(page, 'reports-view');
+        await page.locator('#report-type').selectOption('hints');
+        await expect(page.locator('#report-output')).toContainText('DM001');
         expect(errors).toEqual([]);
     });
 

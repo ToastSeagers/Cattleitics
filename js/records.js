@@ -229,6 +229,116 @@ function attentionItems(cattle, paddocks, tasks, today) {
     return items.sort((x, y) => rank[x.level] - rank[y.level] || x.order - y.order);
 }
 
+/* ---------- what the animals might sell for ---------- */
+
+/** The rows of the farmer's price table. Prices are rand per kilogram of live weight. */
+const PRICE_GROUPS = [
+    ['weaner', 'Calves and weaners, under 12 months'],
+    ['heifer', 'Heifers, 12 months and older'],
+    ['steer', 'Steers, and bulls under 2 years'],
+    ['cow', 'Cows'],
+    ['bull', 'Bulls, 2 years and older']
+];
+
+/** Age in whole months on a day, or null when the date of birth is not known. */
+function ageInMonths(cow, today) {
+    const days = recordDaysBetween(cow.dob, today);
+    return days === null || days < 0 ? null : Math.floor(days / 30.4375);
+}
+
+function priceGroup(cow, today) {
+    const months = ageInMonths(cow, today);
+    if (cow.gender === 'Calf' || (months !== null && months < 12)) return 'weaner';
+    if (cow.gender === 'Bull') return months !== null && months < 24 ? 'steer' : 'bull';
+    return cow.gender.toLowerCase();
+}
+
+/**
+ * What an active animal might sell for, from the farmer's own prices:
+ *   table = { date, inCalf, groups: { weaner: { perKg, typicalKg }, ... } }
+ * Returns { value, basis: 'weighed' | 'typical' | 'head', kg, weighed, perKg }, or null when the
+ * table has no price (or no weight) to work with. An animal in calf uses the price per head if there is one.
+ */
+function estimateValue(cow, table, today) {
+    if (!table || cow.status !== 'Active') return null;
+    if (cow.pregnant && Number(table.inCalf) > 0) return { value: Number(table.inCalf), basis: 'head', kg: null, weighed: null, perKg: null };
+    const row = (table.groups || {})[priceGroup(cow, today)] || {};
+    const perKg = Number(row.perKg);
+    const weight = weightSummary(cow);
+    const kg = weight ? weight.latest.kg : Number(row.typicalKg);
+    if (!(perKg > 0) || !(kg > 0)) return null;
+    return { value: Math.round(kg * perKg), basis: weight ? 'weighed' : 'typical', kg, weighed: weight ? weight.latest.date : null, perKg };
+}
+
+/** A cow's calvings from the calves that name her as dam: { calves, last, interval } (interval in days, or null). */
+function calvingRecord(tag, cattle) {
+    const dates = cattle.filter(c => c.dam === tag && recordDayNumber(c.dob) !== null).map(c => String(c.dob).slice(0, 10)).sort();
+    const calvings = dates.filter((d, i) => i === 0 || recordDaysBetween(dates[i - 1], d) > 200);   // twins count once
+    const last = calvings[calvings.length - 1] || null;
+    return { calves: dates.length, last, interval: calvings.length > 1 ? Math.round(recordDaysBetween(calvings[0], last) / (calvings.length - 1)) : null };
+}
+
+/** Kilograms per day of life at the last weighing, when the animal was 5 months to 3 years old. */
+function weightForAge(cow) {
+    const w = weightSummary(cow);
+    const age = w ? recordDaysBetween(cow.dob, w.latest.date) : null;
+    return age !== null && age >= 150 && age <= 1100 ? { age, perDay: w.latest.kg / age } : null;
+}
+
+const DAYS_OPEN_LONG = 460;    // about 15 months since the last calf
+const INTERVAL_GOOD = 420;     // an average Nguni cow calves every 408 days or so
+const INTERVAL_SLOW = 500;
+
+/**
+ * Animals worth a decision, each with its reasons: [{ cow, verdict: 'sell' | 'look' | 'keep', reasons: [text] }].
+ * These are prompts from the records, not advice: the app cannot see condition, temperament, veld or the market.
+ */
+function saleHints(cattle, today) {
+    const hints = [];
+    const active = cattle.filter(c => c.status === 'Active');
+    const males = cattle.filter(c => c.gender === 'Bull' || c.gender === 'Steer').map(c => ({ c, g: weightForAge(c) })).filter(x => x.g);
+
+    active.forEach(cow => {
+        const months = ageInMonths(cow, today);
+        const reasons = [];
+        let verdict = null;
+
+        if (cow.gender === 'Bull' && months !== null && months >= 6 && months < 24) {
+            // A young bull: how he grew against males of his own age, and how regularly his mother calves
+            const mine = weightForAge(cow);
+            const peers = mine ? males.filter(x => x.c.tagId !== cow.tagId && Math.abs(x.g.age - mine.age) <= 90) : [];
+            const beaten = peers.length >= 3 ? peers.filter(x => x.g.perDay < mine.perDay).length / peers.length : null;
+            if (beaten !== null) reasons.push('Heavier for his age than ' + Math.round(beaten * peers.length) + ' of ' + peers.length + ' males about as old as he is.');
+            else reasons.push(mine ? 'Fewer than 3 other males of his age have been weighed, so his growth cannot be compared.' : 'Weigh him together with the others of his age to compare his growth.');
+            const dam = cow.dam ? calvingRecord(cow.dam, cattle) : null;
+            if (dam && dam.interval) reasons.push('His dam ' + cow.dam + ' has ' + dam.calves + ' calves on record, one every ' + dam.interval + ' days on average.');
+            else reasons.push('There are not enough calves on record to judge his dam.');
+            verdict = 'look';
+            if ((beaten !== null && beaten < 0.5) || (dam && dam.interval > INTERVAL_SLOW)) verdict = 'sell';
+            else if (beaten >= 0.75 && dam && dam.interval && dam.interval <= INTERVAL_GOOD) verdict = 'keep';
+        } else if (cow.gender === 'Bull') {
+            const daughters = active.filter(c => c.sire === cow.tagId && (c.gender === 'Heifer' || c.gender === 'Cow') && ageInMonths(c, today) >= 15).length;
+            if (daughters > 0) {
+                verdict = 'look';
+                reasons.push(daughters + (daughters === 1 ? ' of his daughters is' : ' of his daughters are') + ' old enough to breed. Keep them apart from him, or think about another bull.');
+            }
+        } else if ((cow.gender === 'Cow' || cow.gender === 'Heifer') && !cow.pregnant) {
+            const record = calvingRecord(cow.tagId, cattle);
+            const open = record.last ? recordDaysBetween(record.last, today) : null;
+            if (open !== null && open > DAYS_OPEN_LONG) reasons.push('Her last calf on record was born ' + Math.round(open / 30.4375) + ' months ago, and she is not marked pregnant.');
+            if (record.interval > INTERVAL_SLOW) reasons.push('She calves every ' + record.interval + ' days on average, which is slow.');
+            if (cow.gender === 'Heifer' && months !== null && months >= 36 && record.calves === 0) reasons.push('She is ' + months + ' months old with no calf on record, and is not marked pregnant.');
+            if (reasons.length) verdict = 'look';
+        }
+        if (!verdict) return;
+        const held = activeWithdrawal(cow, today);
+        if (held) reasons.push('Under withdrawal, so not for slaughter before ' + held.clearFrom + '.');
+        hints.push({ cow, verdict, reasons });
+    });
+    const rank = { sell: 0, look: 1, keep: 2 };
+    return hints.sort((a, b) => rank[a.verdict] - rank[b.verdict] || String(a.cow.tagId).localeCompare(String(b.cow.tagId), undefined, { numeric: true }));
+}
+
 if (typeof module !== 'undefined') {
-    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems };
+    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems, priceGroup, estimateValue, calvingRecord, saleHints };
 }

@@ -2659,7 +2659,8 @@ body.map-fullscreen { overflow: hidden; }
         gap: 0.5rem;
     }
 
-    .main-content:not(:has(#dashboard-view.active, #cattle-view.active)) .stats-grid {
+    .main-content:not(:has(#dashboard-view.active, #cattle-view.active)) .action-buttons,
+    .main-content:not(:has(#dashboard-view.active)) .stats-grid {
         display: none;
     }
 
@@ -3427,6 +3428,10 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
 .report-table tbody tr:nth-child(even) { background: #f4f4f4; }
 .report-empty, .report-note { color: #444; margin: 0.5rem 0; }
 .report-note { font-size: 0.8rem; font-style: italic; }
+.hint-list { list-style: none; margin: 1rem 0; padding: 0; border-top: 1.5px solid #111; }
+.hint-list li { padding: 0.75rem 0; border-bottom: 1px solid #ccc; break-inside: avoid; }
+.hint-list p { margin: 0.2rem 0 0; max-width: 70ch; }
+.hint-verdict { font-weight: 700; }
 .report-animal-top { display: flex; gap: 1.25rem; align-items: flex-start; }
 .report-photo { width: 150px; height: 150px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc; flex: none; }
 @media (max-width: 768px) {
@@ -3491,6 +3496,29 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
 .weigh-who small { display: block; color: var(--text-muted); font-size: 0.8rem; margin-top: 0.1rem; }
 .weigh-box { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; color: var(--text-muted); }
 .weigh-box input { width: 6.5rem; text-align: right; font-size: 1.1rem; }
+
+/* The buttons on an animal's profile: one column beside the tabs, two across on a phone */
+.profile-buttons { display: grid; gap: 0.5rem; margin-top: 1rem; }
+.profile-buttons .btn { justify-content: center; }
+@media (max-width: 768px) {
+    .profile-buttons { grid-template-columns: 1fr 1fr; }
+    .profile-buttons .btn { padding-inline: 0.5rem; }
+    .profile-buttons #btn-profile-delete { grid-column: 1 / -1; }
+}
+
+/* The price table: one line per kind of animal, two boxes each */
+.price-rows { margin: 0.5rem 0 1.25rem; border-top: 1px solid var(--border-color); }
+.price-row {
+    display: grid; grid-template-columns: 1fr 6.5rem 6.5rem; gap: 0.25rem 0.75rem; align-items: end;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border-color);
+}
+.price-row > span { align-self: center; }
+.price-row label { font-size: 0.8rem; color: var(--text-muted); }
+.price-row input { width: 100%; min-width: 0; text-align: right; margin-top: 0.15rem; }
+@media (max-width: 480px) {
+    .price-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .price-row > span { grid-column: 1 / -1; }
+}
 
 /* The animal's weight: the number first, then what it means */
 .growth-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.5rem; margin-bottom: 0.75rem; }

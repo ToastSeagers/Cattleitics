@@ -16,6 +16,8 @@ const REPORT_TYPES = {
     weights: { title: 'Weights and growth', range: false },
     treatments: { title: 'Treatments and withdrawal', range: true },
     grazing: { title: 'Grazing and rest', range: false },
+    value: { title: 'Herd value', range: false },
+    hints: { title: 'Sell or keep', range: false },
     animal: { title: 'Animal record', range: false }
 };
 
@@ -272,12 +274,13 @@ function renderReport() {
     document.getElementById('report-who-group').classList.toggle('is-hidden', type !== 'register');
     document.querySelectorAll('.report-range-group').forEach(g => g.classList.toggle('is-hidden', !REPORT_TYPES[type].range));
     document.getElementById('report-animal-group').classList.toggle('is-hidden', type !== 'animal');
+    document.getElementById('btn-price-table').classList.toggle('is-hidden', type !== 'value');
 
     let built;
     if (REPORT_TYPES[type].range && options.from && options.to && options.from > options.to) {
         built = { html: '<p class="report-empty">The "From" date is after the "To" date. Change one of them.</p>' };
     } else {
-        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport, weights: buildWeightsReport, treatments: buildTreatmentsReport, grazing: buildGrazingReport }[type](options);
+        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport, weights: buildWeightsReport, treatments: buildTreatmentsReport, grazing: buildGrazingReport, value: buildValueReport, hints: buildHintsReport }[type](options);
     }
     const period = REPORT_TYPES[type].range
         ? (options.from ? reportDate(options.from) : 'the start') + ' to ' + (options.to ? reportDate(options.to) : 'today')
@@ -316,6 +319,9 @@ function openAnimalReport(tagId) {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', renderReport);
     });
+    document.getElementById('btn-price-table').addEventListener('click', openPriceTable);
+    document.getElementById('price-form').addEventListener('submit', submitPriceTable);
+    ['btn-close-price', 'btn-cancel-price'].forEach(id => document.getElementById(id).addEventListener('click', () => requestCloseModal('price-modal')));
     const print = document.getElementById('btn-report-print');
     if (print) print.addEventListener('click', () => { renderReport(); window.print(); });
     const fromProfile = document.getElementById('btn-profile-print');
@@ -393,4 +399,90 @@ function buildGrazingReport() {
             { label: 'Rest wanted (days)', num: true }, { label: 'Ready from' }], rows, 'No paddocks yet.') +
             '<p class="report-note">Worked out from the moves recorded in the app. A paddock whose animals were put there without a recorded move shows "Not recorded". Set the rest wanted on each paddock under Edit Paddock.</p>'
     };
+}
+
+/* ---------- herd value and sell or keep (the sums are in records.js) ---------- */
+
+/** How an estimate was worked out, in words. */
+function valueBasis(e) {
+    if (e.basis === 'head') return 'Price per animal in calf';
+    const rate = ' at R' + e.perKg + ' a kg';
+    return e.basis === 'weighed' ? formatKg(e.kg) + ' on ' + reportDate(e.weighed) + rate : 'Typical ' + formatKg(e.kg) + rate;
+}
+
+function buildValueReport() {
+    const today = todayLocal();
+    const active = currentCattleList.filter(c => c.status === 'Active').slice().sort(byTag);
+    const bought = active.filter(c => Number(c.purchasePrice) > 0);
+    const cost = ['Paid for the ' + bought.length + ' with a purchase price', formatCurrencyZAR(bought.reduce((sum, c) => sum + Number(c.purchasePrice), 0))];
+    if (!currentPriceTable) {
+        return { subtitle: 'Active animals', html: reportFacts([['Active animals', active.length], cost]) +
+            '<p class="report-empty">To see what the herd might sell for, choose "Set prices" above and type in what cattle are fetching near you.</p>' };
+    }
+    const rows = active.map(c => ({ c, e: estimateValue(c, currentPriceTable, today) }));
+    const valued = rows.filter(x => x.e);
+    const guessed = valued.filter(x => x.e.basis === 'typical').length;
+    const old = valued.filter(x => x.e.weighed && recordDaysBetween(x.e.weighed, today) > 180).length;
+    const priceAge = recordDaysBetween(currentPriceTable.date, today);
+    const note = (n, one, many) => n ? '<p class="report-note">' + esc(n + (n === 1 ? one : many)) + '</p>' : '';
+    return {
+        subtitle: 'Active animals, at your prices of ' + reportDate(currentPriceTable.date),
+        html: reportFacts([['Estimated value', formatCurrencyZAR(valued.reduce((sum, x) => sum + x.e.value, 0))], ['Animals counted', valued.length + ' of ' + active.length], cost]) +
+            (priceAge > 60 ? '<p class="report-note"><strong>These prices are ' + priceAge + ' days old.</strong> Choose "Set prices" to bring them up to date.</p>' : '') +
+            reportTable([{ label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Age' }, { label: 'Worked out from' }, { label: 'Estimate', num: true }, { label: 'Paid', num: true }],
+                rows.map(x => [x.c.tagId, reportAnimalName(x.c), x.c.gender, x.c.dob ? formatAgeString(x.c.dob) : '-', x.e ? valueBasis(x.e) : 'No price or weight',
+                    x.e ? formatCurrencyZAR(x.e.value) : '-', Number(x.c.purchasePrice) > 0 ? formatCurrencyZAR(x.c.purchasePrice) : '-']), 'No active animals.') +
+            note(guessed, ' animal was never weighed, so your typical weight was used.', ' animals were never weighed, so your typical weight was used.') +
+            note(old, ' weight is more than 6 months old.', ' weights are more than 6 months old.') +
+            '<p class="report-note">A rough estimate from your own prices. Condition, breed, fertility and the buyer all change what an animal really fetches. A stud animal is worth more than its weight.</p>'
+    };
+}
+
+function buildHintsReport() {
+    const hints = saleHints(currentCattleList, todayLocal());
+    const words = { sell: 'Think about selling', look: 'Worth a look', keep: 'Possible herd bull' };
+    return {
+        subtitle: 'Young bulls from 6 months, herd bulls, and cows without a recent calf',
+        html: (hints.length === 0 ? '<p class="report-empty">Nothing stands out in the records today.</p>'
+                : '<ul class="hint-list">' + hints.map(h => '<li><strong>' + esc([h.cow.tagId, h.cow.name].filter(Boolean).join(' ')) + '</strong>, ' +
+                    esc(h.cow.gender.toLowerCase() + (h.cow.dob ? ', ' + formatAgeString(h.cow.dob) : '')) + '. <span class="hint-verdict">' + words[h.verdict] + '.</span>' +
+                    '<p>' + esc(h.reasons.join(' ')) + '</p></li>').join('') + '</ul>') +
+            '<p class="report-note">These are prompts from your records, not advice. They can only be as good as what was recorded: a calf that does not name its dam makes her look barren. Look at the animal, its temperament and its condition, and have a vet test a young bull before you use him. Check the foot-and-mouth movement rules for your area before any sale.</p>'
+    };
+}
+
+function openPriceTable() {
+    const table = currentPriceTable || {};
+    const form = document.getElementById('price-form');
+    form.reset();
+    clearFormError(form);
+    document.getElementById('price-date').value = todayLocal();
+    document.getElementById('price-in-calf').value = table.inCalf || '';
+    document.getElementById('price-rows').innerHTML = PRICE_GROUPS.map(([key, label]) => {
+        const row = (table.groups || {})[key] || {};
+        const box = (field, text) => '<label>' + text + '<input type="number" inputmode="decimal" min="0" step="any" class="form-control" data-group="' + key + '" data-field="' + field +
+            '" aria-label="' + esc(label + ', ' + text) + '" value="' + (Number(row[field]) > 0 ? Number(row[field]) : '') + '"></label>';
+        return '<div class="price-row"><span>' + esc(label) + '</span>' + box('perKg', 'Rand a kg') + box('typicalKg', 'Typical kg') + '</div>';
+    }).join('');
+    openModal('price-modal');
+}
+
+async function submitPriceTable(e) {
+    e.preventDefault();
+    const form = document.getElementById('price-form');
+    clearFormError(form);
+    const table = { date: document.getElementById('price-date').value, inCalf: Number(document.getElementById('price-in-calf').value) || 0, groups: {} };
+    for (const box of form.querySelectorAll('#price-rows input')) {
+        const value = Number(box.value) || 0;
+        // Typing a price per animal in the per-kg box is the easy mistake
+        if (box.dataset.field === 'perKg' && value > 500) { showFormError(form, 'R' + value + ' a kg looks too high. Type the price for one kilogram of live weight, for example 46.50.', box); return; }
+        (table.groups[box.dataset.group] = table.groups[box.dataset.group] || {})[box.dataset.field] = value;
+    }
+    if (!table.inCalf && !Object.values(table.groups).some(g => g.perKg > 0)) { showFormError(form, 'Type at least one price.', form.querySelector('#price-rows input')); return; }
+    const saved = await runSave(form, () => db.saveSetting('price_table', table), 'Could not save the prices');
+    if (!saved) return;
+    currentPriceTable = table;
+    closeModal('price-modal');
+    renderReport();
+    showToast('Prices saved.', 'success');
 }
