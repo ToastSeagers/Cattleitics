@@ -430,5 +430,21 @@
  "DATA-02": [
   "done",
   "Done a simpler way: the database now moves dam, sire and task links itself when a tag is renamed or an animal is deleted, in one step. No id columns, because sires are free text."
+ ],
+ "DATA-03": [
+  "done",
+  "Done the small way: the database refuses impossible dates, unknown statuses and negative prices. Column types left as text on purpose."
+ ],
+ "OFF-06": [
+  "doing",
+  "Weights, treatments and notes can be recorded without signal and are sent later. Tasks, moves, new animals and photos still need signal. Not tried on a real phone."
+ ],
+ "FEAT-11": [
+  "done",
+  "Estimated value from the farmer's own prices and recorded weights, under Reports and on the profile. No longer on the dashboard."
+ ],
+ "FEAT-12": [
+  "done",
+  "Reports, Sell or keep: young bulls, herd bulls and cows worth a decision, with reasons. The limits still need a farmer's opinion."
  ]
 }

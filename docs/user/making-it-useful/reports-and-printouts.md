@@ -21,6 +21,8 @@ Cattleitics reports are a summary of what you typed. They are not a tax or accou
 - **Weights and growth.** Every active animal with its latest weight and how much it gained since the weighing before, in kilograms and kilograms a day. It also shows how many animals were never weighed.
 - **Treatments and withdrawal.** Who is under withdrawal today and when each is clear, then every treatment with a named medicine between two dates. The days come from what you typed in, taken from the label or your vet. Only meat withdrawal is counted.
 - **Grazing and rest.** Every paddock with its state (being grazed, resting, ready or empty), the days, the rest you wanted and the date it is ready from. It is worked out from the moves you recorded.
+- **Herd value.** What each active animal might sell for, at the prices you typed in. See [See what your herd is worth and who to sell](herd-value-and-selling.md).
+- **Sell or keep.** Young bulls, herd bulls and cows worth a decision, with the reason for each.
 - **Animal record.** One animal on one sheet: its details, its calves and its full history.
 
 ## Steps: print a report

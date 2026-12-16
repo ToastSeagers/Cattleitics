@@ -32,7 +32,7 @@ Cattleitics helps you write things down and find them again. It does not tell yo
 
 - It is not veterinary advice. Ask your own vet about vaccinations, treatments, doses and withdrawal periods.
 - It is not legal advice. Ask the relevant authority about brands, animal identification and movement permits.
-- It is not financial or tax advice. Herd values in the app are only sums of the prices you typed in.
+- It is not financial or tax advice. Herd values in the app are rough estimates from the prices and weights you typed in, and the sell or keep list is a set of prompts from your records.
 
 Any schedules or examples in the guides are there to show how the app works. Adapt them with your own vet and advisers.
 

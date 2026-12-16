@@ -3428,7 +3428,7 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
 .report-table tbody tr:nth-child(even) { background: #f4f4f4; }
 .report-empty, .report-note { color: #444; margin: 0.5rem 0; }
 .report-note { font-size: 0.8rem; font-style: italic; }
-.hint-list { list-style: none; margin: 1rem 0; padding: 0; border-top: 1.5px solid #111; }
+.hint-list { list-style: none; margin: 0.5rem 0; padding: 0; }
 .hint-list li { padding: 0.75rem 0; border-bottom: 1px solid #ccc; break-inside: avoid; }
 .hint-list p { margin: 0.2rem 0 0; max-width: 70ch; }
 .hint-verdict { font-weight: 700; }

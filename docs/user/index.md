@@ -67,6 +67,7 @@ The app is at **cattle.seagers.co.za**. You must sign in to use it.
 - [Record what matters through the farming year](making-it-useful/through-the-farming-year.md)
 - [What the Dashboard tells you](making-it-useful/what-the-dashboard-tells-you.md)
 - [Five questions your records can answer](making-it-useful/five-questions-your-records-can-answer.md)
+- [See what your herd is worth and who to sell](making-it-useful/herd-value-and-selling.md)
 - [Print a report](making-it-useful/reports-and-printouts.md)
 
 ## Help

@@ -110,7 +110,9 @@
    ["FEAT-07","Reminders","L","sonnet",["TOOL-03"],true],
    ["FEAT-08","Reports and printouts","M","sonnet",["FEAT-03","FEAT-04"],false],
    ["FEAT-09","Deaths, losses and reasons","S","sonnet",[],false],
-   ["FEAT-10","Languages","L","haiku",["CODE-08"],false]
+   ["FEAT-10","Languages","L","haiku",["CODE-08"],false],
+   ["FEAT-11","Estimate what each animal might sell for","M","opus",[],false],
+   ["FEAT-12","Suggest which animals to sell or keep","M","opus",["FEAT-11"],false]
   ] },
   {"id":"08","file":"08-user-documentation.md","title":"User documentation","goal":"Plain-language docs that take a farmer from sign-up to using the app every week and getting value from it.", "tasks": [
    ["DOC-01","Style guide and page template","S","sonnet",[],false],

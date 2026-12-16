@@ -22,7 +22,7 @@ Learn what each part of the **Dashboard** counts, so you know when to trust a nu
 | On screen | What it counts | Good to know |
 |---|---|---|
 | **Total Herd** | Every cattle record on your farm, including sold and dead animals. The line under it shows how many are active. | Use the smaller "active cattle" number for the animals you actually have. |
-| **Herd value (purchase cost)** | The purchase prices of your active animals, added together. | It is not what the herd would sell for today. Animals born on the farm, or with no price typed in, add nothing. |
+| **Under Withdrawal** | Active animals still inside the withdrawal period of a medicine. The line under it shows when the last one is clear. Tap the box for the list. | It only knows about treatments where you typed the withdrawal days. |
 | **Active Pregnancies** | Active animals that are marked **Pregnant?** on their profile. | It is only as good as your ticks. Untick a cow after she calves, or the number stays too high. |
 | **Urgent Tasks** | Open tasks that were saved as **High Priority (Urgent)**. | A normal task that is past its due date is not counted here. Check **Upcoming Schedule** for those. |
 | **Paddocks and Grazing Load** | For each paddock, how many active animals are in it, with up to five photos. | If a count does not match what you see in the veld, a move was not recorded. |
@@ -34,7 +34,7 @@ Use the Dashboard as a quick check at the start of your [weekly routine](a-weekl
 ## Common problems
 - **Total Herd is higher than the animals I have.** It includes sold and dead animals. Look at the "active cattle" line.
 - **Active Pregnancies did not drop after calving.** Open each cow that calved, tap **Edit Profile**, untick **Pregnant?** and tap **Save Cattle**.
-- **The herd value looks too low.** Only purchase prices are added. Home-bred animals have no price unless you type one in.
+- **I am looking for the herd value.** It is under **Reports**, **Herd value**. See [See what your herd is worth and who to sell](herd-value-and-selling.md).
 - **A paddock shows 0 head but has cattle in it.** Move the animals into it with **Move to Paddock**.
 
 ## Related pages

@@ -54,12 +54,12 @@ If some of the animals are under withdrawal, a warning names them before you sav
 
 ## What happens next
 - The profile's **Financial Breakdown** shows the purchase and sale details.
-- The **Dashboard** card **Herd value (purchase cost)** adds up the purchase prices of your **Active** animals. It is what you paid, not what the animals are worth today. A sold animal is no longer counted.
+- The **Herd value** report shows what you paid for your **Active** animals and what they might fetch now. A sold animal is no longer counted. See [See what your herd is worth and who to sell](../making-it-useful/herd-value-and-selling.md).
 - Sold, deceased and missing animals are hidden from **Cattle Herd** at first. Choose **Status: Sold**, **Status: Deceased**, **Status: Missing** or **Status: All** to see them.
 
 ## Common problems
 - **The sale fields are not showing.** They appear only when **Status** is **Sold**.
-- **Sale Price shows R0.** You left **Sale Price (R)** empty. Edit the profile and type it.
+- **Sale Price shows a dash.** You left **Sale Price (R)** empty. Edit the profile and type it.
 - **You changed a sold animal back to Active and the sale details are gone.** Saving with any status other than **Sold** clears the sale date, price and buyer. Type them in again if you need them.
 - **You cannot delete a paddock because of sold animals.** Sold, deceased and missing animals still have a paddock on record. See [Draw and edit paddocks](../your-farm/draw-paddocks.md).
 

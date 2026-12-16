@@ -32,8 +32,8 @@ Yes. Make an account and add made-up animals. Delete them or keep going with rea
 **Why does Total Herd show a bigger number than my active cattle?**
 **Total Herd** counts every record, including sold and deceased animals. The line under it counts only active animals.
 
-**What is Herd value (purchase cost)?**
-It adds up what you paid for your active animals. It is not what they are worth now.
+**Where do I see what my herd is worth?**
+Open **Reports** and choose **Herd value**. Type in current prices first. See [See what your herd is worth and who to sell](../making-it-useful/herd-value-and-selling.md).
 
 **Why can I not see my sold animals?**
 The herd list starts on **Status: Active**. Change the status filter to **Sold**, **Deceased**, **Missing** or **All**. See [Add and edit cattle](../your-herd/add-and-edit-cattle.md).
