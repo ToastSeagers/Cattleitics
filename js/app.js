@@ -4054,11 +4054,7 @@ function bindModals() {
         });
     }
 
-    const showTreatments = () => {
-        document.getElementById('report-type').value = 'treatments';
-        showView('reports-view');
-        renderReport();
-    };
+    const showTreatments = () => openReport('treatments');
     const withdrawalCard = document.getElementById('card-withdrawal');
     withdrawalCard.addEventListener('click', showTreatments);
     withdrawalCard.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showTreatments(); } });

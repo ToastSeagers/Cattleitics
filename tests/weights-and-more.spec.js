@@ -85,6 +85,8 @@ test.describe('value and sell or keep', () => {
         expect(value({ gender: 'Bull', dob: '2025-06-01', history: weighed(300, '2026-12-01') })).toMatchObject({ value: 12000, perKg: 40 });
         expect(value({ gender: 'Bull', dob: '2025-06-01' })).toBeNull();
         expect(value({ gender: 'Cow', pregnant: true })).toMatchObject({ value: 18000, basis: 'head' });
+        // Due long ago: the record is out of date, so she is valued by weight
+        expect(value({ gender: 'Cow', pregnant: true, expectedCalvingDate: '2025-09-15' })).toMatchObject({ value: 12000, basis: 'typical' });
         expect(value({ gender: 'Cow', status: 'Sold' })).toBeNull();
         expect(records.estimateValue({ gender: 'Cow', status: 'Active', history: [] }, null, today)).toBeNull();
     });
@@ -109,6 +111,10 @@ test.describe('value and sell or keep', () => {
         expect(hints.get('OLD').reasons[0]).toContain('1 of his daughters is');
         expect(hints.has('GOOD')).toBe(false);
         expect(hints.has('D1')).toBe(false);
+        // Marked pregnant, but due over a year ago: said once on the dashboard, and on the list
+        const late = t => ({ tagId: t, gender: 'Cow', status: 'Active', pregnant: true, expectedCalvingDate: '2025-10-15', history: [] });
+        expect(records.saleHints([late('L1')], today)[0].reasons).toEqual(['She is marked pregnant but was due 14 months ago. Record the calving, or untick Pregnant.']);
+        expect(records.attentionItems([late('L1'), late('L2')], [], [], today)).toMatchObject([{ level: 'late', report: 'hints' }]);
         // Twins are one calving
         expect(records.calvingRecord('X', [calf('t1', 'X', '2024-01-01'), calf('t2', 'X', '2024-01-01'), calf('t3', 'X', '2025-01-01')])).toEqual({ calves: 3, last: '2025-01-01', interval: 366 });
     });
@@ -330,4 +336,16 @@ test.describe.serial('weights, medicine, calving and grazing in the app', () => 
         await expect(page.locator('#report-output')).toContainText('Being grazed');
         expect(errors).toEqual([]);
     });
+});
+
+test('a long overdue calving on the dashboard opens the sell or keep report', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    await page.evaluate(() => {
+        currentCattleList.filter(c => c.gender === 'Cow').forEach(c => { c.pregnant = true; c.expectedCalvingDate = '2025-01-01'; });
+        renderDashboard();
+    });
+    await page.locator('#dashboard-attention .attention-item', { hasText: 'should have calved' }).click();
+    await expect(page.locator('#report-output')).toContainText('was due');
+    expect(errors).toEqual([]);
 });

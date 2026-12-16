@@ -302,6 +302,14 @@ function renderReport() {
     }
 }
 
+/** Opens the Reports screen on one kind of report. */
+function openReport(type) {
+    showView('reports-view');
+    document.getElementById('report-type').value = type;
+    renderReport();
+    window.scrollTo(0, 0);
+}
+
 /** Opens the Reports screen on one animal's record sheet (from the profile). */
 function openAnimalReport(tagId) {
     closeModal('cow-details-modal');

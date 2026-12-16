@@ -292,8 +292,9 @@ function renderAttention() {
     const word = { late: 'Late', soon: 'Soon', ready: 'Ready' };
     panel.innerHTML = '<h3 class="attention-title">Needs attention</h3><ul class="attention-list">' + shown.map(i =>
         '<li><button type="button" class="attention-item is-' + i.level + '" ' +
-            (i.tag ? 'data-action="open-cattle" data-tag="' + esc(i.tag) + '"' : 'data-action="goto-view" data-nav-target="' + esc(i.view) + '"') + '>' +
+            (i.tag ? 'data-action="open-cattle" data-tag="' + esc(i.tag) + '"' : i.report ? 'data-report="' + esc(i.report) + '"' : 'data-action="goto-view" data-nav-target="' + esc(i.view) + '"') + '>' +
             '<span class="attention-level">' + word[i.level] + '</span><span class="attention-text">' + esc(i.text) + '</span>' +
             '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></li>').join('') + '</ul>' +
         (items.length > shown.length ? '<p class="attention-more">and ' + (items.length - shown.length) + ' more</p>' : '');
+    panel.querySelectorAll('[data-report]').forEach(b => b.addEventListener('click', () => openReport(b.dataset.report)));
 }

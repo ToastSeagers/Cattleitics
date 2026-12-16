@@ -180,6 +180,12 @@ function grazingLine(row) {
     return 'Empty';
 }
 
+/** Days since a cow marked pregnant should have calved, when that is more than 60: the record was never updated. Else 0. */
+function longOverdue(cow, today) {
+    const late = cow.pregnant ? recordDaysBetween(cow.expectedCalvingDate, today) : null;
+    return late > 60 ? late : 0;
+}
+
 /* ---------- what needs attention today ---------- */
 
 /**
@@ -209,6 +215,13 @@ function attentionItems(cattle, paddocks, tasks, today) {
         items.push({ level: left < 0 ? 'late' : 'soon', order: left, tag: c.tagId,
             text: left < 0 ? who(c) + ' was due to calve ' + d(-left) + ' ago' : left === 0 ? who(c) + ' is due to calve today' : who(c) + ' is due to calve in ' + d(left) });
     });
+
+    const forgotten = active.filter(c => longOverdue(c, today));
+    if (forgotten.length === 1) {
+        items.push({ level: 'late', order: 0, tag: forgotten[0].tagId, text: who(forgotten[0]) + ' should have calved more than 2 months ago. Record the calving, or untick Pregnant' });
+    } else if (forgotten.length > 1) {
+        items.push({ level: 'late', order: 0, report: 'hints', text: forgotten.length + ' cows should have calved more than 2 months ago. Record the calvings, or untick Pregnant' });
+    }
 
     const held = active.map(c => ({ c, w: activeWithdrawal(c, today) })).filter(x => x.w).sort((x, y) => x.w.clearFrom < y.w.clearFrom ? 1 : -1);
     if (held.length === 1) {
@@ -261,7 +274,7 @@ function priceGroup(cow, today) {
  */
 function estimateValue(cow, table, today) {
     if (!table || cow.status !== 'Active') return null;
-    if (cow.pregnant && Number(table.inCalf) > 0) return { value: Number(table.inCalf), basis: 'head', kg: null, weighed: null, perKg: null };
+    if (cow.pregnant && !longOverdue(cow, today) && Number(table.inCalf) > 0) return { value: Number(table.inCalf), basis: 'head', kg: null, weighed: null, perKg: null };
     const row = (table.groups || {})[priceGroup(cow, today)] || {};
     const perKg = Number(row.perKg);
     const weight = weightSummary(cow);
@@ -322,12 +335,15 @@ function saleHints(cattle, today) {
                 verdict = 'look';
                 reasons.push(daughters + (daughters === 1 ? ' of his daughters is' : ' of his daughters are') + ' old enough to breed. Keep them apart from him, or think about another bull.');
             }
-        } else if ((cow.gender === 'Cow' || cow.gender === 'Heifer') && !cow.pregnant) {
+        } else if ((cow.gender === 'Cow' || cow.gender === 'Heifer') && (!cow.pregnant || longOverdue(cow, today))) {
+            const late = longOverdue(cow, today);
+            const notInCalf = late ? '.' : ', and she is not marked pregnant.';
+            if (late) reasons.push('She is marked pregnant but was due ' + Math.round(late / 30.4375) + ' months ago. Record the calving, or untick Pregnant.');
             const record = calvingRecord(cow.tagId, cattle);
             const open = record.last ? recordDaysBetween(record.last, today) : null;
-            if (open !== null && open > DAYS_OPEN_LONG) reasons.push('Her last calf on record was born ' + Math.round(open / 30.4375) + ' months ago, and she is not marked pregnant.');
+            if (open !== null && open > DAYS_OPEN_LONG) reasons.push('Her last calf on record was born ' + Math.round(open / 30.4375) + ' months ago' + notInCalf);
             if (record.interval > INTERVAL_SLOW) reasons.push('She calves every ' + record.interval + ' days on average, which is slow.');
-            if (cow.gender === 'Heifer' && months !== null && months >= 36 && record.calves === 0) reasons.push('She is ' + months + ' months old with no calf on record, and is not marked pregnant.');
+            if (cow.gender === 'Heifer' && months !== null && months >= 36 && record.calves === 0) reasons.push('She is ' + months + ' months old with no calf on record' + notInCalf);
             if (reasons.length) verdict = 'look';
         }
         if (!verdict) return;
