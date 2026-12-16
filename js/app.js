@@ -43,7 +43,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     bindConfirmDialog();
     bindModalKeys();
     bindActivationKeys();
-    window.addEventListener('online', () => { updateOfflineBanner(); tryLeaveReadOnly(false); });
+    window.addEventListener('online', () => {
+        updateOfflineBanner();
+        if (db.readOnly) tryLeaveReadOnly(false);
+        else if (db.outbox().length) loadAppState().then(renderAfterPending).catch(err => console.warn('Waiting events not sent yet:', err && err.message));
+    });
     window.addEventListener('offline', updateOfflineBanner);
     const retryBtn = document.getElementById('offline-retry');
     if (retryBtn) retryBtn.addEventListener('click', () => tryLeaveReadOnly(true));
@@ -379,7 +383,8 @@ function hideAppLoading() {
 }
 
 let wasOffline = false;
-const OFFLINE_BANNER_DEFAULT = 'You are offline. Changes cannot be saved until the connection is back.';
+const OFFLINE_BANNER_DEFAULT = 'You are offline.';
+const OFFLINE_CAN_DO = ' You can still record weights, treatments and notes. Other changes must wait for the connection.';
 
 /** "12 Dec 2026, 14:35" in the phone's own time zone. */
 function formatSnapshotTime(iso) {
@@ -401,8 +406,10 @@ function updateOfflineBanner() {
     const text = document.getElementById('offline-banner-text');
     if (text) {
         text.textContent = readOnly
-            ? 'You are offline. Showing your records as of ' + formatSnapshotTime(db.snapshot && db.snapshot.savedAt) + '. Changes cannot be saved until the connection is back.'
+            ? 'You are offline. Showing your records as of ' + formatSnapshotTime(db.snapshot && db.snapshot.savedAt) + '.'
             : OFFLINE_BANNER_DEFAULT;
+        const waiting = db.outbox().length;
+        text.textContent += OFFLINE_CAN_DO + (waiting ? ' ' + waiting + (waiting === 1 ? ' event is' : ' events are') + ' waiting on this device to be sent.' : '');
     }
     const retry = document.getElementById('offline-retry');
     if (retry) retry.hidden = !readOnly;
@@ -1955,11 +1962,52 @@ async function seedDemoData() {
     await initializeDatabaseIfEmpty(db);
 }
 
+/** Sends events recorded without signal. Never throws: what cannot be sent stays on the device. */
+async function sendWaitingEvents() {
+    if (db.mode !== 'supabase' || db.readOnly || db.outbox().length === 0) return;
+    try {
+        const { sent, stuck } = await db.flushOutbox();
+        if (sent) showToast(sent + (sent === 1 ? ' event' : ' events') + ' recorded without signal ' + (sent === 1 ? 'has' : 'have') + ' been sent.', 'success');
+        if (stuck.length) {
+            const tags = [...new Set(stuck.map(i => i.tagId))].join(', ');
+            showToast(stuck.length + (stuck.length === 1 ? ' event' : ' events') + ' recorded without signal cannot be sent: no animal on this farm has the tag ' + tags + '. If the tag was changed, change it back for a moment and reload.', 'error', {
+                actionLabel: 'Discard', onAction: () => db.dropFromOutbox(new Set(stuck.map(i => i.event.id)))
+            });
+        }
+    } catch (err) {
+        console.warn('Waiting events not sent yet:', err);
+        if (!isNetworkError(err)) showToast('Events recorded without signal could not be sent: ' + err.message + '. They are still kept on this device.', 'error');
+    }
+}
+
+/**
+ * With no connection: keeps new history entries on this device to send later. `pairs` is
+ * [[animal as it was, animal as it would be saved], ...]. Returns false, and keeps nothing, when there
+ * is a connection, or when anything besides new history entries changed (that could clash with others).
+ */
+function keepForLater(pairs, err) {
+    if (db.mode !== 'supabase' || !(db.readOnly || navigator.onLine === false || isNetworkError(err))) return false;
+    const rest = c => JSON.stringify({ ...c, history: null });
+    const items = [];
+    for (const [before, after] of pairs) {
+        if (rest(before) !== rest(after)) return false;
+        const had = new Set((before.history || []).map(h => h.id));
+        after.history.filter(h => !had.has(h.id)).forEach(event => items.push({ tagId: after.tagId, event }));
+    }
+    if (items.length === 0) return false;
+    try { db.queueEvents(items); } catch (e) { console.error('Event not kept', e); return false; }
+    applyPendingChanges();
+    updateOfflineBanner();
+    showToast((items.length === 1 ? 'Event kept' : items.length + ' events kept') + ' on this device. ' + (items.length === 1 ? 'It is' : 'They are') + ' sent when the connection is back.', 'info');
+    return true;
+}
+
 /**
  * Loads list values from IndexedDB into memory.
  */
 async function loadAppState() {
     let rawCattle, rawTasks, paddocksSetting;
+    await sendWaitingEvents();
     try {
         rawCattle = await db.getAllCattle();
         rawTasks = await db.getAllTasks();
@@ -2418,6 +2466,12 @@ const pendingOps = new Map();      // key -> { timer, commit, cancel, dismiss }
 
 /** Applies the held-back changes to the lists loaded from the database. */
 function applyPendingChanges() {
+    // Events recorded without signal show on the animal straight away
+    const waiting = db.outbox();
+    if (waiting.length) currentCattleList = currentCattleList.map(c => {
+        const mine = waiting.filter(i => i.tagId === c.tagId && !c.history.some(h => h.id === i.event.id)).map(i => i.event);
+        return mine.length ? { ...c, history: [...c.history, ...mine] } : c;
+    });
     if (pendingDeletes.cattle.size) currentCattleList = currentCattleList.filter(c => !pendingDeletes.cattle.has(c.tagId));
     if (pendingDeletes.tasks.size) currentTaskList = currentTaskList.filter(t => !pendingDeletes.tasks.has(t.id));
     if (pendingDeletes.paddocks.size) currentPaddockList = currentPaddockList.filter(p => !pendingDeletes.paddocks.has(p.id));
@@ -2824,6 +2878,15 @@ function openBulkEventModal() {
  */
 async function saveForSeveral(form, tags, change, errorLabel) {
     const result = { done: 0, skipped: 0, failed: [] };
+    if (db.mode === 'supabase' && (db.readOnly || navigator.onLine === false)) {
+        const pairs = [];
+        tags.forEach(tag => {
+            const found = currentCattleList.find(c => c.tagId === tag);
+            const cow = found && cloneRecord(found);
+            if (found && change(cow) !== false) pairs.push([found, cow]);
+        });
+        if (keepForLater(pairs)) return { done: pairs.length, skipped: tags.length - pairs.length, failed: [], kept: true };
+    }
     const ok = await runSave(form, async () => {
         for (const tag of tags) {
             const found = currentCattleList.find(c => c.tagId === tag);
@@ -2835,6 +2898,7 @@ async function saveForSeveral(form, tags, change, errorLabel) {
                 await db.saveCow(cow);
                 result.done++;
             } catch (err) {
+                if (keepForLater([[found, cow]], err)) { result.done++; result.kept = true; continue; }
                 console.error(errorLabel, tag, err);
                 result.failed.push(tag);
                 // Nothing will get through without a connection: stop instead of failing one by one
@@ -2855,7 +2919,8 @@ function finishBulk(result, doneText, modalId, skippedText) {
     if (result.skipped > 0) parts.push(skippedText ? skippedText(result.skipped) : animalsPhrase(result.skipped) + ' left as ' + (result.skipped === 1 ? 'it was' : 'they were') + '.');
     if (result.failed.length > 0) parts.push('Could not save ' + result.failed.join(', ') + '. Try those again.');
     if (parts.length === 0) parts.push('Nothing needed changing.');
-    showToast(parts.join(' '), result.failed.length > 0 ? 'error' : 'success');
+    // Kept on the device: that message was already shown, and "recorded" would say too much
+    if (!result.kept || result.failed.length > 0) showToast(parts.join(' '), result.failed.length > 0 ? 'error' : 'success');
     bulkActionTags = null;
     closeModal(modalId);
     if (result.failed.length === 0) {
@@ -3640,10 +3705,19 @@ function bindFormHandlers() {
             }
             applyEventToCow(cow, event, outcome);
 
+            if (!calf && keepForLater([[found, cow]])) {
+                closeModal('event-form-modal');
+                openCattleDetailsModal(cowTag);
+                renderDashboard();
+                return;
+            }
             const saved = await runSave(eventForm, async () => {
                 // A calving saves the cow and her calf together: both or neither (in the cloud, one database step).
                 if (calf) await db.saveCowWithCalf(cow, calf);
-                else await db.saveCow(cow);
+                else {
+                    try { await db.saveCow(cow); }
+                    catch (err) { if (!keepForLater([[found, cow]], err)) throw err; }
+                }
                 await loadAppState();
             }, 'Could not save this event');
             if (!saved) return;
@@ -4343,6 +4417,7 @@ function renderProfileTimeline(cow) {
         return;
     }
     const mayDelete = canDeleteHistory();
+    const waitingIds = new Set(db.outbox().map(i => i.event.id));
     sortedHistory.forEach(event => {
         const node = document.createElement('div');
         node.className = `timeline-event event-${String(event.type || 'general').toLowerCase()}`;
@@ -4352,7 +4427,7 @@ function renderProfileTimeline(cow) {
                 <span style="color: var(--gold); text-transform: uppercase; font-size: 0.7rem;">${esc(event.type)}</span>
             </div>
             <div class="timeline-desc">${esc(event.description)}</div>
-            <div class="timeline-perf">Recorded by: ${esc(event.performer)}</div>
+            <div class="timeline-perf">Recorded by: ${esc(event.performer)}${waitingIds.has(event.id) ? '. Waiting to be sent.' : ''}</div>
         `;
         if (mayDelete && event.id !== undefined && event.id !== null && event.id !== '') {
             const del = document.createElement('button');

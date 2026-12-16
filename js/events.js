@@ -216,7 +216,7 @@ function weightChartSVG(list) {
 function renderWeightBox(cow) {
     const box = document.getElementById('profile-weight-box');
     const summary = weightSummary(cow);
-    const button = db.readOnly ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-action="weigh"><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Record a weight</button>';
+    const button = '<button type="button" class="btn btn-secondary btn-sm" data-action="weigh"><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Record a weight</button>';
     if (!summary) {
         box.innerHTML = '<p class="pasture-desc">Not weighed yet. A weight now gives you something to compare against later.</p>' + button;
     } else {

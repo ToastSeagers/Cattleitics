@@ -95,6 +95,30 @@ test.describe.serial('weights, medicine, calving and grazing in the app', () => 
         expect(errors).toEqual([]);
     });
 
+    test('with no signal a weight is kept on the device, and a change to the animal is refused', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        // Put the page in the state a signed-in phone is in without signal
+        await page.evaluate(() => { db.mode = 'supabase'; db.user = { id: 'u1' }; db.farmId = 'f1'; db.readOnly = true; updateOfflineBanner(); });
+        await page.evaluate(() => openEventLoggerModal('DM006', 'Weight'));
+        await page.locator('#event-weight').fill('222');
+        await page.locator('#timeline-event-form button[type="submit"]').click();
+        await expect(page.locator('#event-form-modal')).not.toHaveClass(/active/);
+        await expect(page.locator('#profile-weight-box .growth-kg')).toHaveText('222');
+        await expect(page.locator('#profile-timeline')).toContainText('Waiting to be sent');
+        await expect(page.locator('#offline-banner-text')).toContainText('1 event is waiting on this device');
+        expect(await page.evaluate(() => db.outbox().map(i => i.tagId + ' ' + i.event.details.weightKg))).toEqual(['DM006 222']);
+
+        // Several animals at once
+        await page.evaluate(() => saveForSeveral(null, ['DM001', 'DM002'], c => { c.history.push(newHistoryEntry('2026-12-10', 'Health', 'Dipped', 'x')); }, 'x'));
+        expect(await page.evaluate(() => db.outbox().length)).toBe(3);
+        // A move changes the animal itself, so it must wait for the connection
+        const moved = await page.evaluate(() => keepForLater([[currentCattleList[0], { ...currentCattleList[0], pasture: 'elsewhere', history: [...currentCattleList[0].history, { id: 'n' }] }]]));
+        expect(moved).toBe(false);
+        expect(await page.evaluate(() => db.outbox().length)).toBe(3);
+        expect(errors).toEqual([]);
+    });
+
     test('a medicine with a withdrawal period flags the animal', async ({ page }) => {
         const errors = watchErrors(page);
         await openApp(page);

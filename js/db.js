@@ -29,7 +29,7 @@ function numOrNull(value) {
 }
 
 /** Shown (once) whenever a change is attempted while the app is showing saved, read-only records. */
-const READ_ONLY_MESSAGE = 'You are offline, so changes cannot be saved. Try again when the connection is back.';
+const READ_ONLY_MESSAGE = 'You are offline, so this cannot be saved. Weights, treatments and notes can still be recorded; other changes must wait for the connection.';
 
 /** True when an error is the network being down (as opposed to the server refusing something). */
 function isNetworkError(err) {
@@ -236,6 +236,60 @@ class CattleiticsDB {
         } catch (err) {
             console.warn('Could not save the offline copy:', err && err.message);
         }
+    }
+
+    // ==================== EVENTS RECORDED WITHOUT SIGNAL ====================
+    // History is only ever added to and every entry has its own id, so an event kept on this
+    // device can be sent later, twice if need be, without clashing with anyone's changes.
+
+    _outboxKey() { return 'cattleitics-outbox-' + (this.user && this.user.id) + '-' + this.farmId; }
+
+    /** Events waiting to be sent for this person and farm: [{ tagId, event }]. */
+    outbox() {
+        if (this.mode !== 'supabase' || !this.user || !this.farmId) return [];
+        try { return JSON.parse(localStorage.getItem(this._outboxKey())) || []; } catch (e) { return []; }
+    }
+
+    /** Keeps events on this device. Throws if the browser will not store them. */
+    queueEvents(items) {
+        const key = this._outboxKey();
+        const all = JSON.stringify([...this.outbox(), ...items]);
+        localStorage.setItem(key, all);
+        if (localStorage.getItem(key) !== all) throw new Error('This device could not keep the event.');
+    }
+
+    dropFromOutbox(ids) {
+        const rest = this.outbox().filter(i => !ids.has(i.event.id));
+        if (rest.length) localStorage.setItem(this._outboxKey(), JSON.stringify(rest));
+        else localStorage.removeItem(this._outboxKey());
+    }
+
+    /**
+     * Sends the waiting events. An event leaves the device only after the database has it.
+     * Returns { sent, stuck }: stuck events belong to a tag that is no longer on the farm.
+     */
+    async flushOutbox() {
+        const items = this.readOnly ? [] : this.outbox();
+        if (items.length === 0) return { sent: 0, stuck: [] };
+        const tags = [...new Set(items.map(i => i.tagId))];
+        const ids = new Map();
+        for (let i = 0; i < tags.length; i += 100) {
+            const { data, error } = await this.supabase.from('cattle').select('id, tag_id')
+                .eq('farm_id', this.farmId).in('tag_id', tags.slice(i, i + 100));
+            if (error) throw error;
+            data.forEach(r => ids.set(r.tag_id, r.id));
+        }
+        const ready = items.filter(i => ids.has(i.tagId));
+        for (let i = 0; i < ready.length; i += 200) {
+            const part = ready.slice(i, i + 200);
+            const { error } = await this.supabase.from('cattle_history').upsert(part.map(({ tagId, event }) => ({
+                id: event.id, farm_id: this.farmId, cattle_id: ids.get(tagId), date: event.date || '', type: event.type || 'General',
+                description: event.description || '', performer: event.performer || '', details: event.details || null
+            })), { onConflict: 'id', ignoreDuplicates: true });
+            if (error) throw error;
+            this.dropFromOutbox(new Set(part.map(p => p.event.id)));
+        }
+        return { sent: ready.length, stuck: items.filter(i => !ids.has(i.tagId)) };
     }
 
     _snap(part) {

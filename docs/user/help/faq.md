@@ -20,7 +20,7 @@ No. Cattleitics is free to use.
 No. Open **cattle.seagers.co.za** in your browser. You can also put it on your phone's home screen. See [Install Cattleitics on your phone](../install-on-your-phone.md).
 
 **Does it work without internet?**
-You need signal to sign in and to save changes. Without signal you can open the app and read the records last loaded on your phone. Saving changes offline is planned but not available yet. Write things down in the field and type them in when you have signal. See [Use Cattleitics without signal](../using-it-without-signal.md).
+You need signal to sign in and for most changes. Without signal you can open the app, read the records last loaded on your phone, and record weights, treatments and notes. Those are kept on your phone and sent when the signal is back. See [Use Cattleitics without signal](../using-it-without-signal.md).
 
 **Which language does it use?**
 English only.

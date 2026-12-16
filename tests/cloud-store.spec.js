@@ -14,6 +14,7 @@ const sandbox = {
     navigator: { onLine: true },
     crypto: nodeCrypto.webcrypto,
     atob, Blob,
+    localStorage: { store: {}, getItem(k) { return k in this.store ? this.store[k] : null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } },
     // Reading an uploaded photo back: answered from the fake's files (set per test).
     fetch: async url => sandbox.__fetch(url),
     console
@@ -28,6 +29,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function makeStore() {
     const fake = createFakeSupabase();
     const db = new CattleiticsDB();
+    sandbox.localStorage.store = {};
     db.supabase = fake.client;
     db.mode = 'supabase';
     db.farmId = FARM;
@@ -39,7 +41,7 @@ function makeStore() {
     };
     // db.js runs in a vm context, so its promises and errors are from another realm and
     // expect().rejects refuses them. Re-wrap the async methods under test so callers get native promises.
-    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'acceptFarmInvitations', 'renameCow', 'replaceTagReferences']) {
+    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'acceptFarmInvitations', 'renameCow', 'replaceTagReferences', 'flushOutbox']) {
         const original = db[name];
         db[name] = async (...args) => original.apply(db, args);
     }
@@ -506,6 +508,38 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
         // No request at all: the trigger cascade_cattle_tag (tested against the database) moves the links
         fake.failNext('cattle', 'update', 'must not be called');
         expect(await db.replaceTagReferences('A1', 'A2', 'A2')).toEqual({ cattle: 0, tasks: 0 });
+    });
+
+    // ---- events recorded without signal ----
+    test('waiting events are sent once, and leave the device only when the database has them', async () => {
+        const { db, fake } = makeStore();
+        await db.saveCow(newCow('A1'));
+        const weight = entry({ details: { weightKg: 300 } });
+        db.queueEvents([{ tagId: 'A1', event: weight }]);
+        db.queueEvents([{ tagId: 'GONE', event: entry() }]);
+        expect(db.outbox().length).toBe(2);
+
+        // Refused: everything stays on the device
+        fake.failNext('cattle_history', 'upsert', 'refused');
+        await expect(db.flushOutbox()).rejects.toMatchObject({ message: 'refused' });
+        expect(db.outbox().length).toBe(2);
+        // Still no signal: nothing is tried
+        db.readOnly = true;
+        expect((await db.flushOutbox()).sent).toBe(0);
+        db.readOnly = false;
+
+        const result = await db.flushOutbox();
+        expect(result.sent).toBe(1);
+        expect(result.stuck.map(i => i.tagId)).toEqual(['GONE']);
+        expect(fake.rowsOf('cattle_history')).toMatchObject([{ id: weight.id, farm_id: FARM, details: { weightKg: 300 } }]);
+        // Sent again after the reply was lost: still one row
+        db.queueEvents([{ tagId: 'A1', event: weight }]);
+        await db.flushOutbox();
+        expect(fake.rowsOf('cattle_history').length).toBe(1);
+
+        // Another person on the same phone does not see or send them
+        db.user = { id: 'user-2' };
+        expect(db.outbox()).toEqual([]);
     });
 
     test('with no active farm, writes refuse instead of saving nowhere', async () => {

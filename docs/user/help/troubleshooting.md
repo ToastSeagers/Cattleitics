@@ -20,15 +20,14 @@ Find a message you saw in Cattleitics, learn what it means, and fix it. Messages
 - **Cattleitics could not start.** Something went wrong while starting. Reload the page. If it keeps happening, check your internet.
 - **Could not load your farm.** Your farm could not be loaded just now. The words in brackets say why. Your records are safe. Check your internet and tap **Retry**.
 - **Awaiting Farm Access.** Your account works, but you are not on a farm. This now only shows if your farm could not be set up. If the screen adds `We tried to set up a farm for you but could not`, reload the page to try again. Otherwise ask your farm's owner or admin to add your email under **Data Settings**, **Farm Team Members**. Or sign out and create a new account with a farm name. See [Add people to your farm](../team/add-people.md).
-- **You are offline. Changes cannot be saved until the connection is back.** A bar at the top shows when your phone has no signal. You can look at records but not save. Wait for signal.
-- **You are offline. Showing your records as of `<date and time>`. Changes cannot be saved until the connection is back.** You are reading the copy of your records saved on this phone. Tap **Try again** or wait for signal. See [Use Cattleitics without signal](../using-it-without-signal.md).
-- **You are offline, so changes cannot be saved. Try again when the connection is back.** You tried to change something without signal. Nothing was saved. Write it down and enter it when you have signal.
+- **You are offline.** A bar at the top shows when your phone has no signal. You can read records and record weights, treatments and notes, which are sent later. Other changes must wait for signal.
+- **You are offline. Showing your records as of `<date and time>`.** You are reading the copy of your records saved on this phone. Tap **Try again** or wait for signal. See [Use Cattleitics without signal](../using-it-without-signal.md).
 - **Still cannot reach the server. Your saved records are shown read-only.** You tapped **Try again** and there is still no connection. Move to where you have signal and try again.
 - **Please sign in again to see and change your records.** Your sign-in has ended. Sign in again.
 - **Map background needs a connection.** Your paddock outlines show, but the map picture needs signal.
 - **The team list needs a connection.** Open **Data Settings** again when you have signal.
 - **You are back online.** The signal is back. You can save again.
-- **You are offline, so this cannot be saved. Try again when the connection is back.** You tried to save or delete without signal. Wait for signal, then repeat it.
+- **You are offline, so this cannot be saved.** Only weights, treatments and notes can be recorded without signal. Nothing was saved. Wait for signal, then repeat it.
 - **Online service not reachable, saved in this browser only.** This note at the bottom of the sidebar means the app is running without the cloud. Do not enter records. Reload when you have signal.
 
 ## Sign in, sign up and passwords
