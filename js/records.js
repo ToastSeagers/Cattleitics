@@ -29,7 +29,8 @@ function recordDaysBetween(from, to) {
 function recordAddDays(iso, days) {
     const n = recordDayNumber(iso);
     if (n === null) return null;
-    return new Date((n + Number(days || 0)) * RECORD_DAY_MS).toISOString().slice(0, 10);
+    const date = new Date((n + Number(days || 0)) * RECORD_DAY_MS);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10); // toISOString throws on an impossible date
 }
 
 /* ---------- weights ---------- */
@@ -72,7 +73,7 @@ function treatmentRecords(cow) {
         .filter(h => h.details && h.details.product)
         .map(h => {
             const days = Number(h.details.withdrawalDays);
-            const has = Number.isFinite(days) && days > 0;
+            const has = days > 0 && days <= 3650; // anything longer is a mistake, and would not be a real date
             return {
                 date: String(h.date || '').slice(0, 10),
                 product: String(h.details.product),

@@ -34,12 +34,11 @@ let authHandlersBound = false;
 let authListenerRegistered = false;
 let appBound = false;
 
-// A reset-password email link opens the app with type=recovery in the URL.
-// Read it now, before the Supabase client tidies the address.
-let passwordRecoveryPending = /[#&?]type=recovery/.test(window.location.hash + window.location.search);
+let passwordRecoveryPending = false; // a reset-password email link was followed
 
 // Page load initialization
 document.addEventListener('DOMContentLoaded', async () => {
+    document.querySelectorAll('[data-join-farm]').forEach(el => { el.innerHTML = JOIN_FARM_FORM; });
     bindConfirmDialog();
     bindModalKeys();
     bindActivationKeys();
@@ -68,7 +67,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!db.supabase) {
                 db.supabase = window.supabase.createClient(
                     'https://pgerylvrwlyhviptwtym.supabase.co',
-                    'sb_publishable_s-Ckau-hOE1wxEbQaiTziw_URHdCODa'
+                    'sb_publishable_s-Ckau-hOE1wxEbQaiTziw_URHdCODa',
+                    { auth: { detectSessionInUrl: acceptSignInLink } }
                 );
             }
 
@@ -89,6 +89,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 db.mode = 'supabase';
                 db.storageMode = 'Cloud Sync (Supabase)';
             } else {
+                // Signed out elsewhere, or the sign-in ended: the saved copy goes too. When the sign-in is
+                // still stored, only the connection failed, and the copy is needed.
+                if (!db._storedUser()) await SnapshotStore.clearAll();
                 // Show auth screen and wait for login
                 showAuthScreen();
                 return; // Don't load app until authenticated
@@ -98,7 +101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Continue with normal app initialization
         await initializeApp();
 
-        if (passwordRecoveryPending && db.mode === 'supabase' && db.user) {
+        if ((passwordRecoveryPending || db.passwordRecovery) && db.mode === 'supabase' && db.user) {
             showPasswordRecoveryForm();
         }
 
@@ -513,6 +516,7 @@ function syncFarmSwitcher() {
 function showPasswordRecoveryForm() {
     if (document.getElementById('password-recovery-overlay')) return;
     passwordRecoveryPending = false;
+    db.passwordRecovery = false;
     const overlay = document.createElement('div');
     overlay.id = 'password-recovery-overlay';
     overlay.style.cssText = 'position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); padding: 1rem;';
@@ -825,7 +829,8 @@ async function runInitializeApp() {
                                 <h3><i class="fa-solid fa-clock"></i> Awaiting Farm Access</h3>
                                 <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">Your account is ready, but you haven't been added to a farm yet.</p>
                                 ${db.farmCreateError ? `<p style="color: var(--danger-text); line-height: 1.6; margin-bottom: 1rem;">We tried to set up a farm for you but could not: ${esc(db.farmCreateError.message || 'unknown problem')}. Reload the page to try again.</p>` : ''}
-                                <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">Ask your farm manager or owner to add you using your email address. They can do this from their <strong>Data Settings → Farm Team Members</strong> section.</p>
+                                <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">Ask your farm manager or owner to invite your email address and give you the invitation code. They can do this from their <strong>Data Settings → Farm Team Members</strong> section.</p>
+                                ${JOIN_FARM_FORM}
                                 <p style="color: var(--text-muted); font-size: 0.85rem; border-top: 1px dashed var(--border-color); padding-top: 0.75rem;">Want to manage your own farm instead? Sign out and create a new account with a farm name.</p>
                                 <button class="btn btn-secondary" style="width: 100%; justify-content: center; margin-top: 1rem;" data-action="sign-out-reload">
                                     <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
@@ -1334,6 +1339,19 @@ function addSignOutButton() {
 /** Signs out (doing any held-back deletes first) and reloads. */
 async function signOutNow() {
     await flushPendingOps();
+    // Events recorded without signal: send them, or ask before they are lost.
+    try { await db.flushOutbox(); } catch (err) { console.warn('Waiting events not sent:', err && err.message); }
+    const waiting = db.waitingCount();
+    if (waiting) {
+        const ok = await confirmDialog({
+            title: 'Some events are not sent yet',
+            message: `${waiting} event${waiting === 1 ? ' is' : 's are'} still waiting on this device. Signing out deletes ${waiting === 1 ? 'it' : 'them'}. To keep ${waiting === 1 ? 'it' : 'them'}, stay signed in until you have signal.`,
+            confirmLabel: 'Delete and sign out', cancelLabel: 'Stay signed in', danger: true
+        });
+        if (!ok) return;
+        db.discardWaiting();
+        await modalHistorySettled();
+    }
     await db.signOut();
     window.location.reload();
 }
@@ -1516,6 +1534,37 @@ function downloadAdminStatsCsv() {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+/** Where an invited person types the code they got from the farm's owner. Shown wherever the page has [data-join-farm]. */
+const JOIN_FARM_FORM = `
+    <form class="join-farm-form" style="margin: 0.75rem 0;">
+        <div class="form-group">
+            <label>Invitation code
+                <input type="text" class="form-control" name="code" autocomplete="off" autocapitalize="none" spellcheck="false" required style="width: 100%; margin-top: 0.3rem;">
+            </label>
+        </div>
+        <button type="submit" class="btn btn-secondary" data-busy-label="Joining..." style="margin-top: 0.5rem;"><i class="fa-solid fa-user-group" aria-hidden="true"></i> Join farm</button>
+        <div role="status" aria-live="polite" style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--danger-text);"></div>
+    </form>`;
+
+document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!form.matches('.join-farm-form')) return;
+    e.preventDefault();
+    const unlock = lockForm(form);
+    if (!unlock) return;
+    const statusEl = form.querySelector('[role="status"]');
+    statusEl.textContent = '';
+    try {
+        await flushPendingOps();
+        await db.joinFarm(form.elements.code.value);
+        window.location.reload(); // the joined farm is now the active one
+    } catch (err) {
+        statusEl.textContent = (err && err.message) || 'Could not join the farm.';
+    } finally {
+        unlock();
+    }
+});
+
 /** Delegated click handler for data-action attributes (replaces inline onclick handlers). */
 function handleDataAction(e, root) {
     const el = e.target.closest ? e.target.closest('[data-action]') : null;
@@ -1525,7 +1574,7 @@ function handleDataAction(e, root) {
             window.location.reload();
             break;
         case 'sign-out-reload':
-            db.signOut().then(() => window.location.reload());
+            signOutNow();
             break;
         case 'admin-access-farm':
             adminAccessFarm(el.dataset.farmId, el.dataset.farmName);
@@ -1730,6 +1779,7 @@ async function initAccountSettings() {
                 statusEl.style.color = ok ? 'var(--success)' : 'var(--danger-text)';
                 statusEl.textContent = text;
             };
+            const current = document.getElementById('account-current-password').value;
             const pw = document.getElementById('account-new-password').value;
             const again = document.getElementById('account-confirm-password').value;
             if (pw.length < 8) return show(false, 'The password must be at least 8 characters.');
@@ -1737,7 +1787,7 @@ async function initAccountSettings() {
             const unlock = lockForm(pwForm);
             if (!unlock) return;
             try {
-                await db.updatePassword(pw);
+                await db.changePassword(current, pw);
                 pwForm.reset();
                 show(true, 'Your password has been changed. Use the new one next time you sign in.');
             } catch (err) {
@@ -1765,15 +1815,6 @@ async function initTeamMembers() {
     }
     card.classList.remove('is-hidden');
 
-    // Only an owner (or system administrator) may add owners and admins.
-    // An admin can only add ordinary members.
-    const roleSelect = document.getElementById('invite-role');
-    if (roleSelect) {
-        const options = [['member', 'Member']];
-        if (canManageElevatedRoles()) options.push(['admin', 'Admin'], ['owner', 'Owner']);
-        roleSelect.innerHTML = options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-    }
-
     await renderTeamMembers();
 
     // Invite button handler
@@ -1782,43 +1823,19 @@ async function initTeamMembers() {
         inviteBtn._bound = true;
         inviteBtn.addEventListener('click', async () => {
             const email = document.getElementById('invite-email').value.trim();
-            const role = document.getElementById('invite-role').value;
             const statusEl = document.getElementById('invite-status');
 
             if (!email) return;
             statusEl.classList.remove('is-hidden');
             statusEl.style.color = 'var(--text-muted)';
-            statusEl.textContent = 'Searching for user...';
+            statusEl.textContent = 'Saving the invitation...';
 
             try {
-                // Look up user by email using our database function
-                const { data: foundUserId, error: lookupErr } = await db.supabase
-                    .rpc('find_user_by_email', { user_email: email });
-                
-                if (lookupErr) {
-                    statusEl.style.color = 'var(--danger-text)';
-                    statusEl.textContent = 'Error looking up user: ' + lookupErr.message;
-                    return;
-                }
-
-                if (!foundUserId) {
-                    // No account yet: keep an invitation, which makes them a member when they sign up.
-                    const invited = await db.inviteByEmail(email);
-                    statusEl.style.color = 'var(--success)';
-                    statusEl.textContent = `${invited} has no account yet, so an invitation is saved. Ask them to sign up at cattle.seagers.co.za with exactly this email address. They join this farm as a member the first time they sign in${role !== 'member' ? ', and you can change their role after that' : ''}.`;
-                    document.getElementById('invite-email').value = '';
-                    await renderTeamMembers();
-                    return;
-                }
-
-                if (role !== 'member' && !canManageElevatedRoles()) {
-                    throw new Error('Only a farm owner can add owners and admins.');
-                }
-                await db.inviteFarmMember(foundUserId, role);
-                statusEl.style.color = 'var(--success)';
-                statusEl.textContent = `Successfully added ${email} as ${role}! They'll see this farm next time they log in.`;
+                const invited = await db.inviteByEmail(email);
                 document.getElementById('invite-email').value = '';
                 await renderTeamMembers();
+                statusEl.style.color = 'var(--success)';
+                statusEl.textContent = `The invitation for ${invited} is saved. Give them the code next to their email address in the list above. They join as a member when they sign in, or sign up, at cattle.seagers.co.za with exactly this email address and type the code.`;
             } catch (err) {
                 statusEl.style.color = 'var(--danger-text)';
                 statusEl.textContent = err.message || 'Failed to invite member.';
@@ -1907,7 +1924,7 @@ async function renderTeamMembers() {
     }
 }
 
-/** Adds the list of people invited by email who have not signed up yet. */
+/** Adds the list of people invited by email who have not joined yet, with the code each of them needs. */
 async function renderFarmInvitations(container) {
     if (!db.isFarmAdmin()) return;
     let invitations = [];
@@ -1915,12 +1932,14 @@ async function renderFarmInvitations(container) {
     catch (err) { console.warn('Could not load invitations:', err && err.message); return; }
     if (invitations.length === 0) return;
     container.insertAdjacentHTML('beforeend', `
-        <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.75rem 0 0.25rem;">Invited, waiting for them to sign up:</p>
+        <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.75rem 0 0.25rem;">Invited, waiting for them to join:</p>
         ${invitations.map(i => `
             <div class="admin-item" style="padding: 0.5rem 0; border-bottom: 1px dashed var(--border-color);">
                 <div class="admin-item-info">
                     <strong style="overflow-wrap: anywhere;">${esc(i.email)}</strong>
-                    <span style="color: var(--text-muted); font-size: 0.8rem;">Invited ${esc(String(i.created_at || '').slice(0, 10))}</span>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">${Date.now() - new Date(i.created_at) > 30 * 24 * 60 * 60 * 1000
+                        ? 'Expired. Cancel it and invite them again.'
+                        : `Code <strong>${esc(i.id.slice(0, 8))}</strong>, invited ${esc(String(i.created_at || '').slice(0, 10))}, works for 30 days`}</span>
                 </div>
                 <button type="button" class="btn btn-sm" aria-label="Cancel the invitation for ${esc(i.email)}" style="color: var(--danger-text); border: 1px solid var(--danger); background: transparent; padding: 0.2rem 0.5rem; font-size: 0.75rem;" data-action="cancel-farm-invitation" data-invitation-id="${esc(i.id)}"><i class="fa-solid fa-xmark"></i></button>
             </div>`).join('')}`);
@@ -5685,6 +5704,11 @@ function modalHistoryRelease() {
         modalHistoryIgnore++;
         try { history.back(); } catch (e) { modalHistoryIgnore--; }
     }, 0);
+}
+
+/** Waits (at most a second) for the quiet Back to land: it would cancel a reload started before that. */
+async function modalHistorySettled() {
+    for (let i = 0; i < 50 && (modalHistoryHeld || modalHistoryIgnore > 0); i++) await new Promise(r => setTimeout(r, 20));
 }
 
 window.addEventListener('popstate', async () => {

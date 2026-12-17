@@ -90,7 +90,7 @@ Download a backup now and then. See [Back up your data](import-export/backups.md
 ## Common problems
 - **Your animals show `No paddock yet`.** You have not moved them into a paddock. Draw one (Part 4), then move them (Part 5).
 - **The sign-in box says the password is wrong.** Tap **Forgot your password?** and follow the email.
-- **The screen says Awaiting Farm Access.** This only shows if your farm could not be set up, or if you left **Farm name (optional)** empty and nobody has added you yet. See [Troubleshooting](help/troubleshooting.md).
+- **The screen says Awaiting Farm Access.** This only shows if your farm could not be set up, or if you left **Farm name (optional)** empty and have not joined a farm yet. See [Troubleshooting](help/troubleshooting.md).
 - **You want to change where the map opens.** In **Data Settings**, under **Farm Setup**, find **Farm location** and tap **Change farm location**.
 - **You cannot find your farm on the map.** Zoom out, then zoom in on your farm with the + button. Satellite pictures need internet.
 

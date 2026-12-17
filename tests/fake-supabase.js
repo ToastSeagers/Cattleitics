@@ -43,6 +43,11 @@ function createFakeSupabase() {
         return r;
     }
 
+    // As the database: history is never rewritten, and a record stays on its farm (migration 20261217080000).
+    const refuseMove = (table, row, changes) => {
+        if (table === 'cattle_history') throw new Error('permission denied for table cattle_history');
+        if ('farm_id' in changes && changes.farm_id !== row.farm_id) throw new Error('A record cannot be moved to another farm');
+    };
     const sameKey = (a, b, cols) => cols.every(c => a[c] === b[c]);
 
     class Query {
@@ -97,6 +102,7 @@ function createFakeSupabase() {
                         if (hit) {
                             if (!this.opts.ignoreDuplicates) {
                                 const keep = { id: hit.id, created_at: hit.created_at };
+                                refuseMove(this.table, hit, row);
                                 Object.assign(hit, row, WITH_ID.has(this.table) ? { id: keep.id } : {}, WITH_STAMPS.has(this.table) ? { created_at: keep.created_at } : {});
                                 affected.push(hit);
                             }
@@ -109,6 +115,7 @@ function createFakeSupabase() {
                 }
             } else if (this.op === 'update') {
                 affected = matching();
+                affected.forEach(r => refuseMove(this.table, r, this.payload));
                 affected.forEach(r => Object.assign(r, this.payload));
             } else if (this.op === 'delete') {
                 affected = matching();

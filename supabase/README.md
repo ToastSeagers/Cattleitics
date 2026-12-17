@@ -13,7 +13,7 @@ Between June and December 2026 the SQL files were deleted and `*.sql` was in `.g
 - `user_id` on `cattle`, `cattle_history`, `paddocks`, `tasks` and `settings` is nullable (the app no longer sends it).
 - `handle_new_user` only creates the profile row; it does not create a farm.
 - An `is_superadmin()` helper exists and the superadmin policies on `profiles` use it.
-- A `find_user_by_email(text)` function and a `farm_members_with_profiles` view exist.
+- A `find_user_by_email(text)` function (dropped on 17 December 2026) and a `farm_members_with_profiles` view exist.
 
 ## Problems found in the audit (all fixed by `migrations/20261205120000_security_fixes.sql`)
 

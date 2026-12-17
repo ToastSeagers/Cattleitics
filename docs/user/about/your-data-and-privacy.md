@@ -18,7 +18,7 @@ When you use Cattleitics, we store:
 - **Your paddocks:** names, sizes, veld types, notes and the boundaries you draw on the map.
 - **Tasks:** the jobs you plan on the **Task Board**.
 - **Your team:** who belongs to your farm and their role (owner, admin or member).
-- **A copy on your phone:** so you can read your farm's records without signal, the app keeps a copy of them on your phone. Signing out removes this copy. No sign-in details are kept in it. See [Use Cattleitics without signal](../using-it-without-signal.md).
+- **A copy on your phone:** so you can read your farm's records without signal, the app keeps a copy of them on your phone. Signing out removes this copy, with the saved photos and map pictures. Events you recorded without signal stay on the phone until they are sent, or until you choose to delete them when you sign out. No sign-in details are kept in it. See [Use Cattleitics without signal](../using-it-without-signal.md).
 
 Some of this can be about other people, for example the name of someone you sold cattle to. Only enter what you need for your records.
 

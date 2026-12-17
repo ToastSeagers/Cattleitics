@@ -45,6 +45,21 @@ const PAGE_SIZE = 1000;
 const PHOTO_BUCKET = 'cattle-photos';
 const PHOTO_URL_MARK = '/storage/v1/object/public/' + PHOTO_BUCKET + '/';
 
+/**
+ * An email link signs the browser in by itself. Someone could send a farmer a link to an account of
+ * their own, to get the herd recorded there, so ask whose account it is. The sign-in library calls this
+ * with the values it is about to use, and ignores the link when the answer is no.
+ */
+function acceptSignInLink(url, params) {
+    if (!params.access_token) return !!(params.error || params.error_description || params.error_code);
+    let email = 'an unknown account';
+    try { email = JSON.parse(atob(params.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || email; } catch (e) { /* not a token */ }
+    // The browser's own box, because this must be answered before the library goes on.
+    if (window.confirm(`This link signs you in as ${email}.\n\nContinue only if that is your own email address.`)) return true;
+    window.history.replaceState(null, '', window.location.pathname);
+    return false;
+}
+
 class CattleiticsDB {
     constructor() {
         this.dbName = 'CattleiticsDB';
@@ -88,7 +103,9 @@ class CattleiticsDB {
         let cloudFailed = true;
         if (window.supabase) {
             try {
-                this.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                this.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { detectSessionInUrl: acceptSignInLink } });
+                // Only the library knows that a reset link was real; the address alone can be typed by anyone.
+                this.supabase.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') this.passwordRecovery = true; });
                 // With no connection, getSession() would wait for a token refresh that cannot happen: skip it.
                 const session = navigator.onLine === false ? null : (await this.supabase.auth.getSession()).data.session;
                 cloudFailed = false;
@@ -173,10 +190,11 @@ class CattleiticsDB {
     // ==================== OFFLINE SNAPSHOT (read-only) ====================
 
     /** The signed-in user Supabase keeps in localStorage (identity only; the tokens are not used or copied). */
+    _authKey() { return 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token'; }
+
     _storedUser() {
         try {
-            const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
-            const raw = localStorage.getItem('sb-' + ref + '-auth-token');
+            const raw = localStorage.getItem(this._authKey());
             const parsed = raw ? JSON.parse(raw) : null;
             const u = parsed && (parsed.user || (parsed.currentSession && parsed.currentSession.user));
             return u && u.id ? { id: u.id, email: u.email || '', user_metadata: u.user_metadata || {} } : null;
@@ -243,6 +261,21 @@ class CattleiticsDB {
     // device can be sent later, twice if need be, without clashing with anyone's changes.
 
     _outboxKey() { return 'cattleitics-outbox-' + (this.user && this.user.id) + '-' + this.farmId; }
+
+    /** Storage keys of this person's waiting events, for every farm. */
+    _outboxKeys() {
+        const mine = 'cattleitics-outbox-' + (this.user && this.user.id) + '-';
+        return Object.keys(localStorage).filter(k => k.startsWith(mine));
+    }
+
+    /** How many events of this person are waiting on this device, for every farm. */
+    waitingCount() {
+        return this._outboxKeys().reduce((n, k) => {
+            try { return n + JSON.parse(localStorage.getItem(k)).length; } catch (e) { return n; }
+        }, 0);
+    }
+
+    discardWaiting() { this._outboxKeys().forEach(k => localStorage.removeItem(k)); }
 
     /** Events waiting to be sent for this person and farm: [{ tagId, event }]. */
     outbox() {
@@ -352,9 +385,6 @@ class CattleiticsDB {
      */
     async _loadFarmContextNow() {
         this.farmContextError = null;
-        // Someone invited by email before they had an account joins that farm now.
-        // A failure here must never stop the farm from loading.
-        try { await this.acceptFarmInvitations(); } catch (err) { console.warn('Invitations not checked:', err && err.message); }
         // Get profile with active_farm_id and global_role
         const { data: profile, error } = await this.supabase
             .from('profiles')
@@ -469,25 +499,14 @@ class CattleiticsDB {
         }));
     }
 
-    /**
-     * Invite a user to the current farm by email.
-     */
-    async inviteFarmMember(userId, role = 'member') {
-        if (!this.farmId) throw new Error("No active farm");
-        const { error } = await this.supabase
-            .from('farm_members')
-            .insert({ farm_id: this.farmId, user_id: userId, role });
-        if (error) throw error;
-    }
-
-    // ---- invitations for people who have no account yet ----
+    // ---- invitations: the only way onto someone else's farm ----
 
     /** Tidies an email address the way the database stores it. */
     _cleanEmail(email) { return String(email || '').trim().toLowerCase(); }
 
     /**
-     * Saves an invitation: when someone signs in with this (confirmed) email
-     * address, they join the current farm as a member.
+     * Saves an invitation: the person with this (confirmed) email address can
+     * join the current farm as a member by typing the invitation's code.
      */
     async inviteByEmail(email) {
         if (!this.farmId) throw new Error("No active farm");
@@ -519,13 +538,9 @@ class CattleiticsDB {
         if (!data || data.length === 0) throw new Error('That invitation could not be cancelled (it may already have been used).');
     }
 
-    /** Joins every farm this signed-in person was invited to. Returns how many. */
-    async acceptFarmInvitations() {
-        if (this.mode !== 'supabase' || !this.user) return 0;
-        const { data, error } = await this.supabase.rpc('accept_farm_invitations');
-        if (error) throw error;
-        this.invitationsJustAccepted = Number(data) || 0;
-        return this.invitationsJustAccepted;
+    /** Joins the farm whose invitation, for this signed-in person's own email address, has this code. */
+    async joinFarm(code) {
+        unwrap(await this.supabase.rpc('join_farm', { invitation_code: code }));
     }
 
     /**
@@ -658,6 +673,16 @@ class CattleiticsDB {
         unwrap(await this.supabase.auth.updateUser({ password: newPassword }));
     }
 
+    /**
+     * Changes the password of someone already signed in, who must know the current one.
+     * The database side only insists on it when "Require current password" is on in Supabase Auth.
+     */
+    async changePassword(currentPassword, newPassword) {
+        const { error } = await this.supabase.auth.signInWithPassword({ email: this.user.email, password: currentPassword });
+        if (error) throw new Error(error.code === 'invalid_credentials' ? 'The current password is not right.' : error.message);
+        unwrap(await this.supabase.auth.updateUser({ password: newPassword, current_password: currentPassword }));
+    }
+
     async signOut() {
         if (!this.supabase) return;
         this._farmCreateTried = null;
@@ -666,10 +691,13 @@ class CattleiticsDB {
         this.leaveSnapshotMode();
         try {
             if (uid && typeof SnapshotStore !== 'undefined') await SnapshotStore.clearForUser(uid);
-            await this.supabase.auth.signOut();
+            const { error } = await this.supabase.auth.signOut();
+            if (error) throw error;
         } catch (err) {
             console.warn('Sign-out problem:', err && err.message);
         }
+        // Without signal the library keeps the sign-in, and the next person would be let in.
+        localStorage.removeItem(this._authKey());
         this.user = null;
         this.farmId = null;
         this.farmRole = null;
@@ -1681,8 +1709,8 @@ class CattleiticsDB {
 // (the app shows it as a single toast), so nothing can fail in an odd way half-way through.
 ['saveCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'renameCow', 'replaceTagReferences',
  'bulkSaveCattle', 'clearAllCattle', 'saveTask', 'deleteTask', 'savePaddock', 'deletePaddock', 'savePaddocks',
- 'saveSetting', 'updateFarm', 'inviteFarmMember', 'removeFarmMember', 'updateFarmMemberRole', 'switchFarm',
- 'adminAccessFarm', 'exitSupportMode', 'updatePassword'].forEach(function (name) {
+ 'saveSetting', 'updateFarm', 'joinFarm', 'removeFarmMember', 'updateFarmMemberRole', 'switchFarm',
+ 'adminAccessFarm', 'exitSupportMode', 'updatePassword', 'changePassword'].forEach(function (name) {
     const original = CattleiticsDB.prototype[name];
     if (typeof original !== 'function') return;
     CattleiticsDB.prototype[name] = function () {

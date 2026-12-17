@@ -193,6 +193,41 @@ test.describe.serial('main flows on a laptop', () => {
     });
 });
 
+test('the owner sees the code of an invitation, and the invited person joins by typing it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    // A signed-in owner, with a stand-in for the database
+    await page.evaluate(() => {
+        const invitations = [];
+        db.mode = 'supabase'; db.user = { id: 'u1', email: 'owner@example.com' }; db.farmId = 'f1'; db.farmRole = 'owner';
+        db.getFarmMembers = async () => [];
+        db.getFarmInvitations = async () => invitations;
+        db.inviteByEmail = async email => { invitations.push({ id: '1a2b3c4d-0000-4000-8000-000000000000', email, created_at: new Date().toISOString() }); return email; };
+        db.supabase = {
+            from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { owner_name: 'Thandi' } }) }) }) }),
+            rpc: async (name, args) => {
+                if (args.invitation_code !== '1a2b3c4d') return { error: { message: 'No invitation with this code' } };
+                sessionStorage.setItem('joined', name);
+                return { data: null, error: null };
+            }
+        };
+    });
+    await goTo(page, 'settings-view');
+    await page.locator('#invite-email').fill('thabo@example.com');
+    await page.locator('#btn-invite-member').click();
+    await expect(page.locator('#invite-status')).toContainText('The invitation for thabo@example.com is saved');
+    await expect(page.locator('#team-members-list')).toContainText('1a2b3c4d');
+
+    const form = page.locator('#account-settings-card .join-farm-form');
+    await form.getByLabel('Invitation code').fill('wrong');
+    await form.getByRole('button', { name: 'Join farm' }).click();
+    await expect(form.getByRole('status')).toHaveText('No invitation with this code');
+    await form.getByLabel('Invitation code').fill('1a2b3c4d');
+    await Promise.all([page.waitForEvent('load'), form.getByRole('button', { name: 'Join farm' }).click()]);
+    expect(await page.evaluate(() => sessionStorage.getItem('joined'))).toBe('join_farm');
+    expect(errors).toEqual([]);
+});
+
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 

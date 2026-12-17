@@ -93,7 +93,7 @@ An email address and a password of at least 8 characters. If the app says `Check
 Open **Data Settings**. Under **Farm Setup**, find **Farm location** and tap **Change farm location**.
 
 **Can my family use the same farm?**
-Yes. Add them under **Data Settings**. See [Add people to your farm](../team/add-people.md).
+Yes. Invite them under **Data Settings**. See [Add people to your farm](../team/add-people.md).
 
 **Who can delete things?**
 Only owners and admins can delete animals, paddocks and history events. Members can add and edit.
@@ -102,13 +102,13 @@ Only owners and admins can delete animals, paddocks and history events. Members 
 Yes. If you both change the same animal, the second person to save sees a message and must redo the change. Nothing is lost silently.
 
 **How do I change my password?**
-Open **Data Settings**. In **My Account**, under **Change password**, type the new password twice and tap **Change Password**. Use at least 8 characters. The same goes for a new account.
+Open **Data Settings**. In **My Account**, under **Change password**, type your current password, then the new one twice, and tap **Change Password**. Use at least 8 characters. The same goes for a new account.
 
 **I forgot my password.**
 On the sign-in screen, tap **Forgot your password?**, type your email and tap **Send Reset Link**. Follow the link in the email.
 
 **How do I sign out?**
-Open **Data Settings**. In **My Account**, the line **Signed in as** shows which account you are using. Tap **Sign out** under it. You can also use **Sign Out** in the sidebar, or under **More** on a phone.
+Open **Data Settings**. In **My Account**, the line **Signed in as** shows which account you are using. Tap **Sign out** under it. You can also use **Sign Out** in the sidebar, or under **More** on a phone. If events you recorded without signal are still waiting on the phone, the app asks before it deletes them.
 
 **How do I switch between farms?**
 If you belong to more than one farm, a drop-down appears at the top of the sidebar. Choose the farm there.

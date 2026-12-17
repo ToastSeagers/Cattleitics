@@ -14,7 +14,11 @@ const sandbox = {
     navigator: { onLine: true },
     crypto: nodeCrypto.webcrypto,
     atob, Blob,
-    localStorage: { store: {}, getItem(k) { return k in this.store ? this.store[k] : null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } },
+    localStorage: new Proxy({ store: {}, getItem(k) { return k in this.store ? this.store[k] : null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } }, {
+        ownKeys: t => Object.keys(t.store), // as in a browser: the keys are the stored ones
+        getOwnPropertyDescriptor: (t, k) => k in t.store ? { value: t.store[k], enumerable: true, configurable: true } : undefined
+    }),
+    URL,
     // Reading an uploaded photo back: answered from the fake's files (set per test).
     fetch: async url => sandbox.__fetch(url),
     console
@@ -41,7 +45,7 @@ function makeStore() {
     };
     // db.js runs in a vm context, so its promises and errors are from another realm and
     // expect().rejects refuses them. Re-wrap the async methods under test so callers get native promises.
-    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'acceptFarmInvitations', 'renameCow', 'replaceTagReferences', 'flushOutbox']) {
+    for (const name of ['saveCow', 'getAllCattle', 'getCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'bulkSaveCattle', 'getAllPaddocks', 'savePaddock', 'savePaddocks', 'deletePaddock', 'movePhotosToStorage', 'clearAllCattle', 'saveCowWithCalf', 'inviteByEmail', 'getFarmInvitations', 'cancelFarmInvitation', 'joinFarm', 'renameCow', 'replaceTagReferences', 'flushOutbox']) {
         const original = db[name];
         db[name] = async (...args) => original.apply(db, args);
     }
@@ -484,16 +488,14 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
         expect(fake.rowsOf('farm_invitations').length).toBe(1);
     });
 
-    test('accepting invitations asks the database, and reports how many farms were joined', async () => {
+    test('joining a farm sends the typed code, and passes on the refusal of the database', async () => {
         const { db, fake } = makeStore();
-        let calls = 0;
-        fake.rpcs.accept_farm_invitations = async () => { calls++; return { data: 2, error: null }; };
-        expect(await db.acceptFarmInvitations()).toBe(2);
-        fake.rpcs.accept_farm_invitations = async () => ({ data: null, error: { message: 'function missing' } });
-        await expect(db.acceptFarmInvitations()).rejects.toMatchObject({ message: 'function missing' });
-        db.user = null;
-        expect(await db.acceptFarmInvitations()).toBe(0);
-        expect(calls).toBe(1);
+        const calls = [];
+        fake.rpcs.join_farm = async args => { calls.push({ ...args }); return { data: null, error: null }; };
+        await db.joinFarm('1a2b3c4d');
+        expect(calls).toEqual([{ invitation_code: '1a2b3c4d' }]);
+        fake.rpcs.join_farm = async () => ({ data: null, error: { message: 'No invitation with this code' } });
+        await expect(db.joinFarm('ffffffff')).rejects.toMatchObject({ message: 'No invitation with this code' });
     });
 
     test('a rename is one update, and the app leaves the pedigree and task links to the database', async () => {
@@ -537,9 +539,43 @@ test.describe('cloud store (Supabase mode, fake client)', () => {
         await db.flushOutbox();
         expect(fake.rowsOf('cattle_history').length).toBe(1);
 
+        // Signing out counts and deletes this person's events for every farm, and nobody else's
+        const store = sandbox.localStorage.store;
+        store['cattleitics-outbox-user-1-other-farm'] = JSON.stringify([{ tagId: 'B1', event: entry() }]);
+        store['cattleitics-outbox-user-2-' + FARM] = JSON.stringify([{ tagId: 'C1', event: entry() }]);
+        expect(db.waitingCount()).toBe(2);
+        db.discardWaiting();
+        expect(db.waitingCount()).toBe(0);
+        expect(Object.keys(store)).toEqual(['cattleitics-outbox-user-2-' + FARM]);
+        delete store['cattleitics-outbox-user-2-' + FARM];
+
         // Another person on the same phone does not see or send them
         db.user = { id: 'user-2' };
         expect(db.outbox()).toEqual([]);
+    });
+
+    test('signing out without signal still removes the stored sign-in', async () => {
+        const { db } = makeStore();
+        sandbox.localStorage.store[db._authKey()] = '{"user":{"id":"user-1"}}';
+        db.supabase.auth = { signOut: async () => ({ error: { message: 'Failed to fetch' } }) };
+        await db.signOut();
+        expect(sandbox.localStorage.store).toEqual({});
+        expect(db.user).toBe(null);
+    });
+
+    test('a password is changed only when the current one is right', async () => {
+        const { db } = makeStore();
+        const sent = [];
+        db.user = { id: 'user-1', email: 'a@example.com' };
+        db.supabase.auth = {
+            signInWithPassword: async ({ password }) => ({ error: password === 'old-one' ? null : { code: 'invalid_credentials', message: 'Invalid login credentials' } }),
+            updateUser: async a => { sent.push({ ...a }); return { data: {}, error: null }; }
+        };
+        const message = await db.changePassword('guess', 'new-one').then(() => '', e => e.message);
+        expect(message).toBe('The current password is not right.');
+        expect(sent).toEqual([]);
+        await db.changePassword('old-one', 'new-one');
+        expect(sent).toEqual([{ password: 'new-one', current_password: 'old-one' }]);
     });
 
     test('with no active farm, writes refuse instead of saving nowhere', async () => {

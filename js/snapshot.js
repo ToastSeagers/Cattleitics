@@ -35,6 +35,14 @@ const SnapshotStore = (function () {
         }));
     }
 
+    /** Photos and map pictures kept by the service worker (sw.js) go with the records. */
+    function clearPictures() {
+        if (typeof caches === 'undefined') return Promise.resolve();
+        return caches.keys()
+            .then(keys => Promise.all(keys.filter(k => /^cattleitics-(photos|tiles)-/.test(k)).map(k => caches.delete(k))))
+            .catch(() => {});
+    }
+
     return {
         /** data: { cattle, tasks, paddocks, settings, farmRole, globalRole, userName } */
         save(farmId, userId, data) {
@@ -52,9 +60,13 @@ const SnapshotStore = (function () {
         lastFarmId(userId) {
             return run('readonly', store => store.get('last:' + userId)).then(r => (r && r.farmId) || null).catch(() => null);
         },
+        /** Removes everything saved on this device, for when nobody is signed in any more. */
+        clearAll() {
+            return clearPictures().then(() => run('readwrite', store => { store.clear(); })).then(() => true).catch(() => false);
+        },
         /** Removes everything saved for this user (called on sign-out). */
         clearForUser(userId) {
-            return run('readwrite', store => {
+            return clearPictures().then(() => run('readwrite', store => {
                 const cursorReq = store.openCursor();
                 cursorReq.onsuccess = () => {
                     const cursor = cursorReq.result;
@@ -62,7 +74,7 @@ const SnapshotStore = (function () {
                     if (cursor.value && cursor.value.userId === userId) cursor.delete();
                     cursor.continue();
                 };
-            }).then(() => true).catch(() => false);
+            })).then(() => true).catch(() => false);
         }
     };
 })();

@@ -94,6 +94,7 @@ const server = http.createServer((req, res) => {
     let pathname;
     try {
         pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+        if (pathname.includes('\0')) throw new Error('Null byte in path'); // fs throws on these
     } catch (e) {
         res.writeHead(400, { 'Content-Type': 'text/plain' });
         res.end('Bad request');
@@ -103,6 +104,14 @@ const server = http.createServer((req, res) => {
     // No CORS headers are sent: the app is served from this same origin, so other
     // websites must not be able to read the herd data.
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    // Nor may they show the app in a frame and trick someone into clicking in it.
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+
+    // Another website can point its own name at this computer; the Host header then gives it away.
+    if (!ALLOWED_ORIGINS.has('http://' + String(req.headers.host).toLowerCase())) {
+        return sendJSON(res, 403, { error: 'Unknown host' });
+    }
 
     if (req.method === 'OPTIONS') {
         res.writeHead(405, { 'Allow': 'GET, POST' });
@@ -464,10 +473,10 @@ function writeCSVSpreadsheet(cattleList) {
             escapeCSV(c.dam || ''),
             escapeCSV(c.sire || ''),
             escapeCSV(c.purchaseDate || ''),
-            c.purchasePrice || 0,
+            Number(c.purchasePrice) || 0,
             escapeCSV(c.supplier || ''),
             escapeCSV(c.saleDate || ''),
-            c.salePrice || '',
+            Number(c.salePrice) || '',
             escapeCSV(c.buyer || '')
         ];
         content += row.join(',') + '\r\n';
@@ -492,7 +501,7 @@ function parseCSVSpreadsheet() {
         const line = lines[i].trim();
         if (!line) continue;
 
-        const cols = parseCSVRow(line);
+        const cols = parseCSVRow(line).map(v => v.replace(/^'(?=[=+\-@\t\r])/, '')); // undo the formula guard
         if (cols.length < 6) continue;
 
         const tagId = cols[0].toUpperCase().trim();
@@ -529,6 +538,8 @@ function parseCSVSpreadsheet() {
 function escapeCSV(val) {
     if (val === null || val === undefined) return '';
     let str = String(val);
+    // A cell starting with = + - or @ would run as a formula in Excel: prefix an apostrophe (as js/app.js does).
+    if (/^[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?$/.test(str)) str = "'" + str;
     if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
         str = str.replace(/"/g, '""');
         return `"${str}"`;

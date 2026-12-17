@@ -19,7 +19,7 @@ Find a message you saw in Cattleitics, learn what it means, and fix it. Messages
 - **Cannot reach the cloud service.** Cattleitics could not connect to its online service. Check your internet. Turn off any ad blocker for this site. Tap **Retry**. Nothing has been changed.
 - **Cattleitics could not start.** Something went wrong while starting. Reload the page. If it keeps happening, check your internet.
 - **Could not load your farm.** Your farm could not be loaded just now. The words in brackets say why. Your records are safe. Check your internet and tap **Retry**.
-- **Awaiting Farm Access.** Your account works, but you are not on a farm. This now only shows if your farm could not be set up. If the screen adds `We tried to set up a farm for you but could not`, reload the page to try again. Otherwise ask your farm's owner or admin to add your email under **Data Settings**, **Farm Team Members**. Or sign out and create a new account with a farm name. See [Add people to your farm](../team/add-people.md).
+- **Awaiting Farm Access.** Your account works, but you are not on a farm. This now only shows if your farm could not be set up. If the screen adds `We tried to set up a farm for you but could not`, reload the page to try again. Otherwise ask your farm's owner or admin to invite your email under **Data Settings**, **Farm Team Members**, and type the code they give you. Or sign out and create a new account with a farm name. See [Add people to your farm](../team/add-people.md).
 - **You are offline.** A bar at the top shows when your phone has no signal. You can read records and record weights, treatments and notes, which are sent later. Other changes must wait for signal.
 - **You are offline. Showing your records as of `<date and time>`.** You are reading the copy of your records saved on this phone. Tap **Try again** or wait for signal. See [Use Cattleitics without signal](../using-it-without-signal.md).
 - **Still cannot reach the server. Your saved records are shown read-only.** You tapped **Try again** and there is still no connection. Move to where you have signal and try again.
@@ -46,6 +46,9 @@ Messages that come from the sign-in service are in English and can differ a litt
 - **The two passwords do not match.** Or **The two passwords do not match. Please type them again.** Retype both.
 - **Your password has been changed.** It worked. Use the new password next time.
 - **Your password was not changed. ...** The words after it say why. Try again.
+- **The current password is not right.** Type the password you sign in with now. If you forgot it, sign out and tap **Forgot your password?**.
+- **This link signs you in as `<email>`.** You opened a link from an email. Continue only if that is your own email address. If not, choose **Cancel**: someone may be trying to get your records onto their farm.
+- **Some events are not sent yet.** You are signing out while events you recorded without signal are still on this phone. Tap **Stay signed in** and wait for signal, or they are deleted.
 - **Could not change the password.** Try again, or reset it by email.
 - **Account updated successfully.** Your name was saved. **Error: ...** means it was not. Try again.
 
@@ -147,14 +150,12 @@ These are not errors. They tell you what to do next.
 - **Last full backup: never on this device. Download one now.** You have not made a backup on this phone or computer. See [Back up your data](../import-export/backups.md).
 
 ## Team and settings
-- **Searching for user...** The app is looking up the email.
-- **Error looking up user: ...** The lookup failed. Try again.
-- **Someone you invited signed up but does not see your farm.** They used a different email address, or have not confirmed it yet. See [Add people to your farm](../team/add-people.md).
-- **Successfully added <email> as <role>! They'll see this farm next time they log in.** It worked.
-- **Failed to invite member.** Or a message that the person is already a member. Check the list.
-- **Only a farm owner can add owners and admins.** Or **Only a farm owner can add, change or remove owners and admins.** Ask an owner.
+- **Someone you invited does not see your farm.** They have not typed the invitation code yet. See [Add people to your farm](../team/add-people.md).
+- **No invitation with this code was found for your email address.** The code is wrong, the invitation was cancelled or is older than 30 days, or you signed in with a different email address than the one that was invited.
+- **Failed to invite member.** Try again.
+- **Only a farm owner can add, change or remove owners and admins.** Ask an owner.
 - **A farm must keep at least one owner.** Make someone else an owner first.
-- **A membership cannot be moved to another farm or person.** Remove the person and add them again.
+- **A membership cannot be moved to another farm or person.** Remove the person and invite them again.
 - **You have reached the limit of 5 farms.** One person can own at most 5 farms.
 - **Role changed.** It worked. **The role was not changed (you may not have permission).** Ask an owner.
 - **The role could not be changed.** Try again.
