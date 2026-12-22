@@ -38,13 +38,13 @@
 <ol>
 <li>Tap <strong>Add Cattle</strong> at the top of any screen.</li>
 <li>In <strong>Tag ID</strong>, type the ear tag or brand number, for example <code>DEMO-001</code>.</li>
-<li>In <strong>Name</strong>, type a name if you use one. This is optional.</li>
+<li>If the animal has a second number, type it in <strong>Other ID</strong>. This is optional. In <strong>Name</strong>, type a name if you use one.</li>
 <li>Choose <strong>Breed</strong> and <strong>Gender</strong>. If your breed is not in the list, choose <strong>Other (type it in)</strong> and type it.</li>
 <li>Fill in <strong>Date of Birth (if known)</strong> if you know it.</li>
 <li>Choose <strong>Current Paddock (optional)</strong> and <strong>Status</strong>. The first option is <strong>No paddock yet</strong>. Leave it if you have not drawn the paddock.</li>
 <li>Add a photo if you like. See <a href="photos.html">Add a photo</a>.</li>
 <li>Tap <strong>Save Cattle</strong>.
-<img src="../images/add-cattle-form.jpg" alt="The Add Cattle Record form with Cattle Portrait, Tag ID, Name, Breed and Gender" width="780" height="1600" loading="lazy" decoding="async"></li>
+<img src="../images/add-cattle-form.jpg" alt="The Add Cattle Record form with Cattle Portrait, Tag ID, Other ID, Name, Breed and Gender" width="780" height="1600" loading="lazy" decoding="async"></li>
 </ol>
 <p>A message says <code>Cattle &quot;DEMO-001&quot; saved successfully.</code> The animal shows in <strong>Cattle Herd</strong>.</p>
 <h2 id="steps-change-an-animal">Steps: change an animal</h2>
@@ -57,7 +57,7 @@
 </ol>
 <h2 id="steps-find-animals">Steps: find animals</h2>
 <ol>
-<li>In <strong>Cattle Herd</strong>, type in the search box. It looks at <strong>Tag ID</strong>, name and breed.</li>
+<li>In <strong>Cattle Herd</strong>, type in the search box. It looks at <strong>Tag ID</strong>, <strong>Other ID</strong>, name and breed.</li>
 <li>On a phone, tap <strong>Filters</strong> to show the drop-down lists.</li>
 <li>Narrow the list by breed, gender, pregnancy, status or paddock. The list starts on <strong>Status: Active</strong>.</li>
 <li>Choose <strong>Status: All</strong> to see sold, deceased and missing animals too. If nothing fits, the screen says <code>No animals match</code>. Tap <strong>Clear search and filters</strong>.</li>
@@ -83,6 +83,11 @@
 <td><strong>Tag ID</strong></td>
 <td>Ear tag or brand number</td>
 <td>Required. Each animal needs its own. The app trims spaces and makes letters capital, so <code>demo-001</code> is saved as <code>DEMO-001</code>.</td>
+</tr>
+<tr>
+<td><strong>Other ID</strong></td>
+<td>A second number, such as a birth number or old tag</td>
+<td>Optional. Use it when one animal has two numbers. It shows on the profile under <strong>Cattle Biography</strong>, and the herd search finds it.</td>
 </tr>
 <tr>
 <td><strong>Name</strong></td>
@@ -144,9 +149,11 @@
 <li><strong>You tapped the close button and the app asked <code>Discard changes?</code></strong> You typed something that is not saved. Tap <strong>Keep editing</strong> to go back, or <strong>Discard</strong> to lose it.</li>
 <li><strong><code>Only a farm owner or admin can delete animals.</code></strong> Members can add and edit animals but cannot delete them. Ask an owner or admin. See <a href="../team/add-people.html">Add people to your farm</a>.</li>
 <li><strong>The age says <code>Unknown</code>.</strong> There is no date of birth, or it is not a real date.</li>
+<li><strong>One animal is in the herd twice.</strong> Do not delete either copy. See <a href="merge-two-records.html">Merge two records of one animal</a>.</li>
 </ul>
 <h2 id="related-pages">Related pages</h2>
 <ul>
+<li><a href="merge-two-records.html">Merge two records of one animal</a></li>
 <li><a href="photos.html">Add a photo</a></li>
 <li><a href="pedigree.html">Link mothers, fathers and calves</a></li>
 <li><a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a></li>
@@ -155,13 +162,13 @@
 
 <nav class="pager" aria-label="Previous and next page">
 <a class="prev" href="../using-it-without-signal.html" rel="prev"><span>Previous</span>Use Cattleitics without signal</a>
-<a class="next" href="../your-herd/photos.html" rel="next"><span>Next</span>Add a photo</a>
+<a class="next" href="../your-herd/merge-two-records.html" rel="next"><span>Next</span>Merge two records of one animal</a>
 </nav>
 </main>
 <nav id="contents" class="sidebar" aria-label="Help pages">
 <p><a href="../index.html">Help home</a></p>
 <h2>Start here</h2><ul><li><a href="../quick-start.html">Quick start</a></li><li><a href="../one-pager.html">One-page cheat sheet</a></li><li><a href="../install-on-your-phone.html">Install Cattleitics on your phone</a></li><li><a href="../using-it-without-signal.html">Use Cattleitics without signal</a></li></ul>
-<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html" aria-current="page">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/weights-and-growth.html">Record weights and watch growth</a></li><li><a href="../your-herd/treatments-and-withdrawal.html">Record a treatment and its withdrawal period</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
+<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html" aria-current="page">Add and edit cattle</a></li><li><a href="../your-herd/merge-two-records.html">Merge two records of one animal</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/weights-and-growth.html">Record weights and watch growth</a></li><li><a href="../your-herd/treatments-and-withdrawal.html">Record a treatment and its withdrawal period</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
 <h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/grazing-and-rest-days.html">Count grazing and rest days</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>

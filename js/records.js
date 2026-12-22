@@ -281,7 +281,7 @@ function estimateValue(cow, table, today) {
     const weight = weightSummary(cow);
     const kg = weight ? weight.latest.kg : Number(row.typicalKg);
     if (!(perKg > 0) || !(kg > 0)) return null;
-    return { value: Math.round(kg * perKg), basis: weight ? 'weighed' : 'typical', kg, weighed: weight ? weight.latest.date : null, perKg };
+    return { value: Math.round(kg * perKg), basis: weight ? 'weighed' : 'typical', kg, weighed: weight ? weight.latest.date : null, estimated: !!(weight && weight.latest.estimated), perKg };
 }
 
 /** A cow's calvings from the calves that name her as dam: { calves, last, interval } (interval in days, or null). */
@@ -404,15 +404,41 @@ function looseTag(tag) {
  * date of birth that does not disagree. Only a suggestion: the farmer decides.
  */
 function findLookalike(row, cattle) {
-    const tag = looseTag(row.tagId);
+    const tag = looseTag(row.tagId), other = looseTag(row.otherId);
     const extends_ = (long, short) => short.length >= 3 && long.startsWith(short) && !/\d/.test(long.charAt(short.length));
-    const byTag = tag && cattle.find(c => { const t = looseTag(c.tagId); return t && (t === tag || extends_(tag, t) || extends_(t, tag)); });
+    const byTag = cattle.find(c => {
+        const t = looseTag(c.tagId), o = looseTag(c.otherId);
+        return (tag && t && (t === tag || extends_(tag, t) || extends_(t, tag))) || (tag && o === tag) || (other && (t === other || o === other));
+    });
     if (byTag) return byTag;
-    const name = String(row.name || '').trim().toLowerCase();
-    if (!name || looseTag(name) === tag) return null;
-    return cattle.find(c => String(c.name || '').trim().toLowerCase() === name && (!row.dob || !c.dob || row.dob === c.dob)) || null;
+    const name = nameKey(row.name);
+    if (!name || looseTag(row.name) === tag) return null;
+    const near = (a, b) => !a || !b || Math.abs(recordDaysBetween(a, b)) <= 62;   // "born 11/22" in one list, the exact day in another
+    return cattle.find(c => looseTag(c.name) !== looseTag(c.tagId) && nameKey(c.name) === name && near(row.dob, c.dob)) || null;
+}
+
+/** A name without what people add after it: "Zen 11/24" and "zen" are both "zen". Under 3 letters is no name. */
+function nameKey(name) {
+    const key = String(name || '').toLowerCase().split(/\d/)[0].replace(/[^a-z]/g, '');
+    return key.length >= 3 ? key : '';
+}
+
+/** `keep` with the gaps filled from `drop` (the same animal entered twice), both histories, and a note. Used where there is no database to do it. */
+function mergedAnimal(keep, drop, performer) {
+    const out = { ...keep };
+    const blank = v => v === undefined || v === null || v === '' || v === 0;
+    ['name', 'dob', 'dam', 'sire', 'pasture', 'purchaseDate', 'purchasePrice', 'supplier', 'image'].forEach(f => { if (blank(out[f]) && !blank(drop[f])) out[f] = drop[f]; });
+    if (out.dam === drop.tagId || out.dam === keep.tagId) out.dam = '';
+    if (out.sire === drop.tagId || out.sire === keep.tagId) out.sire = '';
+    if (!out.otherId) out.otherId = drop.tagId;
+    const today = new Date(), two = n => String(n).padStart(2, '0');
+    out.history = [...(keep.history || []), ...(drop.history || []), {
+        id: 'merge-' + Date.now(), date: today.getFullYear() + '-' + two(today.getMonth() + 1) + '-' + two(today.getDate()), type: 'General',
+        description: 'Merged with ' + drop.tagId + (drop.name ? ' (' + drop.name + ')' : '') + ', the same animal.', performer: performer || ''
+    }];
+    return out;
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems, priceGroup, estimateValue, calvingRecord, saleHints, doseWeight, doseBudget, findLookalike };
+    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems, priceGroup, estimateValue, calvingRecord, saleHints, doseWeight, doseBudget, findLookalike, nameKey, mergedAnimal };
 }

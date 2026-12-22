@@ -11,13 +11,13 @@ Create a record for an animal, change it later, find animals in your herd, and d
 ## Steps: add an animal
 1. Tap **Add Cattle** at the top of any screen.
 2. In **Tag ID**, type the ear tag or brand number, for example `DEMO-001`.
-3. In **Name**, type a name if you use one. This is optional.
+3. If the animal has a second number, type it in **Other ID**. This is optional. In **Name**, type a name if you use one.
 4. Choose **Breed** and **Gender**. If your breed is not in the list, choose **Other (type it in)** and type it.
 5. Fill in **Date of Birth (if known)** if you know it.
 6. Choose **Current Paddock (optional)** and **Status**. The first option is **No paddock yet**. Leave it if you have not drawn the paddock.
 7. Add a photo if you like. See [Add a photo](photos.md).
 8. Tap **Save Cattle**.
-   ![The Add Cattle Record form with Cattle Portrait, Tag ID, Name, Breed and Gender](../images/add-cattle-form.jpg)
+   ![The Add Cattle Record form with Cattle Portrait, Tag ID, Other ID, Name, Breed and Gender](../images/add-cattle-form.jpg)
 
 A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cattle Herd**.
 
@@ -29,7 +29,7 @@ A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cat
 5. Tap **Save Cattle**.
 
 ## Steps: find animals
-1. In **Cattle Herd**, type in the search box. It looks at **Tag ID**, name and breed.
+1. In **Cattle Herd**, type in the search box. It looks at **Tag ID**, **Other ID**, name and breed.
 2. On a phone, tap **Filters** to show the drop-down lists.
 3. Narrow the list by breed, gender, pregnancy, status or paddock. The list starts on **Status: Active**.
 4. Choose **Status: All** to see sold, deceased and missing animals too. If nothing fits, the screen says `No animals match`. Tap **Clear search and filters**.
@@ -46,6 +46,7 @@ A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cat
 | Field | What to put | Notes |
 |---|---|---|
 | **Tag ID** | Ear tag or brand number | Required. Each animal needs its own. The app trims spaces and makes letters capital, so `demo-001` is saved as `DEMO-001`. |
+| **Other ID** | A second number, such as a birth number or old tag | Optional. Use it when one animal has two numbers. It shows on the profile under **Cattle Biography**, and the herd search finds it. |
 | **Name** | A name | Optional. |
 | **Breed** | Choose from the list | Required. |
 | **Gender** | **Cow**, **Bull**, **Heifer**, **Steer** or **Calf** | Required. A heifer is a young female that has not calved yet. A steer is a castrated male. |
@@ -68,8 +69,10 @@ A message says `Cattle "DEMO-001" saved successfully.` The animal shows in **Cat
 - **You tapped the close button and the app asked `Discard changes?`** You typed something that is not saved. Tap **Keep editing** to go back, or **Discard** to lose it.
 - **`Only a farm owner or admin can delete animals.`** Members can add and edit animals but cannot delete them. Ask an owner or admin. See [Add people to your farm](../team/add-people.md).
 - **The age says `Unknown`.** There is no date of birth, or it is not a real date.
+- **One animal is in the herd twice.** Do not delete either copy. See [Merge two records of one animal](merge-two-records.md).
 
 ## Related pages
+- [Merge two records of one animal](merge-two-records.md)
 - [Add a photo](photos.md)
 - [Link mothers, fathers and calves](pedigree.md)
 - [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md)

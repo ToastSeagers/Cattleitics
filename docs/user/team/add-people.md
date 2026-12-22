@@ -15,6 +15,7 @@ Give family or workers access to your farm's records, and choose what each perso
 | See the herd, paddocks, map and tasks | Yes | Yes | Yes |
 | Add and edit cattle, paddocks, tasks and settings | Yes | Yes | Yes |
 | Delete cattle, paddocks and history events (**Delete event**) | No | Yes | Yes |
+| Merge two records of one animal (**Same as another animal**) | No | Yes | Yes |
 | Delete all herd data | No | Yes | Yes |
 | Add or remove members | No | Yes | Yes |
 | Add, change or remove admins and owners | No | No | Yes |

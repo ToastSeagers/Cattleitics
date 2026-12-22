@@ -21,6 +21,7 @@ Learn what each part of the **Dashboard** counts, so you know when to trust a nu
 
 | On screen | What it counts | Good to know |
 |---|---|---|
+| **New in Cattleitics** | Not a count. It shows important changes to the app, once. | Tap **See all updates** to read the list, or **Got it** to put the card away on this device. A farm with no animals yet does not see it. |
 | **Total Herd** | Every cattle record on your farm, including sold and dead animals. The line under it shows how many are active. | Use the smaller "active cattle" number for the animals you actually have. |
 | **Under Withdrawal** | Active animals still inside the withdrawal period of a medicine. The line under it shows when the last one is clear. Tap the box for the list. | It only knows about treatments where you typed the withdrawal days. |
 | **Active Pregnancies** | Active animals that are marked **Pregnant?** on their profile. | It is only as good as your ticks. Untick a cow after she calves, or the number stays too high. |

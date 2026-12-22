@@ -27,7 +27,7 @@ Use this at the crush, when you weigh a group in one go.
 4. Check **Date**. It starts as today. If you did not use a scale, tick **These are estimates, not scale weights**.
 5. Type the kilograms next to each animal. Press Enter on the keyboard to jump to the next box. Each row also shows the last weight, so you can spot a typing mistake.
 6. Tap **Save weights**.
-   ![The Record weights list with three animals, each with a box for the kilograms](../images/weigh-list.jpg)
+   ![The Record weights list with the Date, the These are estimates, not scale weights box, and three animals to weigh](../images/weigh-list.jpg)
 
 An animal with an empty box is skipped. Nothing is saved for it. Tap **Done** when you have finished.
 

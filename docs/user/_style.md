@@ -31,7 +31,7 @@ Use one term for each idea. Match the label on screen. If the app label and the 
 | One animal | **cattle record** or "animal" | cow (for all animals), head | Say cow, bull, heifer, steer, calf only for the real thing. |
 | The whole group | **herd** | stock, mob | The sidebar item is **Cattle Herd**. |
 | Ear tag / brand number | **tag number** in running text | ID | The form field is labelled **Tag ID**. Use that label when telling the farmer what to type. |
-| Sidebar screens | **Dashboard**, **Cattle Herd**, **Paddock Map**, **Task Board**, **Data Settings**, **App Guide** | menu, tab (for these) | Capitalise exactly as shown. On a phone the bar at the bottom reads **Herd**, **Map** and **Tasks** for the middle three, and **More** opens **Data Settings**, **App Guide** and **Sign Out**. |
+| Sidebar screens | **Dashboard**, **Cattle Herd**, **Paddock Map**, **Task Board**, **Data Settings**, **App Guide** | menu, tab (for these) | Capitalise exactly as shown. On a phone the bar at the bottom reads **Herd**, **Map** and **Tasks** for the middle three, and **More** opens **Reports**, **Data Settings**, **App Guide**, **Updates** and **Sign Out**. |
 | Tabs on a cattle profile | **Cattle Bio & History**, **Pedigree Links**, **Veterinary & Event Log** | section | Call them "tabs". |
 | A saved health or life entry | **event** | note, log entry | On a profile, tap **Log Vet/Event** (or **Add Event** on the **Veterinary & Event Log** tab). Save with **Log Event**. |
 | Moving cattle between paddocks | **move** | transfer, rotate | Button: **Confirm Move**. |

@@ -47,24 +47,30 @@
 <li>Save the file.</li>
 <li>In the sidebar, click <strong>Data Settings</strong>.</li>
 <li>Find <strong>Import Spreadsheet Data</strong>. Click the box <strong>Click to import Excel, CSV or JSON</strong> and choose your file.
-<img src="../images/import-card.jpg" alt="The Import Spreadsheet Data card with the import box and the template download button" width="716" height="854" loading="lazy" decoding="async"></li>
-<li>If your herd already has animals, read <strong>Check before importing</strong> (see below), then click <strong>Import</strong>.</li>
+<img src="../images/import-card.jpg" alt="The Import Spreadsheet Data card with the box Click to import Excel, CSV or JSON and the Download Excel template button" width="716" height="886" loading="lazy" decoding="async"></li>
+<li>If <strong>Check before importing</strong> opens (see below), read it, then click <strong>Import</strong>.</li>
 <li>Read the message. Then open <strong>Cattle Herd</strong> and check a few animals.</li>
 </ol>
 <p>When it works, the message says <code>Imported: N cattle added, N updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.</code> Rows that were skipped are listed under it.</p>
 <p>On the first-time setup screen, click <strong>Choose your completed file</strong> instead.</p>
 <p>Only the first sheet of an Excel file is read. Keep your herd list on that sheet.</p>
 <h2 id="check-before-importing">Check before importing</h2>
-<p>When your herd already has animals, nothing is saved until you click <strong>Import</strong>. <strong>Cancel</strong>, or closing the box, saves nothing. It says, for example: <code>This file has 108 animals: 70 new, 8 already in your herd (they will be updated), and 30 that may already be in your herd under another tag. Nothing is deleted.</code></p>
-<p>Under <strong>These look like animals you already have.</strong> are rows whose tag is not an exact match, but which are probably an animal you already have. Each one shows the row&#39;s tag and name, and <code>Same animal as &lt;tag&gt;, &lt;name&gt;, born &lt;date&gt;. It keeps the tag &lt;tag&gt;.</code></p>
+<p>This box opens when your herd already has animals. It also opens when one animal seems to be in your file twice. Nothing is saved until you click <strong>Import</strong>. <strong>Cancel</strong>, or closing the box, saves nothing. It says, for example: <code>This file has 108 animals: 70 new, 8 already in your herd (they will be updated), and 30 that may already be in your herd under another tag. Nothing is deleted.</code></p>
+<p>Under <strong>These look like animals you already have.</strong> are rows whose tag is not an exact match, but which are probably an animal you already have. Each one shows the row&#39;s tag and name, and <code>Same animal as &lt;tag&gt;, &lt;name&gt;, born &lt;date&gt;. It keeps the tag &lt;tag&gt;.</code> If that animal has no <strong>Other ID</strong> yet, the line also says the row&#39;s tag becomes its Other ID, so the number in your file is not lost.</p>
 <ul>
 <li>Leave the tick, and the row updates that animal. It keeps its old tag.</li>
 <li>Remove the tick, and the row is added as a new animal.</li>
 </ul>
-<p>The box also lists the rows with problems, such as <code>Line 4: ...</code>. With an empty herd on the first-time setup screen, there is no check.</p>
+<p>Under <strong>These rows look like another row in your file.</strong> are pairs of rows that seem to be one animal. Each one shows <code>Same animal as the row &lt;tag&gt;, &lt;name&gt;. It keeps the tag &lt;tag&gt;, and &lt;this row&#39;s tag&gt; becomes its Other ID.</code></p>
+<ul>
+<li>Leave the tick, and the two rows become one animal. The first row keeps its tag and takes what it lacks from the second.</li>
+<li>Remove the tick, and both are added.</li>
+</ul>
+<p>The first line may then end with, for example, <code>1 row in the file looks like another row.</code></p>
+<p>The box also lists the rows with problems, such as <code>Line 4: ...</code>. With an empty herd, and no rows that look alike, there is no check.</p>
 <h2 id="the-columns">The columns</h2>
 <p>Columns are found by the names in the first row. The order does not matter and extra columns are ignored. Capital letters, spaces and brackets in the name do not matter either.</p>
-<p>The template has its columns in this order: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant (TRUE/FALSE), Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR), Buyer.</p>
+<p>The template has its columns in this order: Tag ID, Other ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant (TRUE/FALSE), Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR), Buyer.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -79,6 +85,12 @@
 <td>The ear tag or brand number. Required.</td>
 <td>Any text. Also accepted as <code>Tag</code>, <code>Ear Tag</code> or <code>Tag Number</code>. Spaces are trimmed and letters made capital.</td>
 <td><code>NGU-001</code></td>
+</tr>
+<tr>
+<td><strong>Other ID</strong></td>
+<td>A second number, such as a birth number or old tag. Optional.</td>
+<td>Any text. Also accepted as <code>Birth ID</code>, <code>Birth Number</code>, <code>Old Tag</code> or <code>Second ID</code>. Spaces are trimmed and letters made capital.</td>
+<td><code>B19-07</code></td>
 </tr>
 <tr>
 <td><strong>Name</strong></td>
@@ -192,7 +204,7 @@
 <p>A weight adds a history entry dated today, <code>Estimated 380 kg (from a spreadsheet).</code>, and counts as an estimated weight. If the animal&#39;s latest weight is already that number, nothing is added.</p>
 <p>Photos and other history cannot be imported from a spreadsheet.</p>
 <h2 id="how-matching-works">How matching works</h2>
-<p>The app first matches each row to an animal by its <strong>Tag ID</strong>, after trimming spaces and making letters capital. <code>ngu-001</code> and <code>NGU-001</code> are the same animal. When the tag is not an exact match, it may still suggest an animal for you to check.</p>
+<p>The app first matches each row to an animal by its <strong>Tag ID</strong>, after trimming spaces and making letters capital. <code>ngu-001</code> and <code>NGU-001</code> are the same animal. When the tag is not an exact match, it may still suggest an animal for you to check. It compares rows in your file with each other in the same way.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -205,23 +217,27 @@
 <td>Suggests the same animal when the tags match once spaces, dashes and other punctuation are ignored, or one tag is the other with extra words after it (<code>B24 - 18</code> or <code>B24-18 ZEN</code> for <code>B24-18</code>). You decide.</td>
 </tr>
 <tr>
+<td>is the <strong>Other ID</strong> of an animal, or the row&#39;s <strong>Other ID</strong> matches an animal</td>
+<td>Suggests the same animal. You decide.</td>
+</tr>
+<tr>
 <td>is new, but the name is one you have</td>
-<td>Suggests the same animal if the dates of birth agree, or one of them is empty. You decide.</td>
+<td>Suggests the same animal if the dates of birth are no more than about two months apart, or one is empty. Anything from the first number on is ignored, so <code>Zen 11/24</code> matches <code>Zen</code>. Names with fewer than 3 letters are ignored. You decide.</td>
 </tr>
 <tr>
 <td>is new</td>
-<td>Adds a new animal. Empty cells get the standard values, such as breed <code>Nguni</code>. It starts a history with <code>Profile imported via CSV spreadsheet.</code></td>
+<td>Adds a new animal. Empty cells get the standard values, such as breed <code>Nguni</code>. It starts a history with <code>Profile imported from a spreadsheet.</code></td>
 </tr>
 <tr>
 <td>already exists</td>
 <td>Updates that animal.</td>
 </tr>
 <tr>
-<td>appears twice in the file</td>
+<td>is exactly the same on two rows</td>
 <td>Keeps the first row and skips the second. The app tells you the line number.</td>
 </tr>
 </tbody></table></div>
-<p>This is only a suggestion, and you decide. The app does not compare rows in the file with each other: if one animal is in the file twice under two different tags, both rows come in. Each animal in your herd is offered only once.</p>
+<p>This is only a suggestion, and you decide. The app can miss a pair, so read the box. Each animal in your herd is offered only once.</p>
 <p><strong>Keep only the tag in Tag ID</strong> and put the name in <strong>Name</strong>. A cell like <code>B24-18 &quot;ZEN&quot;</code> is a different tag from <code>B24-18</code>.</p>
 <h2 id="what-an-import-keeps-and-what-it-changes">What an import keeps and what it changes</h2>
 <ul>
@@ -275,13 +291,14 @@
 <li><strong><code>This is not an Excel file. Choose a file ending in .xlsx.</code></strong> The name ends in <code>.xlsx</code>, but the file is something else.</li>
 <li><strong><code>This browser is too old to open Excel files. Update it, or save the sheet as CSV.</code></strong></li>
 <li><strong><code>The spreadsheet could not be imported: ...</code></strong> The words after it say why. If the save failed, check your connection and try again.</li>
-<li><strong>I imported and now have animals twice.</strong> The two copies have different tags, so the app took them for different animals. Open the extra animal and delete it, or ask for help. Next time, keep only the tag in <strong>Tag ID</strong>, and read the <strong>Check before importing</strong> box before you click <strong>Import</strong>.</li>
+<li><strong>I imported and now have animals twice.</strong> The app took the two copies for different animals. Open the one you want to keep and tap <strong>Same as another animal</strong>. See <a href="../your-herd/merge-two-records.html">Merge two records of one animal</a>. Next time, keep only the tag in <strong>Tag ID</strong>, and read the <strong>Check before importing</strong> box before you click <strong>Import</strong>.</li>
 <li><strong>Tags look different after import.</strong> Capital letters and trimmed spaces. This is on purpose.</li>
 </ul>
 <h2 id="related-pages">Related pages</h2>
 <ul>
 <li><a href="backups.html">Back up your data</a></li>
 <li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li>
+<li><a href="../your-herd/merge-two-records.html">Merge two records of one animal</a></li>
 <li><a href="../help/troubleshooting.html">Troubleshooting</a></li>
 </ul>
 
@@ -293,7 +310,7 @@
 <nav id="contents" class="sidebar" aria-label="Help pages">
 <p><a href="../index.html">Help home</a></p>
 <h2>Start here</h2><ul><li><a href="../quick-start.html">Quick start</a></li><li><a href="../one-pager.html">One-page cheat sheet</a></li><li><a href="../install-on-your-phone.html">Install Cattleitics on your phone</a></li><li><a href="../using-it-without-signal.html">Use Cattleitics without signal</a></li></ul>
-<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/weights-and-growth.html">Record weights and watch growth</a></li><li><a href="../your-herd/treatments-and-withdrawal.html">Record a treatment and its withdrawal period</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
+<h2>Your herd</h2><ul><li><a href="../your-herd/add-and-edit-cattle.html">Add and edit cattle</a></li><li><a href="../your-herd/merge-two-records.html">Merge two records of one animal</a></li><li><a href="../your-herd/photos.html">Add a photo</a></li><li><a href="../your-herd/pedigree.html">Link mothers, fathers and calves</a></li><li><a href="../your-herd/pregnancy-and-calving.html">Record pregnancies and calvings</a></li><li><a href="../your-herd/weights-and-growth.html">Record weights and watch growth</a></li><li><a href="../your-herd/treatments-and-withdrawal.html">Record a treatment and its withdrawal period</a></li><li><a href="../your-herd/buying-and-selling.html">Record buying and selling</a></li><li><a href="../your-herd/deaths-and-losses.html">Record a death or a missing animal</a></li><li><a href="../your-herd/history-and-events.html">Keep a history of health and farm events</a></li></ul>
 <h2>Your farm</h2><ul><li><a href="../your-farm/draw-paddocks.html">Draw and edit paddocks</a></li><li><a href="../your-farm/move-cattle.html">Move cattle between paddocks</a></li><li><a href="../your-farm/grazing-and-rest-days.html">Count grazing and rest days</a></li><li><a href="../your-farm/reading-the-map.html">Read the paddock map</a></li></ul>
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>

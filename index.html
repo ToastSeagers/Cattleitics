@@ -279,6 +279,9 @@
                     <li class="nav-item nav-secondary" data-target="readme-view">
                         <button type="button" class="nav-link"><i class="fa-solid fa-book-open" aria-hidden="true"></i> <span>App Guide</span></button>
                     </li>
+                    <li class="nav-item nav-secondary" id="nav-updates">
+                        <button type="button" class="nav-link"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> <span>Updates</span></button>
+                    </li>
                     <li class="nav-item nav-secondary is-hidden" data-target="admin-view" id="nav-admin-panel">
                         <button type="button" class="nav-link"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Admin Panel</span></button>
                     </li>
@@ -350,6 +353,7 @@
             <section id="dashboard-view" class="app-view active">
                 <div class="dashboard-panel empty-herd-panel" id="dashboard-empty" hidden></div>
                 <div class="dashboard-panel attention-panel" id="dashboard-attention" hidden></div>
+                <div class="dashboard-panel attention-panel updates-card" id="dashboard-updates" hidden></div>
                 <div class="dashboard-grid">
                     
                     <!-- Left: Interactive Pasture grid -->
@@ -723,6 +727,7 @@
                             <ul>
                                 <li><a href="#guide-add">Add your animals</a></li>
                                 <li><a href="#guide-import">Import from a spreadsheet</a></li>
+                                <li><a href="#guide-merge">The same animal in twice</a></li>
                                 <li><a href="#guide-move">Move animals to another paddock</a></li>
                                 <li><a href="#guide-tasks">Tasks and the vet log</a></li>
                                 <li><a href="#guide-paddock">Draw a paddock on the map</a></li>
@@ -741,8 +746,13 @@
                         <section aria-labelledby="guide-import">
                             <h2 id="guide-import">Import from a spreadsheet</h2>
                             <p>Got your herd in Excel? Go to <strong>Data Settings</strong>, tap <strong>Download Excel template</strong>, fill it in, then tap the import box and choose your file (.xlsx, .csv or a JSON backup). The first row must name the columns. Their order does not matter. Only the first sheet is read.</p>
-                            <p>The columns are: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR) and Buyer. Only Tag ID is required. Keep only the tag in Tag ID and put the name in Name. To change many animals at once, tap <strong>Spreadsheet (Excel)</strong>, change the file and import it again.</p>
+                            <p>The columns are: Tag ID, Other ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR) and Buyer. Only Tag ID is required. Keep only the tag in Tag ID and put the name in Name. If an animal has a second number, such as a birth number, put it in <strong>Other ID</strong>, the column after Tag ID. To change many animals at once, tap <strong>Spreadsheet (Excel)</strong>, change the file and import it again.</p>
                             <p>If your herd already has animals, <strong>Check before importing</strong> shows what the file will do, including rows that may be an animal you have under another tag. Nothing is saved until you tap <strong>Import</strong>. Animals that are not in the file are left alone. Nothing is deleted.</p>
+                        </section>
+
+                        <section aria-labelledby="guide-merge">
+                            <h2 id="guide-merge">The same animal in twice</h2>
+                            <p>Open the record you want to keep, tap <strong>Same as another animal</strong>, choose the other record and tap <strong>Merge into one animal</strong>. The history moves across, and the photo too if the kept animal has none. The other tag is saved as the <strong>Other ID</strong> if there is none yet. You cannot undo it. On an online farm only an owner or admin can merge.</p>
                         </section>
 
                         <section aria-labelledby="guide-move">
@@ -885,6 +895,9 @@
                             <button class="btn btn-secondary" id="btn-profile-print">
                                 <i class="fa-solid fa-print"></i> Print Record
                             </button>
+                            <button class="btn btn-secondary" id="btn-profile-merge">
+                                <i class="fa-solid fa-code-merge"></i> Same as another animal
+                            </button>
                             <button class="btn btn-danger btn-danger-outline" id="btn-profile-delete">
                                 <i class="fa-solid fa-trash-can"></i> Delete Cattle
                             </button>
@@ -908,6 +921,7 @@
                                 <div class="settings-card" style="padding: 1rem; background: rgba(0,0,0,0.15)">
                                     <h4 style="font-size: 0.9rem; color: var(--gold); margin-bottom: 0.5rem;">Cattle Biography</h4>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Tag Number:</strong> <span id="bio-tag">A001</span></p>
+                                    <p style="margin-bottom: 0.4rem;" id="bio-other-line" hidden><strong class="text-muted">Other ID:</strong> <span id="bio-other"></span></p>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Name:</strong> <span id="bio-name">Nandi</span></p>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Breed Class:</strong> <span id="bio-breed">Nguni</span></p>
                                     <p style="margin-bottom: 0.4rem;"><strong class="text-muted">Date of Birth:</strong> <span id="bio-dob">2020-09-08</span></p>
@@ -1011,6 +1025,11 @@
                     <div class="form-group">
                         <label for="form-tag-id">Tag ID *</label>
                         <input type="text" class="form-control" id="form-tag-id" placeholder="e.g. A001" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="form-other-id">Other ID</label>
+                        <input type="text" class="form-control" id="form-other-id" placeholder="A birth number or old tag" autocapitalize="characters" autocomplete="off" spellcheck="false">
                     </div>
 
                     <div class="form-group">
@@ -1193,12 +1212,53 @@
                     <p class="bulk-form-note"><strong>These look like animals you already have.</strong> Leave the tick and the row updates that animal. Remove the tick and the row is added as a new animal.</p>
                     <div class="weigh-rows" id="import-same-rows"></div>
                 </div>
+                <div id="import-twin-group" hidden>
+                    <p class="bulk-form-note"><strong>These rows look like another row in your file.</strong> Leave the tick and the two rows become one animal. Remove the tick and both are added.</p>
+                    <div class="weigh-rows" id="import-twin-rows"></div>
+                </div>
                 <p class="bulk-form-note" id="import-problems" style="white-space: pre-line;"></p>
                 <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-import">Cancel</button>
                     <button type="submit" class="btn btn-gold" id="btn-confirm-import">Import</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="merge-modal">
+        <div class="modal-card" style="max-width: 520px;" role="dialog" aria-modal="true" aria-labelledby="merge-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="merge-modal-title"><i class="fa-solid fa-code-merge"></i> Same as another animal</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-merge" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="merge-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <p>Use this when one animal is in the herd twice. <strong id="merge-keep-label"></strong> is kept, with its tag and details.</p>
+                <div class="form-group">
+                    <label for="merge-other">The other record of this animal *</label>
+                    <select class="form-control" id="merge-other" required></select>
+                </div>
+                <p class="bulk-form-note">The other record's history and photo move to the animal you keep, and its tag is saved as the Other ID. Calves and tasks that point at it follow. Then the other record is removed. This cannot be undone.</p>
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-merge">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Merge into one animal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="updates-modal">
+        <div class="modal-card" style="max-width: 600px;" role="dialog" aria-modal="true" aria-labelledby="updates-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="updates-modal-title"><i class="fa-solid fa-bullhorn"></i> Updates</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-updates" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <p class="bulk-form-note">What has changed in Cattleitics, newest first.</p>
+                <div class="updates-list" id="updates-list"></div>
+                <div class="form-footer">
+                    <button type="button" class="btn btn-gold" id="btn-done-updates">Close</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1673,6 +1733,7 @@
     <script src="js/records.js"></script>
     <script src="js/events.js"></script>
     <script src="js/reports.js"></script>
+    <script src="js/updates.js"></script>
     <script src="js/pwa.js"></script>
 </body>
 </html>

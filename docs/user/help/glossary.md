@@ -101,6 +101,8 @@ Look up a farming word or an app word you do not know.
 
 **Move.** Changing an animal's paddock in the app. See [Move cattle between paddocks](../your-farm/move-cattle.md).
 
+**Other ID.** A second number for one animal, such as a birth number or an old tag. You type it under **Tag ID**. It is optional.
+
 **Owner.** A team member with full control, including adding and removing admins and owners.
 
 **Paddock Map.** The screen with the satellite map and the paddock list.

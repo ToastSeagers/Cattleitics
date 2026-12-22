@@ -993,19 +993,19 @@ function saveBlob(blob, filename) {
 
 /** The columns of the herd spreadsheet, in the template and in the export. */
 const HERD_SHEET_HEADERS = [
-    'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status',
+    'Tag ID', 'Other ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status',
     'Current Paddock', 'Is Pregnant (TRUE/FALSE)', 'Expected Calving Date',
     'Insemination Method', 'Dam Tag', 'Sire Tag', 'Estimated Weight (kg)', 'Purchase Date',
     'Purchase Price (ZAR)', 'Supplier', 'Sale Date', 'Sale Price (ZAR)', 'Buyer'
 ];
-const HERD_SHEET_WIDTHS = [14, 16, 12, 10, 14, 10, 18, 12, 14, 18, 12, 12, 12, 14, 12, 18, 14, 12, 18];
+const HERD_SHEET_WIDTHS = [14, 14, 16, 12, 10, 14, 10, 18, 12, 14, 18, 12, 12, 12, 14, 12, 18, 14, 12, 18];
 
 /** Downloads the example Excel sheet (same file from first-run and Data Settings). */
 function downloadHerdTemplate() {
     saveBlob(writeXlsx([
         HERD_SHEET_HEADERS,
-        ['NGU-001', 'Bessie', 'Nguni', 'Cow', '2019-05-15', 'Active', '', 'TRUE', '2027-11-01', 'Bull (Themba)', '', '', '380', '2020-03-10', '12000', 'Local Auction', '', '', ''],
-        ['NGU-014', '', 'Nguni', 'Heifer', '15/09/2025', 'Active', '', '', '', '', 'NGU-001', '', '', '', '', '', '', '', '']
+        ['NGU-001', 'B19-07', 'Bessie', 'Nguni', 'Cow', '2019-05-15', 'Active', '', 'TRUE', '2027-11-01', 'Bull (Themba)', '', '', '380', '2020-03-10', '12000', 'Local Auction', '', '', ''],
+        ['NGU-014', '', '', 'Nguni', 'Heifer', '15/09/2025', 'Active', '', '', '', '', 'NGU-001', '', '', '', '', '', '', '', '']
     ], { sheetName: 'Herd', widths: HERD_SHEET_WIDTHS }), 'cattleitics_herd_template.xlsx');
 }
 
@@ -1199,6 +1199,7 @@ function parseCSV(text) {
 /** Column headers (letters and digits only, lower case) mapped to animal fields. */
 const CSV_HEADER_ALIASES = {
     tagid: 'tagId', tag: 'tagId', eartag: 'tagId', tagnumber: 'tagId',
+    otherid: 'otherId', birthid: 'otherId', birthnumber: 'otherId', oldtag: 'otherId', secondid: 'otherId',
     name: 'name', breed: 'breed', gender: 'gender', sex: 'gender',
     dateofbirth: 'dob', dob: 'dob', birthdate: 'dob',
     status: 'status', currentpasture: 'pasture', currentpaddock: 'pasture', pasture: 'pasture', paddock: 'pasture',
@@ -1269,7 +1270,7 @@ function parseCattleTable(table, paddocks = []) {
             if (!field) return;
             const cell = cols[c] === undefined ? '' : plain(cols[c]);
             if (cell === '') return;
-            if (field === 'tagId' || field === 'dam' || field === 'sire') cow[field] = normaliseTag(cell);
+            if (field === 'tagId' || field === 'otherId' || field === 'dam' || field === 'sire') cow[field] = normaliseTag(cell);
             else if (field === 'gender') {
                 if (genders[cell.toLowerCase()]) cow.gender = genders[cell.toLowerCase()];
                 else problems.push(`Gender "${cell}" is not one of Cow, Bull, Heifer, Steer, Calf`);
@@ -1340,10 +1341,16 @@ function describeCsvProblems(parsed, limit = 8) {
  * `lookalikes` are new tags that are probably an animal already here ({ row, match }).
  * An animal is only offered once, so two rows can never be folded into one.
  */
-function planImport(rows, herd) {
+function planImport(allRows, herd) {
+    // A row that looks like an earlier row of the same file ({ row, first }) is set aside first
+    const twins = [], rows = [];
     const byTag = new Map(herd.map(c => [normaliseTag(c.tagId), c]));
+    allRows.forEach(row => {
+        const first = byTag.has(row.tagId) ? null : findLookalike(row, rows);   // a tag already in the herd is a known animal
+        if (first) twins.push({ row, first }); else rows.push(row);
+    });
     const taken = new Set(rows.map(r => r.tagId).filter(t => byTag.has(t)));
-    const plan = { updates: taken.size, fresh: 0, lookalikes: [] };
+    const plan = { updates: taken.size, fresh: 0, lookalikes: [], twins };
     rows.forEach(row => {
         if (byTag.has(row.tagId)) return;
         const match = findLookalike(row, herd.filter(c => !taken.has(normaliseTag(c.tagId))));
@@ -1366,6 +1373,7 @@ function reviewImport(parsed, herd) {
     document.getElementById('import-summary').textContent =
         `This file has ${count(parsed.rows.length, 'animal')}: ${plan.fresh} new, ${plan.updates} already in your herd (they will be updated)` +
         (plan.lookalikes.length ? `, and ${plan.lookalikes.length} that may already be in your herd under another tag.` : '.') +
+        (plan.twins.length ? ` ${count(plan.twins.length, 'row')} in the file ${plan.twins.length === 1 ? 'looks' : 'look'} like another row.` : '') +
         ' Nothing is deleted.';
     const list = document.getElementById('import-same-rows');
     list.innerHTML = '';
@@ -1374,10 +1382,21 @@ function reviewImport(parsed, herd) {
         label.className = 'weigh-row import-same-row';
         label.innerHTML = '<input type="checkbox" checked data-index="' + i + '">' +
             '<span class="weigh-who"><strong>' + esc(pair.row.tagId) + '</strong>' + esc(pair.row.name && pair.row.name.toUpperCase() !== pair.row.tagId ? ' ' + pair.row.name : '') +
-            '<small>Same animal as ' + esc(cowLabel(pair.match)) + (pair.match.dob ? ', born ' + esc(niceDate(pair.match.dob)) : '') + '. It keeps the tag ' + esc(pair.match.tagId) + '.</small></span>';
+            '<small>Same animal as ' + esc(cowLabel(pair.match)) + (pair.match.dob ? ', born ' + esc(niceDate(pair.match.dob)) : '') + '. It keeps the tag ' + esc(pair.match.tagId) + (pair.match.otherId ? '' : ', and ' + esc(pair.row.tagId) + ' becomes its Other ID') + '.</small></span>';
         list.appendChild(label);
     });
     document.getElementById('import-same-group').hidden = plan.lookalikes.length === 0;
+    const twinList = document.getElementById('import-twin-rows');
+    twinList.innerHTML = '';
+    plan.twins.forEach((pair, i) => {
+        const label = document.createElement('label');
+        label.className = 'weigh-row import-same-row';
+        label.innerHTML = '<input type="checkbox" checked data-index="' + i + '">' +
+            '<span class="weigh-who"><strong>' + esc(pair.row.tagId) + '</strong>' + esc(pair.row.name && pair.row.name.toUpperCase() !== pair.row.tagId ? ' ' + pair.row.name : '') +
+            '<small>Same animal as the row ' + esc(cowLabel(pair.first)) + '. It keeps the tag ' + esc(pair.first.tagId) + ', and ' + esc(pair.row.tagId) + ' becomes its Other ID.</small></span>';
+        twinList.appendChild(label);
+    });
+    document.getElementById('import-twin-group').hidden = plan.twins.length === 0;
     document.getElementById('import-problems').textContent = describeCsvProblems(parsed);
 
     if (importReviewResolver) importReviewResolver(null);
@@ -1386,8 +1405,27 @@ function reviewImport(parsed, herd) {
             importReviewResolver = null;
             if (!go) { resolve(null); return; }
             const same = new Map();
-            list.querySelectorAll('input:checked').forEach(box => { const pair = plan.lookalikes[Number(box.dataset.index)]; same.set(pair.row, pair.match.tagId); });
-            resolve(parsed.rows.map(row => same.has(row) ? { ...row, tagId: normaliseTag(same.get(row)) } : row));
+            list.querySelectorAll('input:checked').forEach(box => { const pair = plan.lookalikes[Number(box.dataset.index)]; same.set(pair.row, pair.match); });
+            // Ticked twins are folded into their first row: it keeps its tag and takes what it lacks
+            const folded = new Map(), gone = new Set();
+            twinList.querySelectorAll('input:checked').forEach(box => {
+                const pair = plan.twins[Number(box.dataset.index)];
+                gone.add(pair.row);
+                folded.set(pair.first, [...(folded.get(pair.first) || []), pair.row]);
+            });
+            resolve(parsed.rows.filter(row => !gone.has(row)).map(row => {
+                const out = { ...row };
+                (folded.get(row) || []).forEach(twin => {
+                    Object.keys(twin).forEach(k => { if (k !== 'tagId' && k !== 'history' && (out[k] === undefined || out[k] === '')) out[k] = twin[k]; });
+                    if (!out.otherId) out.otherId = twin.tagId;
+                });
+                if (same.has(row)) {
+                    const match = same.get(row);
+                    if (!match.otherId && !out.otherId) out.otherId = row.tagId;   // the number the file used is not lost
+                    out.tagId = normaliseTag(match.tagId);
+                }
+                return out;
+            }));
         };
         openModal('import-modal', { focusEl: document.getElementById('btn-confirm-import') });
     });
@@ -1403,7 +1441,7 @@ async function importSpreadsheet(table) {
     if (parsed.rows.length === 0) return { parsed, result: null };
     await flushPendingOps();
     const herd = await db.getAllCattle();
-    if (herd.length > 0) {   // an empty herd has nothing to mix up
+    if (herd.length > 0 || planImport(parsed.rows, []).twins.length > 0) {   // nothing to check when the herd is empty and no row is in twice
         const rows = await reviewImport(parsed, herd);
         if (!rows) return null;
         parsed.rows = rows;
@@ -2196,6 +2234,7 @@ async function loadAppState() {
 
     // Role or farm may have changed: show or hide the Emergency card
     applyEmergencyCard();
+    renderUpdatesCard(currentCattleList.length);
 }
 
 /**
@@ -2805,6 +2844,7 @@ function renderCattleHerd() {
         // Search matches Name, Tag, Breed
         const matchesSearch = !searchVal || 
             cow.tagId.toLowerCase().includes(searchVal) || 
+            String(cow.otherId || '').toLowerCase().includes(searchVal) || 
             (cow.name && cow.name.toLowerCase().includes(searchVal)) || 
             String(cow.breed || '').toLowerCase().includes(searchVal);
 
@@ -3070,6 +3110,7 @@ function applyEventToCow(cow, event, outcome) {
         }
     }
     cow.history.push(event);
+    if ((outcome === 'calved' || (event.details && event.details.calving)) && cow.gender === 'Heifer') cow.gender = 'Cow';   // she has calved
     if (outcome === 'confirmed') {
         cow.pregnant = true;
     } else if (outcome === 'open' || outcome === 'calved') {
@@ -3728,6 +3769,7 @@ function bindFormHandlers() {
         }
         const newCow = {
             tagId: tagId,
+            otherId: normaliseTag(document.getElementById('form-other-id').value),
             name: document.getElementById('form-name').value.trim(),
             breed: chosenBreed,
             gender: document.getElementById('form-gender').value,
@@ -4294,6 +4336,42 @@ function bindModals() {
         }
     });
 
+    document.getElementById('btn-profile-merge').addEventListener('click', () => {
+        const keep = currentCattleList.find(c => c.tagId === activeTargetCowTag);
+        if (!keep) return;
+        if (db.mode === 'supabase' && (!db.isFarmAdmin() || db.supportMode)) {
+            showToast('Only a farm owner or admin can merge animals.', 'error');
+            return;
+        }
+        if (!canChangeNow()) return;
+        const others = currentCattleList.filter(c => c.tagId !== keep.tagId)
+            .sort((a, b) => String(a.tagId).localeCompare(String(b.tagId), undefined, { numeric: true }));
+        if (others.length === 0) { showToast('There is no other animal in the herd.', 'info'); return; }
+        const guess = findLookalike(keep, others);
+        const form = document.getElementById('merge-form');
+        clearFormError(form);
+        form.dataset.keep = keep.tagId;
+        document.getElementById('merge-keep-label').textContent = cowLabel(keep);
+        document.getElementById('merge-other').innerHTML = '<option value="">Choose the other record</option>' +
+            others.map(c => '<option value="' + esc(c.tagId) + '"' + (c === guess ? ' selected' : '') + '>' + esc(cowLabel(c)) + (c.status !== 'Active' ? ' (' + esc(c.status) + ')' : '') + '</option>').join('');
+        openModal('merge-modal');
+    });
+    ['btn-close-merge', 'btn-cancel-merge'].forEach(id => document.getElementById(id).addEventListener('click', () => closeModal('merge-modal')));
+    document.getElementById('merge-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget, keep = form.dataset.keep, drop = document.getElementById('merge-other').value;
+        if (!drop) { showFormError(form, 'Choose the other record of this animal.', document.getElementById('merge-other')); return; }
+        if (!canChangeNow()) return;
+        const done = await runSave(form, async () => {
+            await flushPendingOps();
+            await db.mergeCows(keep, drop, currentPerformer());
+            await loadAppState();
+        }, 'Could not merge these animals');
+        if (!done) return;
+        closeAllModals();
+        showToast(`${drop} is now part of ${keep}.`, 'success');
+    });
+
     document.getElementById('btn-profile-delete').addEventListener('click', async () => {
         if (!activeTargetCowTag) return;
         const tag = activeTargetCowTag;
@@ -4483,6 +4561,8 @@ function openCattleDetailsModal(tagId) {
     // 2. Populate Bio Tab
     document.getElementById('bio-tag').textContent = cow.tagId;
     document.getElementById('bio-name').textContent = cow.name || 'Unnamed';
+    document.getElementById('bio-other-line').hidden = !cow.otherId;
+    document.getElementById('bio-other').textContent = cow.otherId || '';
     document.getElementById('bio-breed').textContent = cow.breed;
     document.getElementById('bio-dob').textContent = parseDob(cow.dob) ? cow.dob : 'Unknown';
 
@@ -4748,6 +4828,7 @@ function openCattleFormModal(tagId = null) {
         tagInput.value = cow.tagId;
 
         document.getElementById('form-name').value = cow.name || '';
+        document.getElementById('form-other-id').value = cow.otherId || '';
         ensureSelectOption(document.getElementById('form-gender'), cow.gender, cow.gender);
         ensureSelectOption(document.getElementById('form-status'), cow.status, cow.status);
         selectBreed(cow.breed);
@@ -5065,7 +5146,7 @@ function exportHerdToExcel() {
     const rows = currentCattleList.map(c => {
         const weight = weightSummary(c);
         return [
-            c.tagId, c.name, c.breed, c.gender, c.dob, c.status,
+            c.tagId, c.otherId, c.name, c.breed, c.gender, c.dob, c.status,
             (currentPaddockList.find(p => p.id === c.pasture) || {}).name || c.pasture,
             c.pregnant ? 'TRUE' : 'FALSE', c.expectedCalvingDate, c.inseminationMethod, c.dam, c.sire,
             weight ? weight.latest.kg : '', c.purchaseDate, c.purchasePrice || '', c.supplier, c.saleDate, c.salePrice || '', c.buyer
@@ -5929,7 +6010,8 @@ function currentPerformer() {
     return db.userName || (db.user && db.user.email) || 'Farm staff';
 }
 
-const CSV_IMPORT_NOTE = 'Profile imported via CSV spreadsheet.';
+const CSV_IMPORT_NOTE = 'Profile imported from a spreadsheet.';
+const OLD_IMPORT_NOTE = 'Profile imported via CSV spreadsheet.';   // what it said before Excel files
 
 /**
  * Saves imported cattle without destroying anything: animals are matched by
@@ -5945,7 +6027,7 @@ async function importCattle(incoming) {
     const present = obj => Object.fromEntries(Object.entries(obj).filter(([, v]) => !isBlank(v)));
     // Defaults are applied when an animal is created, never when it is updated.
     const newAnimalDefaults = {
-        name: '', breed: 'Nguni', gender: 'Cow', dob: '', status: 'Active', pasture: '',
+        otherId: '', name: '', breed: 'Nguni', gender: 'Cow', dob: '', status: 'Active', pasture: '',
         pregnant: false, expectedCalvingDate: null, inseminationMethod: null, dam: '', sire: '',
         purchaseDate: '', purchasePrice: 0, supplier: '', saleDate: null, salePrice: null, buyer: null, image: ''
     };
@@ -5969,7 +6051,7 @@ async function importCattle(incoming) {
         const seenIds = new Set(oldHistory.map(h => String(h.id)));
         const lastWeight = weightSummary(old);
         const sameWeight = h => h.details && h.details.estimated && lastWeight && lastWeight.latest.kg === h.details.weightKg;   // an export imported back
-        const extra = (raw.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seenIds.has(String(h.id)) && !seen.has(key(h)) && !sameWeight(h));
+        const extra = (raw.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && h.description !== OLD_IMPORT_NOTE && !seenIds.has(String(h.id)) && !seen.has(key(h)) && !sameWeight(h));
         delete patch.history;
         delete patch.image;
         merged.push({ ...old, ...patch, tagId: old.tagId, image: raw.image || old.image || '', history: [...oldHistory, ...extra] });

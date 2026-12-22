@@ -36,6 +36,7 @@ The app is at **cattle.seagers.co.za**. You must sign in to use it.
 
 ## Your herd
 - [Add and edit cattle](your-herd/add-and-edit-cattle.md)
+- [Merge two records of one animal](your-herd/merge-two-records.md)
 - [Add a photo](your-herd/photos.md)
 - [Link mothers, fathers and calves](your-herd/pedigree.md)
 - [Record pregnancies and calvings](your-herd/pregnancy-and-calving.md)

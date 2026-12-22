@@ -41,7 +41,7 @@ A paddock is optional when you add cattle, so start with the animals. Repeat the
 3. Choose **Breed** and **Gender**.
 4. Leave **Current Paddock (optional)** on **No paddock yet**.
 5. Tap **Save Cattle**.
-   ![The Add Cattle Record form with Tag ID DEMO-001, Breed Nguni and Gender Cow filled in](images/add-cattle-form.jpg)
+   ![The Add Cattle Record form with Tag ID DEMO-001 and Breed Nguni filled in, and the Other ID box left empty](images/add-cattle-form.jpg)
 6. Change the tag to `DEMO-002` and so on for the next animals.
 
 A message says `Cattle "DEMO-001" saved successfully.` Open **Cattle Herd** to see your animals. They show `No paddock yet` and sit on an **Unassigned** card on the **Dashboard**. See [Add and edit cattle](your-herd/add-and-edit-cattle.md).
@@ -66,7 +66,7 @@ The paddock appears on the map and in the **Paddock List**. See [Draw and edit p
 4. In **Move to**, choose `House Paddock`. The first option, **Choose a paddock**, is only a reminder to pick one.
 5. In **Reason for move**, type `Fresh grazing`.
 6. Tap **Confirm Move**.
-   ![The Move to another paddock form with House Paddock chosen and the reason Fresh grazing](images/move-form.jpg)
+   ![The Move to another paddock form with House Paddock chosen, Date moved filled in and the reason Fresh grazing](images/move-form.jpg)
 7. Tap the **Veterinary & Event Log** tab.
 
 The move is in the list, with today's date. See [Move cattle between paddocks](your-farm/move-cattle.md).

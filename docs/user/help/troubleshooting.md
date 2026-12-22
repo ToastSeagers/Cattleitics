@@ -72,6 +72,11 @@ Messages that come from the sign-in service are in English and can differ a litt
 - **Please type the breed, or pick one from the list.** You chose **Other (type it in)** and left the box empty.
 - **Cattle "X" saved successfully.** It worked.
 - **Could not save this animal: ...** The words after it say why. Check your internet.
+- **One animal is in the herd twice.** Open the one you want to keep and tap **Same as another animal**. See [Merge two records of one animal](../your-herd/merge-two-records.md).
+- **Only a farm owner or admin can merge animals.** Ask an owner or admin.
+- **X is now part of Y.** The merge worked.
+- **"X" or "Y" was changed or removed by someone else. Nothing was merged.** Open the animal again and check it.
+- **Could not merge these animals: ...** The words after it say why.
 - **"X" was changed or removed by someone else since you opened it. Nothing was saved. The latest version has been loaded, so please check it and try again.** A team member saved the same animal. Open it again and redo your change.
 - **Tag "X" is already used by another animal.** You changed a tag to one that exists. Choose a different tag.
 - **Animal "X" was not found.** Someone deleted it. Reload the page.

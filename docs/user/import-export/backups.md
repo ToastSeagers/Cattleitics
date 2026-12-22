@@ -21,7 +21,7 @@ This page is written for a computer, so it says "click". The same buttons work o
 2. Find the **Backup & Export Data** card.
 3. Click **Full backup (JSON)** for a full backup. Click **Spreadsheet (Excel)** for a spreadsheet.
    Above the buttons, a line says `Last full backup: ...` with the date. It says `never on this device` until you make one. The app remembers this on your own phone or computer only.
-   ![The Backup & Export Data card with the full backup and spreadsheet buttons](../images/backup-card.jpg)
+   ![The Backup & Export Data card with the Full backup (JSON) and Spreadsheet (Excel) buttons](../images/backup-card.jpg)
 4. Find the file in your **Downloads** folder.
 5. Copy it somewhere safe, away from your phone, for example email it to yourself or put it on a computer or memory stick.
 

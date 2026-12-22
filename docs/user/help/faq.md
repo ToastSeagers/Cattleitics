@@ -28,6 +28,9 @@ English only.
 **Can I try it with fake data first?**
 Yes. Make an account and add made-up animals. Delete them or keep going with real ones. Use tags like `DEMO-001` so you can tell them apart.
 
+**How do I know what changed in the app?**
+Tap **Updates** in the sidebar. On a phone, tap **More** first. The newest changes are at the top. Important ones also show once on the **Dashboard**, under **New in Cattleitics**.
+
 ## Your herd
 **Why does Total Herd show a bigger number than my active cattle?**
 **Total Herd** counts every record, including sold and deceased animals. The line under it counts only active animals.
@@ -102,7 +105,7 @@ Open **Data Settings**. Under **Farm Setup**, find **Farm location** and tap **C
 Yes. Invite them under **Data Settings**. See [Add people to your farm](../team/add-people.md).
 
 **Who can delete things?**
-Only owners and admins can delete animals, paddocks and history events. Members can add and edit.
+Only owners and admins can delete animals, paddocks and history events, or merge two animals. Members can add and edit.
 
 **Can two people edit at the same time?**
 Yes. If you both change the same animal, the second person to save sees a message and must redo the change. Nothing is lost silently.

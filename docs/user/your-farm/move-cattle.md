@@ -17,7 +17,7 @@ Record that an animal moved to another paddock. The app updates the map and head
 5. **Date moved** starts as today. Change it if the move happened earlier, so the grazing and rest days count from the right day.
 6. In **Reason for move**, type why. It starts as `Paddock rotation`.
 7. Tap **Confirm Move**.
-   ![The Move to another paddock form with House Paddock chosen and the reason Fresh grazing](../images/move-form.jpg)
+   ![The Move to another paddock form with House Paddock chosen, Date moved filled in and the reason Fresh grazing](../images/move-form.jpg)
 
 ## Steps: from the map
 1. In the sidebar, tap **Paddock Map**. On a phone, tap **Map**.

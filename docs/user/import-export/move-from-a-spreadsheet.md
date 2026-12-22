@@ -20,8 +20,8 @@ This page is written for a computer, so it says "click".
 4. Save the file.
 5. In the sidebar, click **Data Settings**.
 6. Find **Import Spreadsheet Data**. Click the box **Click to import Excel, CSV or JSON** and choose your file.
-   ![The Import Spreadsheet Data card with the import box and the template download button](../images/import-card.jpg)
-7. If your herd already has animals, read **Check before importing** (see below), then click **Import**.
+   ![The Import Spreadsheet Data card with the box Click to import Excel, CSV or JSON and the Download Excel template button](../images/import-card.jpg)
+7. If **Check before importing** opens (see below), read it, then click **Import**.
 8. Read the message. Then open **Cattle Herd** and check a few animals.
 
 When it works, the message says `Imported: N cattle added, N updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` Rows that were skipped are listed under it.
@@ -31,22 +31,29 @@ On the first-time setup screen, click **Choose your completed file** instead.
 Only the first sheet of an Excel file is read. Keep your herd list on that sheet.
 
 ## Check before importing
-When your herd already has animals, nothing is saved until you click **Import**. **Cancel**, or closing the box, saves nothing. It says, for example: `This file has 108 animals: 70 new, 8 already in your herd (they will be updated), and 30 that may already be in your herd under another tag. Nothing is deleted.`
+This box opens when your herd already has animals. It also opens when one animal seems to be in your file twice. Nothing is saved until you click **Import**. **Cancel**, or closing the box, saves nothing. It says, for example: `This file has 108 animals: 70 new, 8 already in your herd (they will be updated), and 30 that may already be in your herd under another tag. Nothing is deleted.`
 
-Under **These look like animals you already have.** are rows whose tag is not an exact match, but which are probably an animal you already have. Each one shows the row's tag and name, and `Same animal as <tag>, <name>, born <date>. It keeps the tag <tag>.`
+Under **These look like animals you already have.** are rows whose tag is not an exact match, but which are probably an animal you already have. Each one shows the row's tag and name, and `Same animal as <tag>, <name>, born <date>. It keeps the tag <tag>.` If that animal has no **Other ID** yet, the line also says the row's tag becomes its Other ID, so the number in your file is not lost.
 - Leave the tick, and the row updates that animal. It keeps its old tag.
 - Remove the tick, and the row is added as a new animal.
 
-The box also lists the rows with problems, such as `Line 4: ...`. With an empty herd on the first-time setup screen, there is no check.
+Under **These rows look like another row in your file.** are pairs of rows that seem to be one animal. Each one shows `Same animal as the row <tag>, <name>. It keeps the tag <tag>, and <this row's tag> becomes its Other ID.`
+- Leave the tick, and the two rows become one animal. The first row keeps its tag and takes what it lacks from the second.
+- Remove the tick, and both are added.
+
+The first line may then end with, for example, `1 row in the file looks like another row.`
+
+The box also lists the rows with problems, such as `Line 4: ...`. With an empty herd, and no rows that look alike, there is no check.
 
 ## The columns
 Columns are found by the names in the first row. The order does not matter and extra columns are ignored. Capital letters, spaces and brackets in the name do not matter either.
 
-The template has its columns in this order: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant (TRUE/FALSE), Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR), Buyer.
+The template has its columns in this order: Tag ID, Other ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant (TRUE/FALSE), Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR), Buyer.
 
 | Column | What goes in it | Allowed values | Example |
 |---|---|---|---|
 | **Tag ID** | The ear tag or brand number. Required. | Any text. Also accepted as `Tag`, `Ear Tag` or `Tag Number`. Spaces are trimmed and letters made capital. | `NGU-001` |
+| **Other ID** | A second number, such as a birth number or old tag. Optional. | Any text. Also accepted as `Birth ID`, `Birth Number`, `Old Tag` or `Second ID`. Spaces are trimmed and letters made capital. | `B19-07` |
 | **Name** | The animal's name. | Any text. | `Bessie` |
 | **Breed** | The breed. | Any text. If empty on a new animal, it becomes `Nguni`. | `Bonsmara` |
 | **Gender** | Cow, bull and so on. | `Cow`, `Bull`, `Heifer`, `Steer`, `Calf`. Also `Female` (read as Cow) and `Male` (read as Bull). Also accepted as `Sex`. If empty on a new animal, it becomes `Cow`. | `Heifer` |
@@ -71,17 +78,18 @@ A weight adds a history entry dated today, `Estimated 380 kg (from a spreadsheet
 Photos and other history cannot be imported from a spreadsheet.
 
 ## How matching works
-The app first matches each row to an animal by its **Tag ID**, after trimming spaces and making letters capital. `ngu-001` and `NGU-001` are the same animal. When the tag is not an exact match, it may still suggest an animal for you to check.
+The app first matches each row to an animal by its **Tag ID**, after trimming spaces and making letters capital. `ngu-001` and `NGU-001` are the same animal. When the tag is not an exact match, it may still suggest an animal for you to check. It compares rows in your file with each other in the same way.
 
 | If the tag... | The app... |
 |---|---|
 | is like a tag in your herd | Suggests the same animal when the tags match once spaces, dashes and other punctuation are ignored, or one tag is the other with extra words after it (`B24 - 18` or `B24-18 ZEN` for `B24-18`). You decide. |
-| is new, but the name is one you have | Suggests the same animal if the dates of birth agree, or one of them is empty. You decide. |
-| is new | Adds a new animal. Empty cells get the standard values, such as breed `Nguni`. It starts a history with `Profile imported via CSV spreadsheet.` |
+| is the **Other ID** of an animal, or the row's **Other ID** matches an animal | Suggests the same animal. You decide. |
+| is new, but the name is one you have | Suggests the same animal if the dates of birth are no more than about two months apart, or one is empty. Anything from the first number on is ignored, so `Zen 11/24` matches `Zen`. Names with fewer than 3 letters are ignored. You decide. |
+| is new | Adds a new animal. Empty cells get the standard values, such as breed `Nguni`. It starts a history with `Profile imported from a spreadsheet.` |
 | already exists | Updates that animal. |
-| appears twice in the file | Keeps the first row and skips the second. The app tells you the line number. |
+| is exactly the same on two rows | Keeps the first row and skips the second. The app tells you the line number. |
 
-This is only a suggestion, and you decide. The app does not compare rows in the file with each other: if one animal is in the file twice under two different tags, both rows come in. Each animal in your herd is offered only once.
+This is only a suggestion, and you decide. The app can miss a pair, so read the box. Each animal in your herd is offered only once.
 
 **Keep only the tag in Tag ID** and put the name in **Name**. A cell like `B24-18 "ZEN"` is a different tag from `B24-18`.
 
@@ -134,10 +142,11 @@ Rows with problems are listed as `Line 4: NGU-007: <message>`. The app shows the
 - **`This is not an Excel file. Choose a file ending in .xlsx.`** The name ends in `.xlsx`, but the file is something else.
 - **`This browser is too old to open Excel files. Update it, or save the sheet as CSV.`**
 - **`The spreadsheet could not be imported: ...`** The words after it say why. If the save failed, check your connection and try again.
-- **I imported and now have animals twice.** The two copies have different tags, so the app took them for different animals. Open the extra animal and delete it, or ask for help. Next time, keep only the tag in **Tag ID**, and read the **Check before importing** box before you click **Import**.
+- **I imported and now have animals twice.** The app took the two copies for different animals. Open the one you want to keep and tap **Same as another animal**. See [Merge two records of one animal](../your-herd/merge-two-records.md). Next time, keep only the tag in **Tag ID**, and read the **Check before importing** box before you click **Import**.
 - **Tags look different after import.** Capital letters and trimmed spaces. This is on purpose.
 
 ## Related pages
 - [Back up your data](backups.md)
 - [Add and edit cattle](../your-herd/add-and-edit-cattle.md)
+- [Merge two records of one animal](../your-herd/merge-two-records.md)
 - [Troubleshooting](../help/troubleshooting.md)

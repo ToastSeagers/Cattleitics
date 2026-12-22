@@ -1027,6 +1027,33 @@ class CattleiticsDB {
     }
 
     /**
+     * Folds `dropTag` into `keepTag`: they are the same animal entered twice. The kept
+     * animal keeps its tag and details, takes what it lacks from the other, and gets the
+     * other's history; links to the other tag move to the kept one. In the cloud one
+     * database function does all of it, so it can never be left half done.
+     */
+    async mergeCows(keepTag, dropTag, performer) {
+        if (this.mode === 'supabase') {
+            if (!this.farmId) throw new Error("No active farm");
+            const { data, error } = await this.supabase.rpc('merge_cattle', { p_farm_id: this.farmId, p_keep: keepTag, p_drop: dropTag, p_performer: performer || '' });
+            if (error) {
+                if (error.message === 'NOT_FOUND') throw new Error(`"${keepTag}" or "${dropTag}" was changed or removed by someone else. Nothing was merged.`);
+                throw error;
+            }
+            if (data && data.spare_image) this._removePhotos([data.spare_image]);
+            this._photoByTag.delete(dropTag);
+            return true;
+        }
+        const list = await this.getAllCattle();
+        const keep = list.find(c => c.tagId === keepTag), drop = list.find(c => c.tagId === dropTag);
+        if (!keep || !drop || keep === drop) throw new Error(`"${keepTag}" or "${dropTag}" is no longer in the herd. Nothing was merged.`);
+        await this.saveCow(mergedAnimal(keep, drop, performer));
+        await this.replaceTagReferences(dropTag, keepTag, keepTag);
+        await this.deleteCow(dropTag);
+        return true;
+    }
+
+    /**
      * Renames an animal's tag as one operation. In the cloud the same row is
      * updated (so its history stays attached); offline the new record is
      * written and the old one removed inside a single transaction.
@@ -1611,7 +1638,7 @@ class CattleiticsDB {
 
     _dbRowToAppFormat(row, historyRows = []) {
         return {
-            tagId: row.tag_id, name: row.name || '', breed: row.breed || 'Nguni',
+            tagId: row.tag_id, otherId: row.other_id || '', name: row.name || '', breed: row.breed || 'Nguni',
             gender: row.gender || 'Cow', dob: row.dob || '', status: row.status || 'Active',
             pregnant: row.pregnant || false, expectedCalvingDate: row.expected_calving_date || null,
             inseminationMethod: row.insemination_method || null, dam: row.dam || '',
@@ -1628,7 +1655,7 @@ class CattleiticsDB {
     _appFormatToDbRow(cowData) {
         return {
             farm_id: this.farmId,
-            tag_id: cowData.tagId, name: cowData.name || '', breed: cowData.breed || 'Nguni',
+            tag_id: cowData.tagId, other_id: cowData.otherId || '', name: cowData.name || '', breed: cowData.breed || 'Nguni',
             gender: cowData.gender || 'Cow', dob: cowData.dob || '', status: cowData.status || 'Active',
             pregnant: cowData.pregnant || false, expected_calving_date: cowData.expectedCalvingDate || null,
             insemination_method: cowData.inseminationMethod || null, dam: cowData.dam || '',
@@ -1708,7 +1735,7 @@ class CattleiticsDB {
 // While the app shows the saved offline copy, every method that changes data refuses with one clear message
 // (the app shows it as a single toast), so nothing can fail in an odd way half-way through.
 ['saveCow', 'addHistoryBulk', 'deleteHistoryEntry', 'deleteCow', 'renameCow', 'replaceTagReferences',
- 'bulkSaveCattle', 'clearAllCattle', 'saveTask', 'deleteTask', 'savePaddock', 'deletePaddock', 'savePaddocks',
+ 'bulkSaveCattle', 'mergeCows', 'clearAllCattle', 'saveTask', 'deleteTask', 'savePaddock', 'deletePaddock', 'savePaddocks',
  'saveSetting', 'updateFarm', 'joinFarm', 'removeFarmMember', 'updateFarmMemberRole', 'switchFarm',
  'adminAccessFarm', 'exitSupportMode', 'updatePassword', 'changePassword'].forEach(function (name) {
     const original = CattleiticsDB.prototype[name];

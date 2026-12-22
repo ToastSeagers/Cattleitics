@@ -3626,3 +3626,10 @@ body.herd-selecting #cattle-view { padding-bottom: 6rem; }
 .attention-item.is-soon .attention-level { color: var(--warning); }
 .attention-item.is-ready .attention-level { color: var(--success); }
 .attention-more { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--text-muted); }
+
+/* Updates: the Dashboard card and the full list */
+.updates-card h4, .updates-list h4 { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
+.updates-card h4 small, .updates-list h4 small { font-weight: 400; margin-left: 0.4rem; }
+.updates-card ul, .updates-list ul { margin: 0 0 0.5rem 1.2rem; }
+.updates-card li, .updates-list li { margin-bottom: 0.25rem; }
+.updates-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }

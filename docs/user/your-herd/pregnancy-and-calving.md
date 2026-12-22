@@ -53,7 +53,7 @@ What the app does:
 - **With a tag**, the calf is added to your herd in the same step. The cow is its dam. The sire is filled in when the cow's **Insemination Method** names a bull that is in your herd, by tag number or by name. The calf is born on the event date, and has the cow's breed and paddock. The birth weight becomes its first weighing.
 - **Without a tag**, only the cow's history is updated. Add the calf later, as described below.
 - **Stillborn**: nothing is added to the herd. The cow's history says `Calved: stillborn calf.`
-- The cow is no longer marked pregnant, and her **Expected Calving Date** is cleared. A **Heifer** becomes a **Cow**.
+- The cow is no longer marked pregnant, and her **Expected Calving Date** is cleared. A **Heifer** becomes a **Cow** by herself, for a live or a stillborn calf.
 
 This works for one animal at a time. It is not offered when you log an event for several animals.
 

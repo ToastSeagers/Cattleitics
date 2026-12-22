@@ -420,7 +420,7 @@ function buildGrazingReport() {
 function valueBasis(e) {
     if (e.basis === 'head') return 'Price per animal in calf';
     const rate = ' at R' + e.perKg + ' a kg';
-    return e.basis === 'weighed' ? formatKg(e.kg) + ' on ' + reportDate(e.weighed) + rate : 'Typical ' + formatKg(e.kg) + rate;
+    return e.basis === 'weighed' ? formatKg(e.kg) + (e.estimated ? ' estimated' : '') + ' on ' + reportDate(e.weighed) + rate : 'Typical ' + formatKg(e.kg) + rate;
 }
 
 function buildValueReport() {
