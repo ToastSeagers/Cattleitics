@@ -2,7 +2,7 @@
 _Written for Cattleitics version 1.0._
 
 ## What you will do
-Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using a spreadsheet file (CSV). You save hours of typing, and you can repeat the import later to update many animals at once.
+Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using an Excel file (`.xlsx`). A spreadsheet file (CSV) is also accepted. You save hours of typing, and you can repeat the import later to update many animals at once.
 
 This page is written for a computer, so it says "click".
 
@@ -14,20 +14,35 @@ This page is written for a computer, so it says "click".
 > **Example only.** The dates, products and amounts on this page are examples to show how Cattleitics works. They are not advice. Ask your own vet for vaccination, dosing and withdrawal-period advice for your herd. For tax, contracts, brand registration or movement permits, ask a qualified adviser or the relevant authority.
 
 ## Steps
-1. Get the template. In **Data Settings**, click **Download CSV template** under the import box. On the setup screen you see when you first sign in, click **Download Template**. Either one saves `cattleitics_herd_template.csv`.
-2. Open the file in your spreadsheet program. Read the safety tips below first, so Excel does not change your tags and dates.
-3. Replace the example row with your own animals. Only **Tag ID** is required.
-4. Save as **CSV UTF-8 (Comma delimited)**. A comma or a semicolon separator both work.
+1. Get the template. In **Data Settings**, click **Download Excel template** under the import box. On the setup screen you see when you first sign in, click **Download Template**. Either one saves `cattleitics_herd_template.xlsx`.
+2. Open the file in Excel, LibreOffice or Google Sheets. Every column is set to text, so tags like `22-7` or `007` and typed dates stay as you typed them.
+3. Replace the two example rows with your own animals. Only **Tag ID** is required. Keep only the tag in **Tag ID** and put the name in **Name**.
+4. Save the file.
 5. In the sidebar, click **Data Settings**.
-6. Find **Import Spreadsheet Data**. Click the box **Click to Import CSV or JSON** and choose your file. A note under it says that animals with a tag already in your herd are updated and nothing is deleted.
-   ![The Import Spreadsheet Data card with the Click to Import CSV or JSON box and the Download CSV template button](../images/import-card.jpg)
-7. Read the message. It says how many animals were added and updated, and lists any rows that were skipped.
-8. Open **Cattle Herd** and check a few animals.
+6. Find **Import Spreadsheet Data**. Click the box **Click to import Excel, CSV or JSON** and choose your file.
+   ![The Import Spreadsheet Data card with the import box and the template download button](../images/import-card.jpg)
+7. If your herd already has animals, read **Check before importing** (see below), then click **Import**.
+8. Read the message. Then open **Cattle Herd** and check a few animals.
 
-On the first-time setup screen, click **Choose your completed CSV file** instead.
+When it works, the message says `Imported: N cattle added, N updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` Rows that were skipped are listed under it.
+
+On the first-time setup screen, click **Choose your completed file** instead.
+
+Only the first sheet of an Excel file is read. Keep your herd list on that sheet.
+
+## Check before importing
+When your herd already has animals, nothing is saved until you click **Import**. **Cancel**, or closing the box, saves nothing. It says, for example: `This file has 108 animals: 70 new, 8 already in your herd (they will be updated), and 30 that may already be in your herd under another tag. Nothing is deleted.`
+
+Under **These look like animals you already have.** are rows whose tag is not an exact match, but which are probably an animal you already have. Each one shows the row's tag and name, and `Same animal as <tag>, <name>, born <date>. It keeps the tag <tag>.`
+- Leave the tick, and the row updates that animal. It keeps its old tag.
+- Remove the tick, and the row is added as a new animal.
+
+The box also lists the rows with problems, such as `Line 4: ...`. With an empty herd on the first-time setup screen, there is no check.
 
 ## The columns
 Columns are found by the names in the first row. The order does not matter and extra columns are ignored. Capital letters, spaces and brackets in the name do not matter either.
+
+The template has its columns in this order: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant (TRUE/FALSE), Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR), Buyer.
 
 | Column | What goes in it | Allowed values | Example |
 |---|---|---|---|
@@ -35,7 +50,7 @@ Columns are found by the names in the first row. The order does not matter and e
 | **Name** | The animal's name. | Any text. | `Bessie` |
 | **Breed** | The breed. | Any text. If empty on a new animal, it becomes `Nguni`. | `Bonsmara` |
 | **Gender** | Cow, bull and so on. | `Cow`, `Bull`, `Heifer`, `Steer`, `Calf`. Also `Female` (read as Cow) and `Male` (read as Bull). Also accepted as `Sex`. If empty on a new animal, it becomes `Cow`. | `Heifer` |
-| **Date of Birth** | Date of birth. | `2019-05-15`, `2019/05/15` or `15/05/2019`. Day first, so `05/06/2019` is 5 June. Also accepted as `DOB` or `Birth Date`. | `2019-05-15` |
+| **Date of Birth** | Date of birth. | A real Excel date, or typed as `2019-05-15`, `2019/05/15` or `15/05/2019`. Day first, so `05/06/2019` is 5 June. Also accepted as `DOB` or `Birth Date`. | `2019-05-15` |
 | **Status** | Where the animal stands. | `Active`, `Sold`, `Deceased`, `Missing`. Also `Dead` or `Died` (read as Deceased), and `Lost` or `Stolen` (read as Missing). If empty on a new animal, it becomes `Active`. | `Active` |
 | **Current Paddock** | The paddock now. | The name or id of a paddock already in Cattleitics. Capitals do not matter. Optional. | `House Paddock` |
 | **Is Pregnant (TRUE/FALSE)** | In calf or not. | `TRUE`, `YES`, `Y`, `1` or `FALSE`, `NO`, `N`, `0`. | `TRUE` |
@@ -43,6 +58,7 @@ Columns are found by the names in the first row. The order does not matter and e
 | **Insemination Method** | How she was served. | Any text. | `AI` |
 | **Dam Tag** | The mother's tag. | A tag. Make sure that animal is in your herd. | `NGU-014` |
 | **Sire Tag** | The father's tag. | A tag. Make sure that animal is in your herd. | `NGU-100` |
+| **Estimated Weight (kg)** | What the animal weighs, as well as you can judge. Optional. | A number from 1 to 2500. Also accepted as `Weight`, `Weight (kg)` or `Last Weight`. | `380` |
 | **Purchase Date** | When you bought it. | A date. | `2020-03-10` |
 | **Purchase Price (ZAR)** | What you paid. | A number. `12000`, `R12 000`, `12,000` and `12000,50` all work. | `12000` |
 | **Supplier** | Who you bought from. | Any text. | `Local Auction` |
@@ -50,16 +66,24 @@ Columns are found by the names in the first row. The order does not matter and e
 | **Sale Price (ZAR)** | What you were paid. | A number, as for **Purchase Price (ZAR)**. | `15000` |
 | **Buyer** | Who bought it. | Any text. | `Example Buyer` |
 
-Photos and event history cannot be imported from a CSV file.
+A weight adds a history entry dated today, `Estimated 380 kg (from a spreadsheet).`, and counts as an estimated weight. If the animal's latest weight is already that number, nothing is added.
+
+Photos and other history cannot be imported from a spreadsheet.
 
 ## How matching works
-The app matches each row to an animal by its **Tag ID**, after trimming spaces and making letters capital. `ngu-001` and `NGU-001` are the same animal.
+The app first matches each row to an animal by its **Tag ID**, after trimming spaces and making letters capital. `ngu-001` and `NGU-001` are the same animal. When the tag is not an exact match, it may still suggest an animal for you to check.
 
 | If the tag... | The app... |
 |---|---|
+| is like a tag in your herd | Suggests the same animal when the tags match once spaces, dashes and other punctuation are ignored, or one tag is the other with extra words after it (`B24 - 18` or `B24-18 ZEN` for `B24-18`). You decide. |
+| is new, but the name is one you have | Suggests the same animal if the dates of birth agree, or one of them is empty. You decide. |
 | is new | Adds a new animal. Empty cells get the standard values, such as breed `Nguni`. It starts a history with `Profile imported via CSV spreadsheet.` |
 | already exists | Updates that animal. |
 | appears twice in the file | Keeps the first row and skips the second. The app tells you the line number. |
+
+This is only a suggestion, and you decide. The app does not compare rows in the file with each other: if one animal is in the file twice under two different tags, both rows come in. Each animal in your herd is offered only once.
+
+**Keep only the tag in Tag ID** and put the name in **Name**. A cell like `B24-18 "ZEN"` is a different tag from `B24-18`.
 
 ## What an import keeps and what it changes
 - **Keeps:** photos, history, and animals that are not in the file. Nothing is deleted.
@@ -68,24 +92,22 @@ The app matches each row to an animal by its **Tag ID**, after trimming spaces a
 - **Does not create:** paddocks. A **Current Paddock** that does not exist is left empty (`No paddock yet`), and the row is still imported.
 - **Skips a whole row** if one cell in it is wrong. The rest of the file still imports.
 
-## Safety tips for Excel and LibreOffice
-Excel often changes data when it opens a CSV. Avoid these problems:
+## If you use a CSV file
+The Excel template needs none of this. A CSV file is also accepted, but Excel often changes data when it opens one:
+- Open Excel first, then use **Data**, **From Text/CSV**, and set **Tag ID** and every date column to **Text**.
+- Type dates as `2019-05-15`.
+- Save as **CSV UTF-8**. A comma or a semicolon separator both work.
 
-1. Do not double-click the file. Open Excel first, then use **Data**, **From Text/CSV**.
-2. Set the **Tag ID** and every date column to **Text** before loading, so tags like `007` keep their zeros and dates stay as you typed them.
-3. In LibreOffice, the text import box lets you choose **Text** for a column. Do the same there.
-4. Type dates as `2019-05-15`. That form cannot be mixed up between day and month.
-5. Save as **CSV UTF-8**. Plain **CSV** can turn letters such as e with an accent into odd symbols.
-6. Check the file in Notepad before importing. Dates and tags should look as you want.
+## Changing many animals at once
+1. In **Data Settings**, click **Spreadsheet (Excel)**. It saves `cattleitics_herd_<date>.xlsx`.
+2. Change the cells in Excel and save the file.
+3. Import the file again.
 
-The steps above for Excel and LibreOffice are general. Menu names change between versions.
-
-## Opening the Cattleitics export
-**Spreadsheet (CSV)** in **Data Settings** gives a file you can open in Excel. Use the same safety tips. Good to know:
+Good to know:
 - It lists every animal, including sold and deceased ones.
+- It has the same columns as the template. The weight column holds each animal's latest weight.
 - **Current Paddock** shows the paddock's name. It imports back into the same farm, and a paddock id works too.
 - It does not include photos or history. Use **Full backup (JSON)** for those. See [Back up your data](backups.md).
-- A cell that starts with `=`, `+`, `-` or `@` gets a `'` in front so Excel does not treat it as a formula. The import removes it again.
 
 ## What happens next
 New animals appear in **Cattle Herd** and on the **Dashboard**. Animals with a valid **Current Paddock** appear on the **Paddock Map**. The others appear on the **Unassigned** card.
@@ -104,8 +126,15 @@ Rows with problems are listed as `Line 4: NGU-007: <message>`. The app shows the
 - **`Paddock "X" is not on this farm, so the paddock was not set (use a paddock name from Paddocks, or leave it empty)`** Add the paddock first, or fix the name, then import again. This is a note, not an error.
 - **`X: the tag is already on line N, so this duplicate row was skipped and the first one kept`** The same tag is in the file twice. Fix the second row if it is a different animal.
 - **`No animals were imported.`** Every row had a problem. Read the lines under the message.
-- **`Please choose a .csv or .json file.`** Save your sheet as CSV first.
-- **`The spreadsheet could not be saved: ...`** The save failed. Check your connection and try again.
+- **`Weight "X" is not a weight in kilograms`** Type a number from 1 to 2500.
+- **`Please choose an Excel (.xlsx), .csv or .json file.`** The file is the wrong kind.
+- **`This is an old .xls file. In Excel choose File, Save As, Excel Workbook (.xlsx) and try again.`** Do as it says.
+- **`This workbook is protected with a password. Remove the password in Excel, save and try again.`**
+- **`This file is over 5 MB. Keep only the herd list sheet and try again.`**
+- **`This is not an Excel file. Choose a file ending in .xlsx.`** The name ends in `.xlsx`, but the file is something else.
+- **`This browser is too old to open Excel files. Update it, or save the sheet as CSV.`**
+- **`The spreadsheet could not be imported: ...`** The words after it say why. If the save failed, check your connection and try again.
+- **I imported and now have animals twice.** The two copies have different tags, so the app took them for different animals. Open the extra animal and delete it, or ask for help. Next time, keep only the tag in **Tag ID**, and read the **Check before importing** box before you click **Import**.
 - **Tags look different after import.** Capital letters and trimmed spaces. This is on purpose.
 
 ## Related pages

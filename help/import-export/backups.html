@@ -46,14 +46,14 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><strong>Spreadsheet (CSV)</strong> (<code>cattleitics_backup_&lt;date&gt;.csv</code>)</td>
-<td>One row per animal, with the main details and money records.</td>
+<td><strong>Spreadsheet (Excel)</strong> (<code>cattleitics_herd_&lt;date&gt;.xlsx</code>)</td>
+<td>One row per animal, with the main details, latest weight and money records.</td>
 <td>Photos, history, tasks, paddock drawings.</td>
 <td>Opening in Excel. Sharing a list with a buyer or adviser.</td>
 </tr>
 <tr>
 <td><strong>Full backup (JSON)</strong> (<code>cattleitics_backup_&lt;date&gt;.json</code>)</td>
-<td>Everything: animals with photos and history, tasks, paddocks and their boundaries, farm name and location.</td>
+<td>Everything: animals with photos and history, tasks, paddocks and their boundaries, farm name and location, your prices and your dosing products.</td>
 <td>Team members.</td>
 <td>A complete backup you can restore.</td>
 </tr>
@@ -62,9 +62,9 @@
 <ol>
 <li>In the sidebar, click <strong>Data Settings</strong>. On a phone, tap <strong>More</strong>, then <strong>Data Settings</strong>.</li>
 <li>Find the <strong>Backup &amp; Export Data</strong> card.</li>
-<li>Click <strong>Full backup (JSON)</strong> for a full backup. Click <strong>Spreadsheet (CSV)</strong> for a spreadsheet.
+<li>Click <strong>Full backup (JSON)</strong> for a full backup. Click <strong>Spreadsheet (Excel)</strong> for a spreadsheet.
 Above the buttons, a line says <code>Last full backup: ...</code> with the date. It says <code>never on this device</code> until you make one. The app remembers this on your own phone or computer only.
-<img src="../images/backup-card.jpg" alt="The Backup &amp; Export Data card with the Full backup (JSON) and Spreadsheet (CSV) buttons" width="716" height="654" loading="lazy" decoding="async"></li>
+<img src="../images/backup-card.jpg" alt="The Backup &amp; Export Data card with the full backup and spreadsheet buttons" width="716" height="654" loading="lazy" decoding="async"></li>
 <li>Find the file in your <strong>Downloads</strong> folder.</li>
 <li>Copy it somewhere safe, away from your phone, for example email it to yourself or put it on a computer or memory stick.</li>
 </ol>
@@ -74,7 +74,7 @@ Above the buttons, a line says <code>Last full backup: ...</code> with the date.
 <p>Restoring adds your backup&#39;s records to the farm. It does not delete anything.</p>
 <ol>
 <li>In <strong>Data Settings</strong>, find <strong>Import Spreadsheet Data</strong>.</li>
-<li>Click the box <strong>Click to Import CSV or JSON</strong>, and choose your <code>.json</code> backup.</li>
+<li>Click the box <strong>Click to import Excel, CSV or JSON</strong>, and choose your <code>.json</code> backup.</li>
 <li>Read the box called <strong>Restore this backup?</strong>. It says how many animals, paddocks and tasks are new and how many are already there.</li>
 <li>Click <strong>Restore</strong>.</li>
 <li>If the backup is from a farm with a different name, the app asks <strong>Rename your farm?</strong>. Click <strong>Keep &quot;<your farm name>&quot;</strong> to leave the name alone.
@@ -87,6 +87,7 @@ Above the buttons, a line says <code>Last full backup: ...</code> with the date.
 <li><strong>Animals not in the backup</strong> stay as they are.</li>
 <li><strong>Paddocks</strong> are added if you do not have one with the same internal code. Existing paddocks are not changed.</li>
 <li><strong>Tasks</strong> are added unless you already have one with the same title, due date and target.</li>
+<li><strong>Prices and dosing products</strong> are brought back only if the farm has none.</li>
 <li><strong>Nothing is removed.</strong> An animal you deleted comes back. Records you changed after the backup are overwritten with the backup&#39;s values.</li>
 </ul>
 <h2 id="steps-start-again-from-a-backup">Steps: start again from a backup</h2>
@@ -102,7 +103,7 @@ Above the buttons, a line says <code>Last full backup: ...</code> with the date.
 <p>Your records show in <strong>Cattle Herd</strong>, on the <strong>Dashboard</strong> and on the <strong>Paddock Map</strong>.</p>
 <h2 id="common-problems">Common problems</h2>
 <ul>
-<li><strong><code>No cattle records found to export.</code></strong> There are no animals to put in a CSV.</li>
+<li><strong><code>No cattle records found to export.</code></strong> There are no animals to put in a spreadsheet.</li>
 <li><strong><code>No records found to export.</code></strong> There is nothing at all to put in a JSON file.</li>
 <li><strong><code>Failed to read this file. Ensure it is a valid Cattleitics backup (.json).</code></strong> The file is not a Cattleitics JSON backup, or it was damaged. Try an earlier one.</li>
 <li><strong><code>This file is not a usable backup: ... Nothing was changed.</code></strong> The text after the colon says what is wrong, for example <code>the list of animals (&quot;cattle&quot;) is missing.</code> Use a backup made with <strong>Full backup (JSON)</strong>.</li>
@@ -131,7 +132,7 @@ Above the buttons, a line says <code>Last full backup: ...</code> with the date.
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>
 <h2>Import and export</h2><ul><li><a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a></li><li><a href="../import-export/backups.html" aria-current="page">Back up your data</a></li></ul>
-<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li><li><a href="../making-it-useful/herd-value-and-selling.html">See what your herd is worth and who to sell</a></li><li><a href="../making-it-useful/reports-and-printouts.html">Print a report</a></li></ul>
+<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li><li><a href="../making-it-useful/herd-value-and-selling.html">See what your herd is worth and who to sell</a></li><li><a href="../making-it-useful/reports-and-printouts.html">Print a report</a></li><li><a href="../making-it-useful/dosing-and-budget.html">Work out doses and budget</a></li></ul>
 <h2>Help</h2><ul><li><a href="../help/troubleshooting.html">Troubleshooting</a></li><li><a href="../help/faq.html">Questions and answers</a></li><li><a href="../help/glossary.html">Glossary</a></li></ul>
 <h2>About</h2><ul><li><a href="../about/your-data-and-privacy.html">Your data and privacy</a></li><li><a href="../about/terms.html">Terms</a></li></ul>
 </nav>

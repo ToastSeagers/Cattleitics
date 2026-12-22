@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Move from a spreadsheet | Cattleitics Help</title>
-<meta name="description" content="Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using a spreadsheet file (CSV). You save hours of typing, and you can repeat the import later to update many animals...">
+<meta name="description" content="Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using an Excel file (.xlsx). A spreadsheet file (CSV) is also accepted. You save hours of typing, and you can repeat...">
 <link rel="canonical" href="https://cattle.seagers.co.za/help/import-export/move-from-a-spreadsheet.html">
 <link rel="stylesheet" href="../help.css">
 </head>
@@ -28,7 +28,7 @@
 <h1 id="move-from-a-spreadsheet">Move from a spreadsheet</h1>
 <p><em>Written for Cattleitics version 1.0.</em></p>
 <h2 id="what-you-will-do">What you will do</h2>
-<p>Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using a spreadsheet file (CSV). You save hours of typing, and you can repeat the import later to update many animals at once.</p>
+<p>Bring your herd from an Excel or LibreOffice sheet into Cattleitics in one go, using an Excel file (<code>.xlsx</code>). A spreadsheet file (CSV) is also accepted. You save hours of typing, and you can repeat the import later to update many animals at once.</p>
 <p>This page is written for a computer, so it says &quot;click&quot;.</p>
 <h2 id="before-you-start">Before you start</h2>
 <ul>
@@ -41,19 +41,30 @@
 </blockquote>
 <h2 id="steps">Steps</h2>
 <ol>
-<li>Get the template. In <strong>Data Settings</strong>, click <strong>Download CSV template</strong> under the import box. On the setup screen you see when you first sign in, click <strong>Download Template</strong>. Either one saves <code>cattleitics_herd_template.csv</code>.</li>
-<li>Open the file in your spreadsheet program. Read the safety tips below first, so Excel does not change your tags and dates.</li>
-<li>Replace the example row with your own animals. Only <strong>Tag ID</strong> is required.</li>
-<li>Save as <strong>CSV UTF-8 (Comma delimited)</strong>. A comma or a semicolon separator both work.</li>
+<li>Get the template. In <strong>Data Settings</strong>, click <strong>Download Excel template</strong> under the import box. On the setup screen you see when you first sign in, click <strong>Download Template</strong>. Either one saves <code>cattleitics_herd_template.xlsx</code>.</li>
+<li>Open the file in Excel, LibreOffice or Google Sheets. Every column is set to text, so tags like <code>22-7</code> or <code>007</code> and typed dates stay as you typed them.</li>
+<li>Replace the two example rows with your own animals. Only <strong>Tag ID</strong> is required. Keep only the tag in <strong>Tag ID</strong> and put the name in <strong>Name</strong>.</li>
+<li>Save the file.</li>
 <li>In the sidebar, click <strong>Data Settings</strong>.</li>
-<li>Find <strong>Import Spreadsheet Data</strong>. Click the box <strong>Click to Import CSV or JSON</strong> and choose your file. A note under it says that animals with a tag already in your herd are updated and nothing is deleted.
-<img src="../images/import-card.jpg" alt="The Import Spreadsheet Data card with the Click to Import CSV or JSON box and the Download CSV template button" width="716" height="854" loading="lazy" decoding="async"></li>
-<li>Read the message. It says how many animals were added and updated, and lists any rows that were skipped.</li>
-<li>Open <strong>Cattle Herd</strong> and check a few animals.</li>
+<li>Find <strong>Import Spreadsheet Data</strong>. Click the box <strong>Click to import Excel, CSV or JSON</strong> and choose your file.
+<img src="../images/import-card.jpg" alt="The Import Spreadsheet Data card with the import box and the template download button" width="716" height="854" loading="lazy" decoding="async"></li>
+<li>If your herd already has animals, read <strong>Check before importing</strong> (see below), then click <strong>Import</strong>.</li>
+<li>Read the message. Then open <strong>Cattle Herd</strong> and check a few animals.</li>
 </ol>
-<p>On the first-time setup screen, click <strong>Choose your completed CSV file</strong> instead.</p>
+<p>When it works, the message says <code>Imported: N cattle added, N updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.</code> Rows that were skipped are listed under it.</p>
+<p>On the first-time setup screen, click <strong>Choose your completed file</strong> instead.</p>
+<p>Only the first sheet of an Excel file is read. Keep your herd list on that sheet.</p>
+<h2 id="check-before-importing">Check before importing</h2>
+<p>When your herd already has animals, nothing is saved until you click <strong>Import</strong>. <strong>Cancel</strong>, or closing the box, saves nothing. It says, for example: <code>This file has 108 animals: 70 new, 8 already in your herd (they will be updated), and 30 that may already be in your herd under another tag. Nothing is deleted.</code></p>
+<p>Under <strong>These look like animals you already have.</strong> are rows whose tag is not an exact match, but which are probably an animal you already have. Each one shows the row&#39;s tag and name, and <code>Same animal as &lt;tag&gt;, &lt;name&gt;, born &lt;date&gt;. It keeps the tag &lt;tag&gt;.</code></p>
+<ul>
+<li>Leave the tick, and the row updates that animal. It keeps its old tag.</li>
+<li>Remove the tick, and the row is added as a new animal.</li>
+</ul>
+<p>The box also lists the rows with problems, such as <code>Line 4: ...</code>. With an empty herd on the first-time setup screen, there is no check.</p>
 <h2 id="the-columns">The columns</h2>
 <p>Columns are found by the names in the first row. The order does not matter and extra columns are ignored. Capital letters, spaces and brackets in the name do not matter either.</p>
+<p>The template has its columns in this order: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant (TRUE/FALSE), Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR), Buyer.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -90,7 +101,7 @@
 <tr>
 <td><strong>Date of Birth</strong></td>
 <td>Date of birth.</td>
-<td><code>2019-05-15</code>, <code>2019/05/15</code> or <code>15/05/2019</code>. Day first, so <code>05/06/2019</code> is 5 June. Also accepted as <code>DOB</code> or <code>Birth Date</code>.</td>
+<td>A real Excel date, or typed as <code>2019-05-15</code>, <code>2019/05/15</code> or <code>15/05/2019</code>. Day first, so <code>05/06/2019</code> is 5 June. Also accepted as <code>DOB</code> or <code>Birth Date</code>.</td>
 <td><code>2019-05-15</code></td>
 </tr>
 <tr>
@@ -136,6 +147,12 @@
 <td><code>NGU-100</code></td>
 </tr>
 <tr>
+<td><strong>Estimated Weight (kg)</strong></td>
+<td>What the animal weighs, as well as you can judge. Optional.</td>
+<td>A number from 1 to 2500. Also accepted as <code>Weight</code>, <code>Weight (kg)</code> or <code>Last Weight</code>.</td>
+<td><code>380</code></td>
+</tr>
+<tr>
 <td><strong>Purchase Date</strong></td>
 <td>When you bought it.</td>
 <td>A date.</td>
@@ -172,9 +189,10 @@
 <td><code>Example Buyer</code></td>
 </tr>
 </tbody></table></div>
-<p>Photos and event history cannot be imported from a CSV file.</p>
+<p>A weight adds a history entry dated today, <code>Estimated 380 kg (from a spreadsheet).</code>, and counts as an estimated weight. If the animal&#39;s latest weight is already that number, nothing is added.</p>
+<p>Photos and other history cannot be imported from a spreadsheet.</p>
 <h2 id="how-matching-works">How matching works</h2>
-<p>The app matches each row to an animal by its <strong>Tag ID</strong>, after trimming spaces and making letters capital. <code>ngu-001</code> and <code>NGU-001</code> are the same animal.</p>
+<p>The app first matches each row to an animal by its <strong>Tag ID</strong>, after trimming spaces and making letters capital. <code>ngu-001</code> and <code>NGU-001</code> are the same animal. When the tag is not an exact match, it may still suggest an animal for you to check.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -183,6 +201,14 @@
 </tr>
 </thead>
 <tbody><tr>
+<td>is like a tag in your herd</td>
+<td>Suggests the same animal when the tags match once spaces, dashes and other punctuation are ignored, or one tag is the other with extra words after it (<code>B24 - 18</code> or <code>B24-18 ZEN</code> for <code>B24-18</code>). You decide.</td>
+</tr>
+<tr>
+<td>is new, but the name is one you have</td>
+<td>Suggests the same animal if the dates of birth agree, or one of them is empty. You decide.</td>
+</tr>
+<tr>
 <td>is new</td>
 <td>Adds a new animal. Empty cells get the standard values, such as breed <code>Nguni</code>. It starts a history with <code>Profile imported via CSV spreadsheet.</code></td>
 </tr>
@@ -195,6 +221,8 @@
 <td>Keeps the first row and skips the second. The app tells you the line number.</td>
 </tr>
 </tbody></table></div>
+<p>This is only a suggestion, and you decide. The app does not compare rows in the file with each other: if one animal is in the file twice under two different tags, both rows come in. Each animal in your herd is offered only once.</p>
+<p><strong>Keep only the tag in Tag ID</strong> and put the name in <strong>Name</strong>. A cell like <code>B24-18 &quot;ZEN&quot;</code> is a different tag from <code>B24-18</code>.</p>
 <h2 id="what-an-import-keeps-and-what-it-changes">What an import keeps and what it changes</h2>
 <ul>
 <li><strong>Keeps:</strong> photos, history, and animals that are not in the file. Nothing is deleted.</li>
@@ -203,24 +231,25 @@
 <li><strong>Does not create:</strong> paddocks. A <strong>Current Paddock</strong> that does not exist is left empty (<code>No paddock yet</code>), and the row is still imported.</li>
 <li><strong>Skips a whole row</strong> if one cell in it is wrong. The rest of the file still imports.</li>
 </ul>
-<h2 id="safety-tips-for-excel-and-libreoffice">Safety tips for Excel and LibreOffice</h2>
-<p>Excel often changes data when it opens a CSV. Avoid these problems:</p>
+<h2 id="if-you-use-a-csv-file">If you use a CSV file</h2>
+<p>The Excel template needs none of this. A CSV file is also accepted, but Excel often changes data when it opens one:</p>
+<ul>
+<li>Open Excel first, then use <strong>Data</strong>, <strong>From Text/CSV</strong>, and set <strong>Tag ID</strong> and every date column to <strong>Text</strong>.</li>
+<li>Type dates as <code>2019-05-15</code>.</li>
+<li>Save as <strong>CSV UTF-8</strong>. A comma or a semicolon separator both work.</li>
+</ul>
+<h2 id="changing-many-animals-at-once">Changing many animals at once</h2>
 <ol>
-<li>Do not double-click the file. Open Excel first, then use <strong>Data</strong>, <strong>From Text/CSV</strong>.</li>
-<li>Set the <strong>Tag ID</strong> and every date column to <strong>Text</strong> before loading, so tags like <code>007</code> keep their zeros and dates stay as you typed them.</li>
-<li>In LibreOffice, the text import box lets you choose <strong>Text</strong> for a column. Do the same there.</li>
-<li>Type dates as <code>2019-05-15</code>. That form cannot be mixed up between day and month.</li>
-<li>Save as <strong>CSV UTF-8</strong>. Plain <strong>CSV</strong> can turn letters such as e with an accent into odd symbols.</li>
-<li>Check the file in Notepad before importing. Dates and tags should look as you want.</li>
+<li>In <strong>Data Settings</strong>, click <strong>Spreadsheet (Excel)</strong>. It saves <code>cattleitics_herd_&lt;date&gt;.xlsx</code>.</li>
+<li>Change the cells in Excel and save the file.</li>
+<li>Import the file again.</li>
 </ol>
-<p>The steps above for Excel and LibreOffice are general. Menu names change between versions.</p>
-<h2 id="opening-the-cattleitics-export">Opening the Cattleitics export</h2>
-<p><strong>Spreadsheet (CSV)</strong> in <strong>Data Settings</strong> gives a file you can open in Excel. Use the same safety tips. Good to know:</p>
+<p>Good to know:</p>
 <ul>
 <li>It lists every animal, including sold and deceased ones.</li>
+<li>It has the same columns as the template. The weight column holds each animal&#39;s latest weight.</li>
 <li><strong>Current Paddock</strong> shows the paddock&#39;s name. It imports back into the same farm, and a paddock id works too.</li>
 <li>It does not include photos or history. Use <strong>Full backup (JSON)</strong> for those. See <a href="backups.html">Back up your data</a>.</li>
-<li>A cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> gets a <code>&#39;</code> in front so Excel does not treat it as a formula. The import removes it again.</li>
 </ul>
 <h2 id="what-happens-next">What happens next</h2>
 <p>New animals appear in <strong>Cattle Herd</strong> and on the <strong>Dashboard</strong>. Animals with a valid <strong>Current Paddock</strong> appear on the <strong>Paddock Map</strong>. The others appear on the <strong>Unassigned</strong> card.</p>
@@ -238,8 +267,15 @@
 <li><strong><code>Paddock &quot;X&quot; is not on this farm, so the paddock was not set (use a paddock name from Paddocks, or leave it empty)</code></strong> Add the paddock first, or fix the name, then import again. This is a note, not an error.</li>
 <li><strong><code>X: the tag is already on line N, so this duplicate row was skipped and the first one kept</code></strong> The same tag is in the file twice. Fix the second row if it is a different animal.</li>
 <li><strong><code>No animals were imported.</code></strong> Every row had a problem. Read the lines under the message.</li>
-<li><strong><code>Please choose a .csv or .json file.</code></strong> Save your sheet as CSV first.</li>
-<li><strong><code>The spreadsheet could not be saved: ...</code></strong> The save failed. Check your connection and try again.</li>
+<li><strong><code>Weight &quot;X&quot; is not a weight in kilograms</code></strong> Type a number from 1 to 2500.</li>
+<li><strong><code>Please choose an Excel (.xlsx), .csv or .json file.</code></strong> The file is the wrong kind.</li>
+<li><strong><code>This is an old .xls file. In Excel choose File, Save As, Excel Workbook (.xlsx) and try again.</code></strong> Do as it says.</li>
+<li><strong><code>This workbook is protected with a password. Remove the password in Excel, save and try again.</code></strong></li>
+<li><strong><code>This file is over 5 MB. Keep only the herd list sheet and try again.</code></strong></li>
+<li><strong><code>This is not an Excel file. Choose a file ending in .xlsx.</code></strong> The name ends in <code>.xlsx</code>, but the file is something else.</li>
+<li><strong><code>This browser is too old to open Excel files. Update it, or save the sheet as CSV.</code></strong></li>
+<li><strong><code>The spreadsheet could not be imported: ...</code></strong> The words after it say why. If the save failed, check your connection and try again.</li>
+<li><strong>I imported and now have animals twice.</strong> The two copies have different tags, so the app took them for different animals. Open the extra animal and delete it, or ask for help. Next time, keep only the tag in <strong>Tag ID</strong>, and read the <strong>Check before importing</strong> box before you click <strong>Import</strong>.</li>
 <li><strong>Tags look different after import.</strong> Capital letters and trimmed spaces. This is on purpose.</li>
 </ul>
 <h2 id="related-pages">Related pages</h2>
@@ -262,7 +298,7 @@
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>
 <h2>Import and export</h2><ul><li><a href="../import-export/move-from-a-spreadsheet.html" aria-current="page">Move from a spreadsheet</a></li><li><a href="../import-export/backups.html">Back up your data</a></li></ul>
-<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li><li><a href="../making-it-useful/herd-value-and-selling.html">See what your herd is worth and who to sell</a></li><li><a href="../making-it-useful/reports-and-printouts.html">Print a report</a></li></ul>
+<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li><li><a href="../making-it-useful/herd-value-and-selling.html">See what your herd is worth and who to sell</a></li><li><a href="../making-it-useful/reports-and-printouts.html">Print a report</a></li><li><a href="../making-it-useful/dosing-and-budget.html">Work out doses and budget</a></li></ul>
 <h2>Help</h2><ul><li><a href="../help/troubleshooting.html">Troubleshooting</a></li><li><a href="../help/faq.html">Questions and answers</a></li><li><a href="../help/glossary.html">Glossary</a></li></ul>
 <h2>About</h2><ul><li><a href="../about/your-data-and-privacy.html">Your data and privacy</a></li><li><a href="../about/terms.html">Terms</a></li></ul>
 </nav>

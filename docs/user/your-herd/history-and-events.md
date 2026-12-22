@@ -54,7 +54,7 @@ The newest event is at the top. Each shows the date, category, description and `
 - **Moves.** `Relocated from ... to ... Reason: ...` when you use **Confirm Move**. See [Move cattle between paddocks](../your-farm/move-cattle.md).
 - **Completed tasks.** `Completed task: ...` when you tick a task that is set for one animal. See [Use the Task Board](../tasks/the-task-board.md).
 - **Sales, deaths and missing animals.** `Sold to J. Smith for R9 500.`, `Died. Cause: Snake bite.` or `Went missing. What happened: Strayed.` when you save a new status. See [Record a death or a missing animal](deaths-and-losses.md).
-- **Imports.** `Profile imported via CSV spreadsheet.` for animals that a spreadsheet created.
+- **Imports.** `Profile imported via CSV spreadsheet.` for animals that a spreadsheet created, Excel or CSV. A weight in the file adds `Estimated 380 kg (from a spreadsheet).`
 
 ## What happens next
 The new event shows at the top of the log. If you used **Pregnancy** with a result, the animal's pregnancy status changes too.

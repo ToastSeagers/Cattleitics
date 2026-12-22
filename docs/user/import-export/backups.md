@@ -13,15 +13,15 @@ This page is written for a computer, so it says "click". The same buttons work o
 ## What each file holds
 | File | Holds | Does not hold | Use it for |
 |---|---|---|---|
-| **Spreadsheet (CSV)** (`cattleitics_backup_<date>.csv`) | One row per animal, with the main details and money records. | Photos, history, tasks, paddock drawings. | Opening in Excel. Sharing a list with a buyer or adviser. |
-| **Full backup (JSON)** (`cattleitics_backup_<date>.json`) | Everything: animals with photos and history, tasks, paddocks and their boundaries, farm name and location. | Team members. | A complete backup you can restore. |
+| **Spreadsheet (Excel)** (`cattleitics_herd_<date>.xlsx`) | One row per animal, with the main details, latest weight and money records. | Photos, history, tasks, paddock drawings. | Opening in Excel. Sharing a list with a buyer or adviser. |
+| **Full backup (JSON)** (`cattleitics_backup_<date>.json`) | Everything: animals with photos and history, tasks, paddocks and their boundaries, farm name and location, your prices and your dosing products. | Team members. | A complete backup you can restore. |
 
 ## Steps: download a backup
 1. In the sidebar, click **Data Settings**. On a phone, tap **More**, then **Data Settings**.
 2. Find the **Backup & Export Data** card.
-3. Click **Full backup (JSON)** for a full backup. Click **Spreadsheet (CSV)** for a spreadsheet.
+3. Click **Full backup (JSON)** for a full backup. Click **Spreadsheet (Excel)** for a spreadsheet.
    Above the buttons, a line says `Last full backup: ...` with the date. It says `never on this device` until you make one. The app remembers this on your own phone or computer only.
-   ![The Backup & Export Data card with the Full backup (JSON) and Spreadsheet (CSV) buttons](../images/backup-card.jpg)
+   ![The Backup & Export Data card with the full backup and spreadsheet buttons](../images/backup-card.jpg)
 4. Find the file in your **Downloads** folder.
 5. Copy it somewhere safe, away from your phone, for example email it to yourself or put it on a computer or memory stick.
 
@@ -33,7 +33,7 @@ Do this regularly, for example once a month, and before any big change.
 Restoring adds your backup's records to the farm. It does not delete anything.
 
 1. In **Data Settings**, find **Import Spreadsheet Data**.
-2. Click the box **Click to Import CSV or JSON**, and choose your `.json` backup.
+2. Click the box **Click to import Excel, CSV or JSON**, and choose your `.json` backup.
 3. Read the box called **Restore this backup?**. It says how many animals, paddocks and tasks are new and how many are already there.
 4. Click **Restore**.
 5. If the backup is from a farm with a different name, the app asks **Rename your farm?**. Click **Keep "<your farm name>"** to leave the name alone.
@@ -46,6 +46,7 @@ A message says how many animals were added and updated, and how many paddocks an
 - **Animals not in the backup** stay as they are.
 - **Paddocks** are added if you do not have one with the same internal code. Existing paddocks are not changed.
 - **Tasks** are added unless you already have one with the same title, due date and target.
+- **Prices and dosing products** are brought back only if the farm has none.
 - **Nothing is removed.** An animal you deleted comes back. Records you changed after the backup are overwritten with the backup's values.
 
 ## Steps: start again from a backup
@@ -62,7 +63,7 @@ All animals and their history are deleted. Tasks, paddocks and settings are kept
 Your records show in **Cattle Herd**, on the **Dashboard** and on the **Paddock Map**.
 
 ## Common problems
-- **`No cattle records found to export.`** There are no animals to put in a CSV.
+- **`No cattle records found to export.`** There are no animals to put in a spreadsheet.
 - **`No records found to export.`** There is nothing at all to put in a JSON file.
 - **`Failed to read this file. Ensure it is a valid Cattleitics backup (.json).`** The file is not a Cattleitics JSON backup, or it was damaged. Try an earlier one.
 - **`This file is not a usable backup: ... Nothing was changed.`** The text after the colon says what is wrong, for example `the list of animals ("cattle") is missing.` Use a backup made with **Full backup (JSON)**.

@@ -87,7 +87,8 @@
 <li><strong>Successfully imported N cattle records!</strong> A JSON backup was loaded.</li>
 <li><strong>No valid cattle records found in file.</strong> The JSON file has no animals.</li>
 <li><strong>No animals were imported.</strong> Every row had a problem. Read the lines under the message. See <a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a>.</li>
-<li><strong>Please choose a .csv or .json file.</strong> Save your sheet as CSV first.</li>
+<li><strong>Please choose an Excel (.xlsx), .csv or .json file.</strong> The file type is wrong.</li>
+<li><strong>Nothing was imported.</strong> You chose <strong>Cancel</strong> on <strong>Check before importing</strong>.</li>
 <li><strong>Could not import this file: ...</strong> The file could not be read. The words after it say why.</li>
 <li><strong>Could not finish setup: ...</strong> Setup did not complete. Check your internet and tap <strong>Start Using Cattleitics</strong> again.</li>
 <li><strong>Could not skip setup: ...</strong> Same, for the <strong>Skip for now</strong> button.</li>
@@ -161,17 +162,29 @@
 <h2 id="import-and-export">Import and export</h2>
 <ul>
 <li><strong>No cattle records found to export.</strong> Or <strong>No records found to export.</strong> There is nothing to export yet.</li>
-<li><strong>Imported from CSV: N cattle added, N updated. ...</strong> The import worked.</li>
+<li><strong>Imported: N cattle added, N updated. ...</strong> The import worked.</li>
 <li><strong>No animals were imported.</strong> Every row had a problem. See <a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a>.</li>
 <li><strong>Line N: ...</strong> A row was skipped or a paddock left blank. Fix that row and import again.</li>
 <li><strong>Paddock &quot;X&quot; is not on this farm, so the paddock was not set (use a paddock name from Paddocks, or leave it empty)</strong> The paddock name in the file does not match. The animal is still imported, with <code>No paddock yet</code>.</li>
 <li><strong>X: the tag is already on line N, so this duplicate row was skipped and the first one kept</strong> The same tag was in the file twice. The first row was used.</li>
-<li><strong>The spreadsheet could not be saved: ...</strong> The save failed. Try again.</li>
-<li><strong>Please choose a .csv or .json file.</strong> The file type is wrong.</li>
+<li><strong>The spreadsheet could not be imported: ...</strong> The words after it say why. Try again.</li>
+<li><strong>Weight &quot;X&quot; is not a weight in kilograms</strong> Type a number from 1 to 2500 in that cell.</li>
+<li><strong>Please choose an Excel (.xlsx), .csv or .json file.</strong> The file type is wrong.</li>
+<li><strong>This is an old .xls file. In Excel choose File, Save As, Excel Workbook (.xlsx) and try again.</strong> Do as it says.</li>
+<li><strong>This workbook is protected with a password. Remove the password in Excel, save and try again.</strong> Do as it says.</li>
+<li><strong>This file is over 5 MB. Keep only the herd list sheet and try again.</strong> Delete the other sheets and pictures.</li>
+<li><strong>This is not an Excel file. Choose a file ending in .xlsx.</strong> Choose your spreadsheet.</li>
+<li><strong>This browser is too old to open Excel files. Update it, or save the sheet as CSV.</strong> Do either one.</li>
 <li><strong>Failed to read this file. Ensure it is a valid Cattleitics backup (.json).</strong> The file is not a backup. Try another.</li>
 <li><strong>This file is not a usable backup: ... Nothing was changed.</strong> The words after the colon say what is wrong. See <a href="../import-export/backups.html">Back up your data</a>.</li>
 <li><strong>Restored: N animals added, N updated, ...</strong> The restore worked.</li>
 <li><strong>Could not restore this backup: ...</strong> The restore stopped. Try again.</li>
+</ul>
+<h2 id="dosing-and-budget">Dosing and budget</h2>
+<ul>
+<li><strong>Give this product a name, or clear its boxes.</strong> A product block has numbers but no <strong>Name</strong>.</li>
+<li><strong>Type the dose for <name> from the label, for example 1 ml for every 50 kg.</strong> The <strong>Dose</strong> box is empty or not above zero.</li>
+<li><strong>Products saved.</strong> It worked.</li>
 </ul>
 <h2 id="empty-screens">Empty screens</h2>
 <p>These are not errors. They tell you what to do next.</p>
@@ -221,7 +234,7 @@
 </ul>
 
 <nav class="pager" aria-label="Previous and next page">
-<a class="prev" href="../making-it-useful/reports-and-printouts.html" rel="prev"><span>Previous</span>Print a report</a>
+<a class="prev" href="../making-it-useful/dosing-and-budget.html" rel="prev"><span>Previous</span>Work out doses and budget</a>
 <a class="next" href="../help/faq.html" rel="next"><span>Next</span>Questions and answers</a>
 </nav>
 </main>
@@ -233,7 +246,7 @@
 <h2>Tasks</h2><ul><li><a href="../tasks/plan-vaccinations-and-dipping.html">Plan vaccinations and dipping</a></li><li><a href="../tasks/the-task-board.html">Use the Task Board</a></li></ul>
 <h2>Your team</h2><ul><li><a href="../team/add-people.html">Add people to your farm</a></li></ul>
 <h2>Import and export</h2><ul><li><a href="../import-export/move-from-a-spreadsheet.html">Move from a spreadsheet</a></li><li><a href="../import-export/backups.html">Back up your data</a></li></ul>
-<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li><li><a href="../making-it-useful/herd-value-and-selling.html">See what your herd is worth and who to sell</a></li><li><a href="../making-it-useful/reports-and-printouts.html">Print a report</a></li></ul>
+<h2>Make it useful</h2><ul><li><a href="../making-it-useful/a-weekly-routine.html">Keep your records up to date in 15 minutes a week</a></li><li><a href="../making-it-useful/through-the-farming-year.html">Record what matters through the farming year</a></li><li><a href="../making-it-useful/what-the-dashboard-tells-you.html">What the Dashboard tells you</a></li><li><a href="../making-it-useful/five-questions-your-records-can-answer.html">Five questions your records can answer</a></li><li><a href="../making-it-useful/herd-value-and-selling.html">See what your herd is worth and who to sell</a></li><li><a href="../making-it-useful/reports-and-printouts.html">Print a report</a></li><li><a href="../making-it-useful/dosing-and-budget.html">Work out doses and budget</a></li></ul>
 <h2>Help</h2><ul><li><a href="../help/troubleshooting.html" aria-current="page">Troubleshooting</a></li><li><a href="../help/faq.html">Questions and answers</a></li><li><a href="../help/glossary.html">Glossary</a></li></ul>
 <h2>About</h2><ul><li><a href="../about/your-data-and-privacy.html">Your data and privacy</a></li><li><a href="../about/terms.html">Terms</a></li></ul>
 </nav>

@@ -10,7 +10,8 @@
 
 *   **Cloud herd records**: Your cattle data is stored in the cloud, so you can open it on a phone, tablet or computer. You must sign in. Your farm's records belong to your farm, and team members you invite share them.
 *   **Paddock map**: See your paddocks with head counts and cow portraits. Tap a cow to open its profile.
-*   **CSV import and export**: Download your whole herd as a spreadsheet at any time. Import a CSV to bring in existing records. An import merges by tag and keeps photos and history.
+*   **Excel import and export**: Download your whole herd as an Excel file at any time. Import Excel (or CSV) to bring in existing records. You check the file before anything is saved. An import merges by tag and keeps photos and history.
+*   **Dosing and budget**: Record scale or estimated weights, then see how much medicine to buy, what it costs and the dose for each animal, from the doses you type in. It is not veterinary advice.
 *   **Paddock manager**: Add, edit and delete paddocks. A paddock with cattle still in it cannot be deleted.
 *   **Cattle profiles and pedigree**: Keep biological details, pregnancy dates and purchase and sale amounts. View mother, father and offspring links.
 *   **Tasks and vet log**: Plan vaccinations and other jobs. Completing a task adds an entry to the cow's history.
@@ -32,17 +33,17 @@
 
 ### 2. Import Your Herd
 When you first sign in, you'll see an onboarding screen:
-1. **Download the CSV template**: open it in Excel or LibreOffice
+1. **Download the Excel template**: open it in Excel, LibreOffice or Google Sheets
 2. Fill in your cattle details (Tag ID, Name, Breed, Gender, etc.)
-3. **Upload the completed CSV** back into the app
+3. **Upload the completed file** back into the app
 4. Click **"Start Using Cattleitics"**
 
 You can also skip the import and add cattle one by one using the **+ Add Cattle** button. Importing again later merges by tag, so it will not wipe your photos or history.
 
 ### 3. Exporting Your Data
 Your data is always yours. Go to **Data Settings** and click:
-- **Export to CSV**: downloads a spreadsheet you can open in Excel
-- **Export JSON**: downloads a backup of all records
+- **Spreadsheet (Excel)**: downloads an Excel file of your herd
+- **Full backup (JSON)**: downloads a backup of all records
 
 This means even if the app disappears tomorrow, you still have your herd records in a standard format.
 
@@ -79,8 +80,8 @@ They create their own free account and start managing their herd. No installatio
 ## Data Safety
 
 - **Cloud storage**: Your data is stored in a hosted PostgreSQL database (Supabase). Sign-in is required to read or change it
-- **Export anytime**: Download CSV or JSON backups from Data Settings
-- **Your data, your control**: Even without the app, your exported CSV opens in any spreadsheet program
+- **Export anytime**: Download an Excel file or a JSON backup from Data Settings
+- **Your data, your control**: Even without the app, your exported Excel file opens in any spreadsheet program
 - **Open source**: The full code is available on [GitHub](https://github.com/ToastSeagers/Cattleitics)
 
 ---

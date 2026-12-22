@@ -36,7 +36,7 @@ Use one term for each idea. Match the label on screen. If the app label and the 
 | A saved health or life entry | **event** | note, log entry | On a profile, tap **Log Vet/Event** (or **Add Event** on the **Veterinary & Event Log** tab). Save with **Log Event**. |
 | Moving cattle between paddocks | **move** | transfer, rotate | Button: **Confirm Move**. |
 | Jobs to do | **task** | reminder, to-do | Screen: **Task Board**. Button: **Add New Task**. Save with **Save Task**. |
-| Spreadsheet file | **CSV file** | export sheet | Say "a spreadsheet file (CSV)" the first time. |
+| Spreadsheet file | **Excel file** | export sheet | Say "an Excel file (`.xlsx`)" the first time. A CSV file is also accepted. |
 | The people on a farm | **team**, **member** | user, staff | Roles: owner, admin, member. |
 | Someone's login | **account** | profile (that means the cattle profile) | |
 | Press on a phone | **tap** | click | Use "click" only on pages written for a computer. |

@@ -349,3 +349,62 @@ test('a long overdue calving on the dashboard opens the sell or keep report', as
     await expect(page.locator('#report-output')).toContainText('was due');
     expect(errors).toEqual([]);
 });
+
+test.describe('dosing and budget', () => {
+    test('the sums: doses by weight round up, packs cover the year, animals with no weight are left out', () => {
+        const herd = [
+            { tagId: 'A', gender: 'Cow', status: 'Active', history: [{ date: '2026-12-01', details: { weightKg: 412 } }] },
+            { tagId: 'B', gender: 'Cow', status: 'Active', history: [{ date: '2026-12-01', details: { weightKg: 380, estimated: true } }] },
+            { tagId: 'C', gender: 'Bull', dob: '2020-01-01', status: 'Active', history: [] },
+            { tagId: 'D', gender: 'Heifer', dob: '2024-01-01', status: 'Active', history: [] },
+            { tagId: 'E', gender: 'Cow', status: 'Sold', history: [] }
+        ];
+        const table = { groups: { bull: { typicalKg: 560 } } };
+        expect(records.doseWeight(herd[1], table, '2026-12-22')).toEqual({ kg: 380, basis: 'estimated', date: '2026-12-01' });
+        expect(records.doseWeight(herd[3], table, '2026-12-22')).toBeNull();
+        const byWeight = records.doseBudget({ dose: 1, perKg: 50, packSize: 50, packPrice: 300, times: 2, who: 'all' }, herd, table, '2026-12-22');
+        expect([...byWeight.doses]).toEqual([['A', 8.5], ['B', 8], ['C', 11.5]]);   // 8.24, 7.6 and 11.2 ml
+        expect(byWeight).toMatchObject({ animals: 4, noWeight: 1, perRound: 28, year: 56, packs: 2, cost: 600 });
+        const flat = records.doseBudget({ dose: 2, perKg: 0, packSize: 0, who: 'cow' }, herd, table, '2026-12-22');
+        expect(flat).toMatchObject({ animals: 2, noWeight: 0, perRound: 4, year: 4, packs: null, cost: null });
+    });
+
+    test('a product typed into the report shows what to buy and each dose, and an estimate counts as a weight', async ({ page }) => {
+        const errors = watchErrors(page);
+        await openApp(page);
+        await goTo(page, 'reports-view');
+        await page.locator('#report-type').selectOption('dosing');
+        await expect(page.locator('#report-output')).toContainText('choose "Set products"');
+        await page.locator('#btn-dose-products').click();
+        const first = page.locator('#dose-rows .dose-row').first();
+        await first.locator('[data-field="dose"]').fill('1');
+        await page.locator('#dose-form button[type="submit"]').click();
+        await expect(page.locator('#dose-form .field-error')).toContainText('Give this product a name');
+        await first.locator('[data-field="name"]').fill('Test Dewormer');
+        await first.locator('[data-field="perKg"]').fill('50');
+        await first.locator('[data-field="packSize"]').fill('50');
+        await first.locator('[data-field="packPrice"]').fill('300');
+        await page.locator('#dose-typical-rows input[data-group="cow"]').fill('400');
+        if (process.env.SHOTS) await page.locator('#dose-modal .modal-card').screenshot({ path: process.env.SHOTS + '/dose-modal-' + page.viewportSize().width + '.png' });
+        await page.locator('#dose-form button[type="submit"]').click();
+        await expect(page.locator('#dose-modal')).not.toHaveClass(/active/);
+        const out = page.locator('#report-output');
+        await expect(out).toContainText('What to buy');
+        await expect(out).toContainText('Test Dewormer');
+        await expect(out).toContainText('Typical 400 kg');
+        expect(await page.evaluate(() => currentPriceTable.groups.cow.typicalKg)).toBe(400);
+        const budget = await page.evaluate(() => { const b = doseBudget(currentDoseProducts[0], currentCattleList, currentPriceTable, todayLocal()); return { packs: b.packs, cost: b.cost }; });
+        await expect(out).toContainText(budget.packs + ' of 50 ml');
+        if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/dose-report-' + page.viewportSize().width + '.png', fullPage: true });
+
+        // An estimate recorded on an animal replaces the typical weight
+        const tag = await page.evaluate(() => currentCattleList.find(c => c.status === 'Active' && c.gender === 'Cow' && !weightSummary(c)).tagId);
+        await page.evaluate(t => openEventLoggerModal(t, 'Weight'), tag);
+        await page.locator('#event-weight').fill('455');
+        await page.locator('#event-weight-estimated').check();
+        await page.locator('#timeline-event-form button[type="submit"]').click();
+        await expect.poll(async () => (await cow(page, tag)).history.some(h => h.details && h.details.estimated && h.details.weightKg === 455 && h.description.startsWith('Estimated 455 kg'))).toBe(true);
+        expect(await page.evaluate(t => doseWeight(currentCattleList.find(c => c.tagId === t), currentPriceTable, todayLocal()).basis, tag)).toBe('estimated');
+        expect(errors).toEqual([]);
+    });
+});

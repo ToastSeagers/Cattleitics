@@ -22,7 +22,7 @@ The app makes the photo smaller by itself before saving. You do not need to resi
 ## What happens next
 The photo shows on the animal's card in **Cattle Herd**, on the profile, and as a small round picture in paddock lists and map pop-ups. An animal without a photo shows a standard cow picture.
 
-Your photos are saved with your JSON backup. They are not in the CSV export. See [Back up your data](../import-export/backups.md).
+Your photos are saved with your JSON backup. They are not in the spreadsheet export. See [Back up your data](../import-export/backups.md).
 
 ## Tips
 - Stand to the side of the animal, in daylight, so the whole body shows.

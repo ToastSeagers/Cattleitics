@@ -50,6 +50,12 @@ No. You type the expected date, after asking your vet. See [Record pregnancies a
 **Can I weigh many animals at once?**
 Yes. On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Weigh**. Type the kilograms next to each animal. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
 
+**I do not have a scale. Can I still record weights?**
+Yes. Estimate by eye or with a weigh tape, and tick the estimate box when you record it. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
+
+**Can the app tell me how much medicine to buy?**
+It does the sums from the dose you type in from the label. It does not give advice. See [Work out doses and budget](../making-it-useful/dosing-and-budget.md).
+
 **Will the app stop me selling an animal that is under withdrawal?**
 No. It shows a warning and lets you decide. It knows the withdrawal only if you typed the days in **Withdrawal (days)**, and it counts meat only, not milk. See [Record a treatment and its withdrawal period](../your-herd/treatments-and-withdrawal.md).
 
@@ -121,7 +127,7 @@ In an online database run for Cattleitics. You need to sign in to see them.
 The people on your farm's team. The people who run Cattleitics can also open a farm to help with a problem, and the app shows them a red bar when they do. See [Your data and privacy](../about/your-data-and-privacy.md).
 
 **How do I get my records out?**
-Use **Spreadsheet (CSV)** or **Full backup (JSON)** in **Data Settings**. See [Back up your data](../import-export/backups.md).
+Use **Spreadsheet (Excel)** or **Full backup (JSON)** in **Data Settings**. See [Back up your data](../import-export/backups.md).
 
 **Can I bring in my spreadsheet?**
 Yes. See [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md).

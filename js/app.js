@@ -981,28 +981,32 @@ async function finishOnboarding(options) {
     renderTasks();
 }
 
-/** Downloads the example spreadsheet (same file from first-run and Data Settings). */
-function downloadCsvTemplate() {
-    const headers = [
-        'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status',
-        'Current Paddock', 'Is Pregnant (TRUE/FALSE)', 'Expected Calving Date',
-        'Insemination Method', 'Dam Tag', 'Sire Tag', 'Purchase Date',
-        'Purchase Price (ZAR)', 'Supplier', 'Sale Date', 'Sale Price (ZAR)', 'Buyer'
-    ];
-    const exampleRow = [
-        'NGU-001', 'Bessie', 'Nguni', 'Cow', '2019-05-15', 'Active',
-        'House Paddock', 'TRUE', '2025-11-01', 'Bull (Themba)',
-        '', '', '2020-03-10', '12000', 'Local Auction', '', '', ''
-    ];
-    const csv = headers.join(',') + '\n' + exampleRow.join(',') + '\n';
-
-    const blob = new Blob([csv], { type: 'text/csv' });
+/** Saves a file the app has made to the device. */
+function saveBlob(blob, filename) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.setAttribute('download', 'cattleitics_herd_template.csv');
+    link.setAttribute('download', filename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+}
+
+/** The columns of the herd spreadsheet, in the template and in the export. */
+const HERD_SHEET_HEADERS = [
+    'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status',
+    'Current Paddock', 'Is Pregnant (TRUE/FALSE)', 'Expected Calving Date',
+    'Insemination Method', 'Dam Tag', 'Sire Tag', 'Estimated Weight (kg)', 'Purchase Date',
+    'Purchase Price (ZAR)', 'Supplier', 'Sale Date', 'Sale Price (ZAR)', 'Buyer'
+];
+const HERD_SHEET_WIDTHS = [14, 16, 12, 10, 14, 10, 18, 12, 14, 18, 12, 12, 12, 14, 12, 18, 14, 12, 18];
+
+/** Downloads the example Excel sheet (same file from first-run and Data Settings). */
+function downloadHerdTemplate() {
+    saveBlob(writeXlsx([
+        HERD_SHEET_HEADERS,
+        ['NGU-001', 'Bessie', 'Nguni', 'Cow', '2019-05-15', 'Active', '', 'TRUE', '2027-11-01', 'Bull (Themba)', '', '', '380', '2020-03-10', '12000', 'Local Auction', '', '', ''],
+        ['NGU-014', '', 'Nguni', 'Heifer', '15/09/2025', 'Active', '', '', '', '', 'NGU-001', '', '', '', '', '', '', '', '']
+    ], { sheetName: 'Herd', widths: HERD_SHEET_WIDTHS }), 'cattleitics_herd_template.xlsx');
 }
 
 /**
@@ -1013,8 +1017,8 @@ function bindOnboardingHandlers() {
     if (onboardingHandlersBound) return;
     onboardingHandlersBound = true;
 
-    // Download CSV template
-    document.getElementById('btn-download-template').addEventListener('click', downloadCsvTemplate);
+    // Download the Excel template
+    document.getElementById('btn-download-template').addEventListener('click', downloadHerdTemplate);
 
     // Use the phone's location for the farm pin
     document.getElementById('btn-onboarding-locate').addEventListener('click', async (e) => {
@@ -1051,11 +1055,10 @@ function bindOnboardingHandlers() {
         statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processing file...';
 
         try {
-            const text = await file.text();
             const lowerName = file.name.toLowerCase();
 
             if (lowerName.endsWith('.json')) {
-                let cattleList = JSON.parse(text);
+                let cattleList = JSON.parse(await file.text());
                 if (!Array.isArray(cattleList)) cattleList = (cattleList && cattleList.cattle) || [];
                 if (cattleList.length === 0) {
                     statusEl.style.color = 'var(--danger-text)';
@@ -1065,21 +1068,24 @@ function bindOnboardingHandlers() {
                 await importCattle(cattleList);
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = `Successfully imported ${cattleList.length} cattle records!`;
-            } else if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
-                const { parsed, result } = await importCsvText(text);
+            } else if (isSpreadsheetName(lowerName)) {
+                const outcome = await importSpreadsheet(await readSpreadsheetFile(file));
+                if (!outcome) {
+                    statusEl.textContent = 'Nothing was imported.';
+                    return;
+                }
+                const { parsed, result } = outcome;
                 const problems = describeCsvProblems(parsed);
                 if (!result) {
                     statusEl.style.color = 'var(--danger-text)';
                     statusEl.textContent = 'No animals were imported.\n' + problems;
-                    statusEl.style.whiteSpace = 'pre-line';
                     return;
                 }
                 statusEl.style.color = problems ? 'var(--text-muted)' : 'var(--success)';
-                statusEl.style.whiteSpace = 'pre-line';
                 statusEl.textContent = `Imported ${result.added + result.updated} animals.` + (problems ? '\n' + problems : '');
             } else {
                 statusEl.style.color = 'var(--danger-text)';
-                statusEl.textContent = 'Please choose a .csv or .json file.';
+                statusEl.textContent = SPREADSHEET_FILE_HINT;
             }
         } catch (err) {
             console.error('Import error:', err);
@@ -1122,8 +1128,19 @@ function bindOnboardingHandlers() {
 }
 
 /**
- * ==================== CSV IMPORT (one reader for onboarding and Settings) ====================
+ * ==================== SPREADSHEET IMPORT (one reader for onboarding and Settings) ====================
  */
+
+const SPREADSHEET_FILE_HINT = 'Please choose an Excel (.xlsx), .csv or .json file.';
+const isSpreadsheetName = name => /\.(xlsx|xls|csv|txt)$/i.test(name);
+
+/** The rows of an Excel or CSV file, each an array of strings with its `line`. */
+async function readSpreadsheetFile(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.xlsx')) return readXlsx(await file.arrayBuffer());
+    if (name.endsWith('.xls')) throw new Error('This is an old .xls file. In Excel choose File, Save As, Excel Workbook (.xlsx) and try again.');
+    return parseCSV(await file.text());
+}
 
 /**
  * Reads CSV text (RFC 4180): quoted cells, "" for a quote inside a cell, line
@@ -1189,6 +1206,7 @@ const CSV_HEADER_ALIASES = {
     expectedcalvingdate: 'expectedCalvingDate', inseminationmethod: 'inseminationMethod',
     damtag: 'dam', dam: 'dam', siretag: 'sire', sire: 'sire',
     purchasedate: 'purchaseDate', purchasepricezar: 'purchasePrice', purchaseprice: 'purchasePrice',
+    weight: 'weightKg', weightkg: 'weightKg', estimatedweight: 'weightKg', estimatedweightkg: 'weightKg', lastweight: 'weightKg', lastweightkg: 'weightKg',
     supplier: 'supplier', saledate: 'saleDate', salepricezar: 'salePrice', saleprice: 'salePrice', buyer: 'buyer'
 };
 
@@ -1196,6 +1214,8 @@ const CSV_HEADER_ALIASES = {
 function normaliseCsvDate(value) {
     const v = String(value).trim();
     let y, m, d, match;
+    // A bare day count is how Excel holds a date that lost its formatting (20000 is 1954, 80000 is 2119)
+    if (/^\d{5}$/.test(v) && +v >= 20000 && +v <= 80000) return new Date(Date.UTC(1899, 11, 30) + v * 86400000).toISOString().slice(0, 10);
     if ((match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T].*)?$/.exec(v))) { y = +match[1]; m = +match[2]; d = +match[3]; }
     else if ((match = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(v))) { d = +match[1]; m = +match[2]; y = +match[3]; }
     else return null;
@@ -1214,13 +1234,16 @@ function normaliseCsvNumber(value) {
 }
 
 /**
- * Turns CSV text into animals. Columns are found by their header names, so an
- * extra or reordered column is harmless. Only cells that are filled in are
- * returned. A bad row is left out and listed in `errors` ({ line, message });
+ * Turns the rows of a spreadsheet into animals. Columns are found by their header
+ * names, so an extra or reordered column is harmless. Only cells that are filled in
+ * are returned. A bad row is left out and listed in `errors` ({ line, message });
  * `notes` lists things that were left blank but did not stop the row.
  */
 function parseCattleCsv(text, paddocks = []) {
-    const table = parseCSV(text);
+    return parseCattleTable(parseCSV(text), paddocks);
+}
+
+function parseCattleTable(table, paddocks = []) {
     const errors = [], notes = [], rows = [];
     if (table.length === 0) return { rows, errors: [{ line: 1, message: 'The file is empty.' }], notes };
 
@@ -1266,6 +1289,10 @@ function parseCattleCsv(text, paddocks = []) {
                 const n = normaliseCsvNumber(cell);
                 if (Number.isNaN(n)) problems.push(`"${cell}" is not an amount`);
                 else cow[field] = n;
+            } else if (field === 'weightKg') {
+                const n = normaliseCsvNumber(cell);
+                if (!(n > 0) || n > 2500) problems.push(`Weight "${cell}" is not a weight in kilograms`);
+                else cow.weightKg = n;
             } else if (field === 'pasture') {
                 const id = findPaddock(cell);
                 if (id) cow.pasture = id;
@@ -1286,6 +1313,8 @@ function parseCattleCsv(text, paddocks = []) {
         }
         firstLineOfTag.set(tagKey, cols.line);
         cow.history = [newHistoryEntry(todayLocal(), (cow.purchasePrice > 0 || cow.purchaseDate) ? 'Financial' : 'General', CSV_IMPORT_NOTE, currentPerformer())];
+        if (cow.weightKg) cow.history.push(newHistoryEntry(todayLocal(), 'Weight', 'Estimated ' + formatKg(cow.weightKg) + ' (from a spreadsheet).', currentPerformer(), { weightKg: cow.weightKg, estimated: true }));
+        delete cow.weightKg;
         rows.push(cow);
     }
     return { rows, errors, notes };
@@ -1307,13 +1336,79 @@ function describeCsvProblems(parsed, limit = 8) {
 }
 
 /**
- * Reads CSV text and saves the animals. The one import used by both the
- * setup screen and Settings, so a file gives the same animals in both.
+ * What a file would do to the herd: rows whose tag is already here update that animal, and
+ * `lookalikes` are new tags that are probably an animal already here ({ row, match }).
+ * An animal is only offered once, so two rows can never be folded into one.
  */
-async function importCsvText(text) {
-    const parsed = parseCattleCsv(text, currentPaddockList || []);
-    const result = parsed.rows.length > 0 ? await importCattle(parsed.rows) : null;
-    return { parsed, result };
+function planImport(rows, herd) {
+    const byTag = new Map(herd.map(c => [normaliseTag(c.tagId), c]));
+    const taken = new Set(rows.map(r => r.tagId).filter(t => byTag.has(t)));
+    const plan = { updates: taken.size, fresh: 0, lookalikes: [] };
+    rows.forEach(row => {
+        if (byTag.has(row.tagId)) return;
+        const match = findLookalike(row, herd.filter(c => !taken.has(normaliseTag(c.tagId))));
+        if (!match) { plan.fresh++; return; }
+        taken.add(normaliseTag(match.tagId));
+        plan.lookalikes.push({ row, match });
+    });
+    return plan;
+}
+
+let importReviewResolver = null;
+
+/**
+ * Shows what the file would do and waits for the farmer. Resolves with the rows to save
+ * (look-alikes that were left ticked carry the tag of the animal they update), or null on Cancel.
+ */
+function reviewImport(parsed, herd) {
+    const plan = planImport(parsed.rows, herd);
+    const count = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+    document.getElementById('import-summary').textContent =
+        `This file has ${count(parsed.rows.length, 'animal')}: ${plan.fresh} new, ${plan.updates} already in your herd (they will be updated)` +
+        (plan.lookalikes.length ? `, and ${plan.lookalikes.length} that may already be in your herd under another tag.` : '.') +
+        ' Nothing is deleted.';
+    const list = document.getElementById('import-same-rows');
+    list.innerHTML = '';
+    plan.lookalikes.forEach((pair, i) => {
+        const label = document.createElement('label');
+        label.className = 'weigh-row import-same-row';
+        label.innerHTML = '<input type="checkbox" checked data-index="' + i + '">' +
+            '<span class="weigh-who"><strong>' + esc(pair.row.tagId) + '</strong>' + esc(pair.row.name && pair.row.name.toUpperCase() !== pair.row.tagId ? ' ' + pair.row.name : '') +
+            '<small>Same animal as ' + esc(cowLabel(pair.match)) + (pair.match.dob ? ', born ' + esc(niceDate(pair.match.dob)) : '') + '. It keeps the tag ' + esc(pair.match.tagId) + '.</small></span>';
+        list.appendChild(label);
+    });
+    document.getElementById('import-same-group').hidden = plan.lookalikes.length === 0;
+    document.getElementById('import-problems').textContent = describeCsvProblems(parsed);
+
+    if (importReviewResolver) importReviewResolver(null);
+    return new Promise(resolve => {
+        importReviewResolver = (go) => {
+            importReviewResolver = null;
+            if (!go) { resolve(null); return; }
+            const same = new Map();
+            list.querySelectorAll('input:checked').forEach(box => { const pair = plan.lookalikes[Number(box.dataset.index)]; same.set(pair.row, pair.match.tagId); });
+            resolve(parsed.rows.map(row => same.has(row) ? { ...row, tagId: normaliseTag(same.get(row)) } : row));
+        };
+        openModal('import-modal', { focusEl: document.getElementById('btn-confirm-import') });
+    });
+}
+
+/**
+ * Saves the animals in a spreadsheet's rows, after the farmer has seen what it will do.
+ * The one import used by both the setup screen and Settings. Returns { parsed, result }
+ * (result is null when no row was usable), or null when the farmer cancelled.
+ */
+async function importSpreadsheet(table) {
+    const parsed = parseCattleTable(table, currentPaddockList || []);
+    if (parsed.rows.length === 0) return { parsed, result: null };
+    await flushPendingOps();
+    const herd = await db.getAllCattle();
+    if (herd.length > 0) {   // an empty herd has nothing to mix up
+        const rows = await reviewImport(parsed, herd);
+        if (!rows) return null;
+        parsed.rows = rows;
+    }
+    return { parsed, result: await importCattle(parsed.rows) };
 }
 
 /**
@@ -1981,6 +2076,8 @@ async function seedDemoData() {
     await initializeDatabaseIfEmpty(db);
 }
 
+/** Medicines the farmer plans to give (setting "dose_products"): see doseBudget in records.js. */
+let currentDoseProducts = [];
 /** The farmer's own selling prices (setting "price_table"), or null. Loaded with the records. */
 let currentPriceTable = null;
 
@@ -2071,6 +2168,8 @@ async function loadAppState() {
     applyPendingChanges();
 
     currentPriceTable = await db.getSetting('price_table').catch(() => null) || null;
+    const doseProducts = await db.getSetting('dose_products').catch(() => null);
+    currentDoseProducts = Array.isArray(doseProducts) ? doseProducts : [];
 
     // Load farm name setup
     let farmName = 'My Farm';
@@ -2465,7 +2564,7 @@ function goToImport() {
 function emptyHerdActions() {
     return [
         { label: 'Add your first animal', icon: 'fa-plus', onClick: () => openCattleFormModal() },
-        { label: 'Import a CSV', icon: 'fa-file-import', secondary: true, onClick: goToImport }
+        { label: 'Import a spreadsheet', icon: 'fa-file-import', secondary: true, onClick: goToImport }
     ];
 }
 
@@ -3944,6 +4043,8 @@ function bindFormHandlers() {
     document.getElementById('btn-bulk-event').addEventListener('click', openBulkEventModal);
     document.getElementById('btn-bulk-weigh').addEventListener('click', openWeighModal);
     document.getElementById('weigh-form').addEventListener('submit', submitWeighForm);
+    document.getElementById('import-form').addEventListener('submit', (e) => { e.preventDefault(); const go = importReviewResolver; importReviewResolver = null; closeModal('import-modal'); if (go) go(true); });
+    ['btn-close-import', 'btn-cancel-import'].forEach(id => document.getElementById(id).addEventListener('click', () => closeModal('import-modal')));
     document.getElementById('weigh-rows').addEventListener('keydown', weighRowsEnter);
     document.getElementById('btn-close-weigh').addEventListener('click', () => requestCloseModal('weigh-modal'));
     document.getElementById('btn-cancel-weigh').addEventListener('click', () => requestCloseModal('weigh-modal'));
@@ -4797,9 +4898,9 @@ function openRelocationModal(tagId) {
  * Bind CSV import/export database buttons and handlers.
  */
 function bindDataOperations() {
-    // 1. Export CSV File trigger
+    // 1. Export the herd as an Excel sheet
     document.getElementById('btn-export-csv').addEventListener('click', () => {
-        exportHerdToCSV();
+        exportHerdToExcel();
     });
 
     // 2. Export JSON File trigger
@@ -4809,7 +4910,7 @@ function bindDataOperations() {
 
     // 3. Trigger file click
     const importBox = document.getElementById('csv-import-box');
-    document.getElementById('btn-settings-download-template').addEventListener('click', downloadCsvTemplate);
+    document.getElementById('btn-settings-download-template').addEventListener('click', downloadHerdTemplate);
     const importInput = document.getElementById('settings-import-file');
     
     importBox.addEventListener('click', () => {
@@ -4953,58 +5054,24 @@ function applyEmergencyCard() {
 }
 
 /**
- * CSV Exporter Engine
- * Combines all core cattle fields (excluding photos to prevent enormous CSV files)
- * into a downloadable Excel-compatible CSV file.
+ * The herd as an Excel sheet with the same columns as the template (no photos or history),
+ * so it can be changed in Excel and imported again.
  */
-function exportHerdToCSV() {
+function exportHerdToExcel() {
     if (currentCattleList.length === 0) {
         showToast("No cattle records found to export.", 'info');
         return;
     }
-
-    const headers = [
-        'Tag ID', 'Name', 'Breed', 'Gender', 'Date of Birth', 'Status', 'Current Paddock', 
-        'Is Pregnant', 'Expected Calving Date', 'Insemination Method', 
-        'Dam Tag', 'Sire Tag', 'Purchase Date', 'Purchase Price (ZAR)', 'Supplier',
-        'Sale Date', 'Sale Price (ZAR)', 'Buyer'
-    ];
-
-    let csvContent = headers.join(',') + '\n';
-
-    currentCattleList.forEach(c => {
-        const row = [
-            escapeCSV(c.tagId),
-            escapeCSV(c.name || ''),
-            escapeCSV(c.breed),
-            escapeCSV(c.gender),
-            escapeCSV(c.dob),
-            escapeCSV(c.status),
-            escapeCSV((currentPaddockList.find(p => p.id === c.pasture) || {}).name || c.pasture || ''),
-            c.pregnant ? 'TRUE' : 'FALSE',
-            escapeCSV(c.expectedCalvingDate || ''),
-            escapeCSV(c.inseminationMethod || ''),
-            escapeCSV(c.dam || ''),
-            escapeCSV(c.sire || ''),
-            escapeCSV(c.purchaseDate || ''),
-            c.purchasePrice || 0,
-            escapeCSV(c.supplier || ''),
-            escapeCSV(c.saleDate || ''),
-            c.salePrice || '',
-            escapeCSV(c.buyer || '')
+    const rows = currentCattleList.map(c => {
+        const weight = weightSummary(c);
+        return [
+            c.tagId, c.name, c.breed, c.gender, c.dob, c.status,
+            (currentPaddockList.find(p => p.id === c.pasture) || {}).name || c.pasture,
+            c.pregnant ? 'TRUE' : 'FALSE', c.expectedCalvingDate, c.inseminationMethod, c.dam, c.sire,
+            weight ? weight.latest.kg : '', c.purchaseDate, c.purchasePrice || '', c.supplier, c.saleDate, c.salePrice || '', c.buyer
         ];
-        csvContent += row.join(',') + '\n';
     });
-
-    // Initiate file download
-    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const dateStr = todayLocal();
-    link.href = URL.createObjectURL(blob);
-    link.setAttribute('download', `cattleitics_backup_${dateStr}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    saveBlob(writeXlsx([HERD_SHEET_HEADERS, ...rows], { sheetName: 'Herd', widths: HERD_SHEET_WIDTHS }), `cattleitics_herd_${todayLocal()}.xlsx`);
 }
 
 /**
@@ -5055,6 +5122,7 @@ async function exportHerdToJSON() {
         exportDate: new Date().toISOString(),
         farm_location: farmLocation,
         price_table: currentPriceTable,
+        dose_products: currentDoseProducts,
         cattle: await cattleWithPhotosInside(currentCattleList),
         tasks: currentTaskList,
         paddocks: currentPaddockList
@@ -5171,6 +5239,7 @@ function importDataFile(file) {
                     if (!current) await db.saveSetting('farm_location', parsed.farm_location);
                 }
                 if (parsed.price_table && typeof parsed.price_table === 'object' && !currentPriceTable) await db.saveSetting('price_table', parsed.price_table);
+                if (Array.isArray(parsed.dose_products) && currentDoseProducts.length === 0) await db.saveSetting('dose_products', parsed.dose_products);
                 if (renameFarm) {
                     const name = String(parsed.farmName).trim();
                     if (db.mode === 'supabase' && db.farmId) await db.updateFarm({ name });
@@ -5189,17 +5258,18 @@ function importDataFile(file) {
         };
         reader.readAsText(file);
 
-    } else if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
-        reader.onload = async (event) => {
+    } else if (isSpreadsheetName(lowerName)) {
+        (async () => {
             let outcome;
             try {
-                outcome = await importCsvText(String(event.target.result || ''));
+                outcome = await importSpreadsheet(await readSpreadsheetFile(file));
             } catch (err) {
-                console.error("CSV Import Error:", err);
-                showToast(`The spreadsheet could not be saved: ${(err && err.message) || err}`, 'error');
+                console.error("Spreadsheet import error:", err);
+                showToast(`The spreadsheet could not be imported: ${(err && err.message) || err}`, 'error');
                 try { await loadAppState(); } catch (e2) { /* keep what we have */ }
                 return;
             }
+            if (!outcome) return;   // cancelled at the check
             const { parsed, result } = outcome;
             const problems = describeCsvProblems(parsed);
             if (result) {
@@ -5207,14 +5277,13 @@ function importDataFile(file) {
                 renderDashboard();
                 renderCattleHerd();
                 renderPasturesView();
-                showToast(`Imported from CSV: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` + (problems ? '\n\n' + problems : ''), 'success');
+                showToast(`Imported: ${result.added} cattle added, ${result.updated} updated. Existing photos and history were kept, and cattle that were not in the file were left as they are.` + (problems ? '\n\n' + problems : ''), 'success');
             } else {
                 showToast('No animals were imported.\n\n' + problems, 'error');
             }
-        };
-        reader.readAsText(file);
+        })();
     } else {
-        showToast('Please choose a .csv or .json file.', 'error');
+        showToast(SPREADSHEET_FILE_HINT, 'error');
     }
 }
 
@@ -5628,6 +5697,7 @@ function closeModal(id, options) {
     }
     const index = modalStack.findIndex(m => m.id === id);
     if (index === -1) return;
+    if (id === 'import-modal' && importReviewResolver) importReviewResolver(null);
     const entry = modalStack.splice(index, 1)[0];
     modalHistoryRelease(id);
     if (options.suspend) suspendedModals[id] = entry;
@@ -5897,7 +5967,9 @@ async function importCattle(incoming) {
         const oldHistory = old.history || [];
         const seen = new Set(oldHistory.map(key));
         const seenIds = new Set(oldHistory.map(h => String(h.id)));
-        const extra = (raw.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seenIds.has(String(h.id)) && !seen.has(key(h)));
+        const lastWeight = weightSummary(old);
+        const sameWeight = h => h.details && h.details.estimated && lastWeight && lastWeight.latest.kg === h.details.weightKg;   // an export imported back
+        const extra = (raw.history || []).filter(h => h.description !== CSV_IMPORT_NOTE && !seenIds.has(String(h.id)) && !seen.has(key(h)) && !sameWeight(h));
         delete patch.history;
         delete patch.image;
         merged.push({ ...old, ...patch, tagId: old.tagId, image: raw.image || old.image || '', history: [...oldHistory, ...extra] });
@@ -5905,18 +5977,6 @@ async function importCattle(incoming) {
     const toSave = merged.map(({ isNew, ...cow }) => cow);
     await db.bulkSaveCattle(toSave);
     return { added: merged.filter(c => c.isNew).length, updated: merged.filter(c => !c.isNew).length };
-}
-
-function escapeCSV(val) {
-    if (val === null || val === undefined) return '';
-    let stringVal = String(val);
-    // A cell starting with = + - or @ would run as a formula in Excel: prefix an apostrophe.
-    if (/^[=+\-@\t\r]/.test(stringVal) && !/^-?\d+(\.\d+)?$/.test(stringVal)) stringVal = "'" + stringVal;
-    if (stringVal.includes(',') || stringVal.includes('"') || stringVal.includes('\n')) {
-        stringVal = stringVal.replace(/"/g, '""');
-        return `"${stringVal}"`;
-    }
-    return stringVal;
 }
 
 /**

@@ -18,6 +18,7 @@ const REPORT_TYPES = {
     grazing: { title: 'Grazing and rest', range: false },
     value: { title: 'Herd value', range: false },
     hints: { title: 'Sell or keep', range: false },
+    dosing: { title: 'Dosing and budget', range: false },
     animal: { title: 'Animal record', range: false }
 };
 
@@ -275,12 +276,13 @@ function renderReport() {
     document.querySelectorAll('.report-range-group').forEach(g => g.classList.toggle('is-hidden', !REPORT_TYPES[type].range));
     document.getElementById('report-animal-group').classList.toggle('is-hidden', type !== 'animal');
     document.getElementById('btn-price-table').classList.toggle('is-hidden', type !== 'value');
+    document.getElementById('btn-dose-products').classList.toggle('is-hidden', type !== 'dosing');
 
     let built;
     if (REPORT_TYPES[type].range && options.from && options.to && options.from > options.to) {
         built = { html: '<p class="report-empty">The "From" date is after the "To" date. Change one of them.</p>' };
     } else {
-        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport, weights: buildWeightsReport, treatments: buildTreatmentsReport, grazing: buildGrazingReport, value: buildValueReport, hints: buildHintsReport }[type](options);
+        built = { register: buildRegisterReport, calving: buildCalvingReport, money: buildMoneyReport, losses: buildLossesReport, animal: buildAnimalReport, weights: buildWeightsReport, treatments: buildTreatmentsReport, grazing: buildGrazingReport, value: buildValueReport, hints: buildHintsReport, dosing: buildDosingReport }[type](options);
     }
     const period = REPORT_TYPES[type].range
         ? (options.from ? reportDate(options.from) : 'the start') + ' to ' + (options.to ? reportDate(options.to) : 'today')
@@ -330,6 +332,9 @@ function openAnimalReport(tagId) {
     document.getElementById('btn-price-table').addEventListener('click', openPriceTable);
     document.getElementById('price-form').addEventListener('submit', submitPriceTable);
     ['btn-close-price', 'btn-cancel-price'].forEach(id => document.getElementById(id).addEventListener('click', () => requestCloseModal('price-modal')));
+    document.getElementById('btn-dose-products').addEventListener('click', openDoseProducts);
+    document.getElementById('dose-form').addEventListener('submit', submitDoseProducts);
+    ['btn-close-dose', 'btn-cancel-dose'].forEach(id => document.getElementById(id).addEventListener('click', () => requestCloseModal('dose-modal')));
     const print = document.getElementById('btn-report-print');
     if (print) print.addEventListener('click', () => { renderReport(); window.print(); });
     const fromProfile = document.getElementById('btn-profile-print');
@@ -354,11 +359,11 @@ function buildWeightsReport() {
     const rows = weighed.map(x => {
         const g = x.w.recent;
         return [x.cow.tagId, reportAnimalName(x.cow), x.cow.gender, x.cow.dob ? formatAgeString(x.cow.dob) : '-',
-            reportDate(x.w.latest.date), kg(x.w.latest.kg),
+            reportDate(x.w.latest.date) + (x.w.latest.estimated ? ' (estimate)' : ''), kg(x.w.latest.kg),
             g ? (g.kg >= 0 ? '+' : '-') + kg(Math.abs(g.kg)) : '-', g ? g.days : '-', g ? g.perDay.toFixed(2) : '-'];
     });
     const gains = weighed.filter(x => x.w.recent).map(x => x.w.recent.perDay);
-    const facts = [['Active animals', active.length], ['Weighed at least once', weighed.length], ['Never weighed', active.length - weighed.length]];
+    const facts = [['Active animals', active.length], ['With a weight', weighed.length], ['No weight yet', active.length - weighed.length]];
     if (gains.length > 0) facts.push(['Average gain', (gains.reduce((a, b) => a + b, 0) / gains.length).toFixed(2) + ' kg a day']);
     return {
         subtitle: 'Active animals, latest weighing',
@@ -493,4 +498,110 @@ async function submitPriceTable(e) {
     closeModal('price-modal');
     renderReport();
     showToast('Prices saved.', 'success');
+}
+
+/* ---------- dosing and budget (the sums are doseBudget in records.js) ---------- */
+
+const DOSE_GROUPS = [['all', 'The whole herd'], ...PRICE_GROUPS];
+
+function buildDosingReport() {
+    const today = todayLocal();
+    const active = currentCattleList.filter(c => c.status === 'Active').slice().sort(byTag);
+    if (currentDoseProducts.length === 0) {
+        return { subtitle: 'Active animals', html: reportFacts([['Active animals', active.length]]) +
+            '<p class="report-empty">To see how much of a medicine the herd needs and what it costs, choose "Set products" above. Type in the product, the dose from its label, and the pack size and price.</p>' };
+    }
+    const amount = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const budgets = currentDoseProducts.map(p => ({ p, b: doseBudget(p, currentCattleList, currentPriceTable, today) }));
+    const who = key => (DOSE_GROUPS.find(g => g[0] === key) || DOSE_GROUPS[0])[1];
+    const unit = p => p.unit || 'ml';
+    const weights = active.map(c => doseWeight(c, currentPriceTable, today));
+    const count = basis => weights.filter(w => (w ? w.basis : 'none') === basis).length;
+    const total = budgets.reduce((sum, x) => sum + (x.b.cost || 0), 0);
+    const unpriced = budgets.filter(x => x.b.cost === null).length;
+    const usedText = w => !w ? 'No weight' : w.basis === 'typical' ? 'Typical ' + formatKg(w.kg) : formatKg(w.kg) + (w.basis === 'estimated' ? ' estimated ' : ' weighed ') + reportDate(w.date);
+    const note = (n, one, many) => n ? '<p class="report-note">' + esc(n + (n === 1 ? one : many)) + '</p>' : '';
+    return {
+        subtitle: 'Active animals, at each animal\'s last weight',
+        html: reportFacts([['Cost for the year', total > 0 ? formatCurrencyZAR(total) : '-'], ['Active animals', active.length],
+                ['Weighed', count('weighed')], ['Estimated', count('estimated')], ['On a typical weight', count('typical')], ['No weight', count('none')]]) +
+            '<h3>What to buy</h3>' +
+            reportTable([{ label: 'Product' }, { label: 'For' }, { label: 'Animals', num: true }, { label: 'Dose' }, { label: 'One round', num: true }, { label: 'Rounds a year', num: true },
+                    { label: 'For the year', num: true }, { label: 'Packs', num: true }, { label: 'Cost', num: true }],
+                budgets.map(({ p, b }) => [p.name, who(p.who), b.animals - b.noWeight,
+                    amount(Number(p.dose)) + ' ' + unit(p) + (Number(p.perKg) > 0 ? ' for every ' + amount(Number(p.perKg)) + ' kg' : ' an animal'),
+                    amount(b.perRound) + ' ' + unit(p), Math.max(1, Math.round(Number(p.times)) || 1), amount(b.year) + ' ' + unit(p),
+                    b.packs === null ? '-' : b.packs + ' of ' + amount(Number(p.packSize)) + ' ' + unit(p), b.cost === null ? '-' : formatCurrencyZAR(b.cost)])) +
+            note(unpriced, ' product has no pack size or price, so it is not in the cost.', ' products have no pack size or price, so they are not in the cost.') +
+            note(count('none'), ' animal has no weight and no typical weight, so it is left out of doses by weight. Record an estimate, or type typical weights under "Set products".',
+                ' animals have no weight and no typical weight, so they are left out of doses by weight. Record an estimate, or type typical weights under "Set products".') +
+            '<h3>Dose for each animal</h3>' +
+            reportTable([{ label: 'Tag' }, { label: 'Name' }, { label: 'Sex' }, { label: 'Weight used' }, ...budgets.map(x => ({ label: x.p.name + ' (' + unit(x.p) + ')', num: true }))],
+                active.map((c, i) => [c.tagId, reportAnimalName(c), c.gender, usedText(weights[i]), ...budgets.map(x => x.b.doses.has(c.tagId) ? amount(x.b.doses.get(c.tagId)) : '-')]), 'No active animals.') +
+            '<p class="report-note">A dose by weight is rounded up to the next half ' + esc(unit(budgets[0].p)) + ' for each animal. Packs are counted for the whole year and allow nothing for waste, so buy a little more.</p>' +
+            '<p class="report-note">These are sums from the dose you typed, not advice. A dose from an estimated weight is only as good as the estimate. Read the product label and ask your vet about the dose, how often, and the withdrawal period.</p>'
+    };
+}
+
+function openDoseProducts() {
+    const form = document.getElementById('dose-form');
+    form.reset();
+    clearFormError(form);
+    const groups = (currentPriceTable || {}).groups || {};
+    document.getElementById('dose-typical-rows').innerHTML = PRICE_GROUPS.map(([key, label]) =>
+        '<label class="price-row dose-typical-row"><span>' + esc(label) + '</span><input type="number" inputmode="decimal" min="0" max="2500" step="any" class="form-control" data-group="' + key +
+        '" value="' + (Number((groups[key] || {}).typicalKg) > 0 ? Number(groups[key].typicalKg) : '') + '"><span aria-hidden="true">kg</span></label>').join('');
+    // The saved products, and two empty ones to type a new product into
+    const value = v => (v === undefined || v === null || v === 0 || v === '' ? '' : esc(v));
+    document.getElementById('dose-rows').innerHTML = [...currentDoseProducts, {}, {}].map((p, i) => {
+        const n = 'Product ' + (i + 1) + ', ';
+        const box = (field, text, attrs) => '<label>' + text + '<input class="form-control" data-field="' + field + '" aria-label="' + esc(n + text) + '" value="' + value(p[field]) + '" ' + attrs + '></label>';
+        const number = 'type="number" inputmode="decimal" min="0" step="any"';
+        return '<fieldset class="dose-row"><legend>Product ' + (i + 1) + '</legend>' +
+            box('name', 'Name', 'type="text" maxlength="60" list="event-product-list" placeholder="' + (i === 0 ? 'e.g. Dewormer' : '') + '"') +
+            '<label>For<select class="form-control" data-field="who" aria-label="' + esc(n + 'for') + '">' + DOSE_GROUPS.map(([key, label]) =>
+                '<option value="' + key + '"' + (p.who === key ? ' selected' : '') + '>' + esc(label) + '</option>').join('') + '</select></label>' +
+            box('dose', 'Dose', number) + box('unit', 'Unit', 'type="text" maxlength="12" placeholder="ml"') +
+            box('perKg', 'For every (kg)', number + (i === 0 ? ' placeholder="e.g. 50"' : '')) + box('times', 'Rounds a year', 'type="number" inputmode="numeric" min="1" max="52" step="1" placeholder="1"') +
+            box('packSize', 'Pack size', number) + box('packPrice', 'Pack price (rand)', number) + '</fieldset>';
+    }).join('');
+    fillEventProducts();
+    openModal('dose-modal');
+}
+
+async function submitDoseProducts(e) {
+    e.preventDefault();
+    const form = document.getElementById('dose-form');
+    clearFormError(form);
+    const products = [];
+    for (const row of form.querySelectorAll('.dose-row')) {
+        const field = name => row.querySelector('[data-field="' + name + '"]');
+        const number = name => Number(field(name).value) || 0;
+        const name = field('name').value.trim();
+        const typed = ['dose', 'perKg', 'packSize', 'packPrice'].some(f => field(f).value !== '');
+        if (!name && !typed) continue;
+        if (!name) { showFormError(form, 'Give this product a name, or clear its boxes.', field('name')); return; }
+        if (!(number('dose') > 0)) { showFormError(form, 'Type the dose for ' + name + ' from the label, for example 1 ml for every 50 kg.', field('dose')); return; }
+        products.push({ name, who: field('who').value, dose: number('dose'), unit: field('unit').value.trim() || 'ml', perKg: number('perKg'),
+            times: Math.max(1, Math.round(number('times')) || 1), packSize: number('packSize'), packPrice: number('packPrice') });
+    }
+    // Typical weights live in the price table, so herd value and dosing agree
+    const table = { date: todayLocal(), inCalf: 0, ...(currentPriceTable || {}), groups: { ...((currentPriceTable || {}).groups || {}) } };
+    let weightsChanged = false;
+    form.querySelectorAll('#dose-typical-rows input').forEach(box => {
+        const old = table.groups[box.dataset.group] || {};
+        const kg = Number(box.value) || 0;
+        if ((Number(old.typicalKg) || 0) !== kg) weightsChanged = true;
+        table.groups[box.dataset.group] = { ...old, typicalKg: kg };
+    });
+    const saved = await runSave(form, async () => {
+        await db.saveSetting('dose_products', products);
+        if (weightsChanged) await db.saveSetting('price_table', table);
+    }, 'Could not save the products');
+    if (!saved) return;
+    currentDoseProducts = products;
+    if (weightsChanged) currentPriceTable = table;
+    closeModal('dose-modal');
+    renderReport();
+    showToast('Products saved.', 'success');
 }

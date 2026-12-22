@@ -23,6 +23,8 @@ Cattleitics does not tell you what to give or when. You decide that with your ow
 8. In **Priority or status**, choose **Normal Priority (Pending)** or **High Priority (Urgent)**. Then tap **Save Task**.
    ![The Add Schedule Task form filled in with an example vaccination for All Active animals](../images/task-form-vaccination.jpg)
 
+To see how much to buy and what it will cost, use the **Dosing and budget** report. See [Work out doses and budget](../making-it-useful/dosing-and-budget.md).
+
 ## Steps: tick it off
 1. When the job is done, open the **Task Board**.
 2. Tap the box at the left of the task.
@@ -47,5 +49,6 @@ The task moves to **Completed**. A message says `Task completed: <title>.` with 
 
 ## Related pages
 - [Use the Task Board](the-task-board.md)
+- [Work out doses and budget](../making-it-useful/dosing-and-budget.md)
 - [Keep a history of health and farm events](../your-herd/history-and-events.md)
 - [Record what matters through the farming year](../making-it-useful/through-the-farming-year.md)

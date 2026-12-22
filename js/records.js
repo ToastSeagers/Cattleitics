@@ -4,7 +4,7 @@
  * anything, and nothing depends on the page, so each function can be checked alone.
  *
  * A history entry may carry `details`:
- *   weight      { weightKg }
+ *   weight      { weightKg, estimated }   (estimated: judged by eye or a tape, not weighed)
  *   medicine    { product, dose, withdrawalDays }
  *   calving     { calving: { result, calfTag, calfSex, ease } }
  *   move        { from, to }   (paddock ids, '' for no paddock)
@@ -35,11 +35,11 @@ function recordAddDays(iso, days) {
 
 /* ---------- weights ---------- */
 
-/** Every weighing of an animal, oldest first: [{ date, kg }]. */
+/** Every weight of an animal, oldest first: [{ date, kg, estimated }]. */
 function weightRecords(cow) {
     return (cow.history || [])
         .filter(h => h.details && Number.isFinite(Number(h.details.weightKg)) && Number(h.details.weightKg) > 0 && recordDayNumber(h.date) !== null)
-        .map(h => ({ date: String(h.date).slice(0, 10), kg: Number(h.details.weightKg) }))
+        .map(h => ({ date: String(h.date).slice(0, 10), kg: Number(h.details.weightKg), estimated: h.details.estimated === true }))
         .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
 
@@ -356,6 +356,63 @@ function saleHints(cattle, today) {
     return hints.sort((a, b) => rank[a.verdict] - rank[b.verdict] || String(a.cow.tagId).localeCompare(String(b.cow.tagId), undefined, { numeric: true }));
 }
 
+/* ---------- dosing: how much to buy and what it costs ---------- */
+
+/** The weight to dose an animal by: its last weight (weighed or estimated), else your typical weight for its kind. Null when there is neither. */
+function doseWeight(cow, table, today) {
+    const w = weightSummary(cow);
+    if (w) return { kg: w.latest.kg, basis: w.latest.estimated ? 'estimated' : 'weighed', date: w.latest.date };
+    const kg = Number((((table || {}).groups || {})[priceGroup(cow, today)] || {}).typicalKg);
+    return kg > 0 ? { kg, basis: 'typical', date: null } : null;
+}
+
+/**
+ * One product over the active herd.
+ *   product = { name, dose, perKg, unit, packSize, packPrice, times, who }
+ * `dose` units for every `perKg` kilograms (perKg 0: the same dose for every animal); `who` is 'all' or a
+ * price group. A dose by weight is rounded up to the next half unit, as a syringe is read.
+ * Returns { animals, noWeight, kg, perRound, year, packs, cost, doses: Map(tag -> dose) }.
+ */
+function doseBudget(product, cattle, table, today) {
+    const dose = Number(product.dose), perKg = Number(product.perKg) || 0;
+    const animals = cattle.filter(c => c.status === 'Active' && (!product.who || product.who === 'all' || priceGroup(c, today) === product.who));
+    const doses = new Map();
+    let perRound = 0, kg = 0, noWeight = 0;
+    animals.forEach(c => {
+        const w = perKg > 0 ? doseWeight(c, table, today) : null;
+        if (perKg > 0 && !w) { noWeight++; return; }
+        const d = w ? Math.ceil(dose * w.kg / perKg * 2 - 1e-9) / 2 : dose;
+        doses.set(c.tagId, d);
+        perRound += d;
+        if (w) kg += w.kg;
+    });
+    const year = perRound * Math.max(1, Math.round(Number(product.times)) || 1);
+    const packs = Number(product.packSize) > 0 ? Math.ceil(year / Number(product.packSize) - 1e-9) : null;
+    const cost = packs !== null && Number(product.packPrice) > 0 ? packs * Number(product.packPrice) : null;
+    return { animals: animals.length, noWeight, kg, perRound, year, packs, cost, doses };
+}
+
+/* ---------- importing: is this row an animal we already have under another tag? ---------- */
+
+function looseTag(tag) {
+    return String(tag || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * The animal in `cattle` that a spreadsheet row most likely is, when its tag is not an exact match:
+ * the same tag written differently ("B24 - 18" or "B24-18 ZEN" for B24-18), or the same name with a
+ * date of birth that does not disagree. Only a suggestion: the farmer decides.
+ */
+function findLookalike(row, cattle) {
+    const tag = looseTag(row.tagId);
+    const extends_ = (long, short) => short.length >= 3 && long.startsWith(short) && !/\d/.test(long.charAt(short.length));
+    const byTag = tag && cattle.find(c => { const t = looseTag(c.tagId); return t && (t === tag || extends_(tag, t) || extends_(t, tag)); });
+    if (byTag) return byTag;
+    const name = String(row.name || '').trim().toLowerCase();
+    if (!name || looseTag(name) === tag) return null;
+    return cattle.find(c => String(c.name || '').trim().toLowerCase() === name && (!row.dob || !c.dob || row.dob === c.dob)) || null;
+}
+
 if (typeof module !== 'undefined') {
-    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems, priceGroup, estimateValue, calvingRecord, saleHints };
+    module.exports = { recordDaysBetween, recordAddDays, weightRecords, weightSummary, treatmentRecords, activeWithdrawal, moveEnds, paddockGrazing, grazingLine, attentionItems, priceGroup, estimateValue, calvingRecord, saleHints, doseWeight, doseBudget, findLookalike };
 }

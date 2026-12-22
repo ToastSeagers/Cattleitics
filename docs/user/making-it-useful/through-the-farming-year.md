@@ -45,9 +45,9 @@ Why: you can show a buyer or vet what each animal received and when.
 
 ### Weaning (example: 6 to 8 months after calving)
 1. Move the weaners to their own paddock with **Move to Paddock**. Use `Weaning` as the reason.
-2. Log a **General / Notes** event on each calf with the weaning date. If you weigh them, write the weight in the description.
+2. Log a **General / Notes** event on each calf with the weaning date. Record each calf's weight too, from a scale or an estimate. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
 
-Why: the app does not have a weight field yet, so a note is the way to keep weights for now.
+Why: weaning weights show which calves, and which mothers, do best.
 
 ### Winter feeding (example: dry months)
 1. Add a task with the category **Nutrition / Winter Feed** for each feeding job or lick order.
@@ -62,15 +62,15 @@ Why: next winter you will know when feed ran short and which paddocks held up.
 Why: purchase and sale prices together show what each animal earned you.
 
 ### End of year
-1. In **Data Settings**, tap **Full backup (JSON)** and **Spreadsheet (CSV)**. Keep both files somewhere safe, named with the year.
-2. Open the CSV in a spreadsheet program and look back at the year. See [Five questions your records can answer](five-questions-your-records-can-answer.md).
+1. In **Data Settings**, tap **Full backup (JSON)** and **Spreadsheet (Excel)**. Keep both files somewhere safe, named with the year.
+2. Open the Excel file in a spreadsheet program and look back at the year. See [Five questions your records can answer](five-questions-your-records-can-answer.md).
 
 ## What happens next
 After one full year, each animal has a history you can trust: where it grazed, what it was given, when it calved and what it sold for.
 
 ## Common problems
 - **My calving season is different.** Change the months. The records stay the same.
-- **I cannot find a place for weights or treatment withdrawal dates.** These are not in the app yet. Write them in the event description for now.
+- **I cannot find a place for weights or withdrawal days.** Tap **Log Vet/Event** and choose **Weight (weighing)**, or **Health** and fill in **Withdrawal (days)**.
 
 ## Related pages
 - [A weekly routine](a-weekly-routine.md)

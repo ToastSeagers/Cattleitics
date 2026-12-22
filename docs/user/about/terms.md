@@ -22,7 +22,7 @@ Cattleitics costs nothing to use. If that ever changes, we will tell you well be
 ## Keep your own backups
 Your records live online, but you should still keep your own copy.
 
-- In **Data Settings**, use **Full backup (JSON)** or **Spreadsheet (CSV)** regularly, for example once a month.
+- In **Data Settings**, use **Full backup (JSON)** or **Spreadsheet (Excel)** regularly, for example once a month.
 - Keep the file somewhere other than your phone, such as a computer or an email to yourself.
 
 See [Backups](../import-export/backups.md).

@@ -58,7 +58,8 @@ Messages that come from the sign-in service are in English and can differ a litt
 - **Successfully imported N cattle records!** A JSON backup was loaded.
 - **No valid cattle records found in file.** The JSON file has no animals.
 - **No animals were imported.** Every row had a problem. Read the lines under the message. See [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md).
-- **Please choose a .csv or .json file.** Save your sheet as CSV first.
+- **Please choose an Excel (.xlsx), .csv or .json file.** The file type is wrong.
+- **Nothing was imported.** You chose **Cancel** on **Check before importing**.
 - **Could not import this file: ...** The file could not be read. The words after it say why.
 - **Could not finish setup: ...** Setup did not complete. Check your internet and tap **Start Using Cattleitics** again.
 - **Could not skip setup: ...** Same, for the **Skip for now** button.
@@ -126,17 +127,28 @@ Messages that come from the sign-in service are in English and can differ a litt
 
 ## Import and export
 - **No cattle records found to export.** Or **No records found to export.** There is nothing to export yet.
-- **Imported from CSV: N cattle added, N updated. ...** The import worked.
+- **Imported: N cattle added, N updated. ...** The import worked.
 - **No animals were imported.** Every row had a problem. See [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md).
 - **Line N: ...** A row was skipped or a paddock left blank. Fix that row and import again.
 - **Paddock "X" is not on this farm, so the paddock was not set (use a paddock name from Paddocks, or leave it empty)** The paddock name in the file does not match. The animal is still imported, with `No paddock yet`.
 - **X: the tag is already on line N, so this duplicate row was skipped and the first one kept** The same tag was in the file twice. The first row was used.
-- **The spreadsheet could not be saved: ...** The save failed. Try again.
-- **Please choose a .csv or .json file.** The file type is wrong.
+- **The spreadsheet could not be imported: ...** The words after it say why. Try again.
+- **Weight "X" is not a weight in kilograms** Type a number from 1 to 2500 in that cell.
+- **Please choose an Excel (.xlsx), .csv or .json file.** The file type is wrong.
+- **This is an old .xls file. In Excel choose File, Save As, Excel Workbook (.xlsx) and try again.** Do as it says.
+- **This workbook is protected with a password. Remove the password in Excel, save and try again.** Do as it says.
+- **This file is over 5 MB. Keep only the herd list sheet and try again.** Delete the other sheets and pictures.
+- **This is not an Excel file. Choose a file ending in .xlsx.** Choose your spreadsheet.
+- **This browser is too old to open Excel files. Update it, or save the sheet as CSV.** Do either one.
 - **Failed to read this file. Ensure it is a valid Cattleitics backup (.json).** The file is not a backup. Try another.
 - **This file is not a usable backup: ... Nothing was changed.** The words after the colon say what is wrong. See [Back up your data](../import-export/backups.md).
 - **Restored: N animals added, N updated, ...** The restore worked.
 - **Could not restore this backup: ...** The restore stopped. Try again.
+
+## Dosing and budget
+- **Give this product a name, or clear its boxes.** A product block has numbers but no **Name**.
+- **Type the dose for <name> from the label, for example 1 ml for every 50 kg.** The **Dose** box is empty or not above zero.
+- **Products saved.** It worked.
 
 ## Empty screens
 These are not errors. They tell you what to do next.

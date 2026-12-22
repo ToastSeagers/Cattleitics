@@ -77,7 +77,11 @@ Look up a farming word or an app word you do not know.
 
 **Cattle record.** The page of information about one animal. Also called the profile.
 
-**CSV file.** A spreadsheet file with commas between the cells. Excel and LibreOffice open it. See [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md).
+**CSV file.** A plain spreadsheet file with commas between the cells. Cattleitics accepts it, as well as an Excel file. See [Move from a spreadsheet](../import-export/move-from-a-spreadsheet.md).
+
+**Estimated weight.** A weight judged by eye or with a weigh tape, not from a scale. See [Record weights and watch growth](../your-herd/weights-and-growth.md).
+
+**Excel file.** A spreadsheet file ending in `.xlsx`. Excel, LibreOffice and Google Sheets open it.
 
 **Dashboard.** The first screen. It shows your numbers, paddocks and next tasks.
 

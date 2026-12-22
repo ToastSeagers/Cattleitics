@@ -55,7 +55,7 @@ Do not delete sold or dead animals. Keep them so their calves still show who the
 3. Tap **Add New Task** for anything coming up, with a **Due Date**.
 
 ## What happens next
-After a few weeks, the Dashboard counts match the veld, and each animal's **Veterinary & Event Log** tab tells its story. Once a month, also take a backup: in **Data Settings**, tap **Full backup (JSON)** or **Spreadsheet (CSV)** and keep the file off your phone.
+After a few weeks, the Dashboard counts match the veld, and each animal's **Veterinary & Event Log** tab tells its story. Once a month, also take a backup: in **Data Settings**, tap **Full backup (JSON)** or **Spreadsheet (Excel)** and keep the file off your phone.
 
 ## Common problems
 - **I missed a week.** Do not try to remember everything. Record what you know for sure, and add a note saying the dates are approximate.

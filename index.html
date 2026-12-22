@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Cattleitics - Cattle Herd Records, Pedigree and Paddock Map</title>
-    <meta name="description" content="Free cattle herd management for small-scale farmers: herd records, pedigree, paddock map, tasks and vet log, with CSV import and export.">
+    <meta name="description" content="Free cattle herd management for small-scale farmers: herd records, pedigree, paddock map, tasks and vet log, with Excel import and export.">
     <meta name="theme-color" content="#081c15">
     <!-- Open the connection the page needs early -->
     <link rel="preconnect" href="https://pgerylvrwlyhviptwtym.supabase.co" crossorigin>
@@ -204,7 +204,7 @@
                     <div class="onboarding-step-number">3</div>
                     <div class="onboarding-step-content">
                         <h4>Import your herd (optional)</h4>
-                        <p>Download our CSV template, fill it in with your cattle records in Excel, then upload it here. You can skip this and add cattle manually later.</p>
+                        <p>Download our Excel template, fill it in with your cattle records, then upload it here. You can skip this and add cattle manually later.</p>
                         <div class="u-flex" style="gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
                             <button class="btn btn-secondary btn-sm" id="btn-download-template">
                                 <i class="fa-solid fa-download"></i> Download Template
@@ -212,9 +212,9 @@
                         </div>
                         <button type="button" class="upload-box upload-box-button" id="onboarding-upload-box" style="margin-top: 0.75rem; padding: 1rem;">
                             <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
-                            <span class="u-block" style="font-weight: 600; font-size: 0.85rem;">Choose your completed CSV file</span>
+                            <span class="u-block" style="font-weight: 600; font-size: 0.85rem;">Choose your completed file</span>
                         </button>
-                        <input class="is-hidden" type="file" id="onboarding-import-file" accept=".csv,.json" aria-label="CSV or JSON file with your cattle">
+                        <input class="is-hidden" type="file" id="onboarding-import-file" accept=".xlsx,.csv,.json" aria-label="Excel, CSV or JSON file with your cattle">
                         <div class="is-hidden" id="onboarding-upload-status" role="status" aria-live="polite" style="margin-top: 0.5rem; font-size: 0.85rem;"></div>
                     </div>
                 </div>
@@ -530,7 +530,7 @@
                         <p class="backup-note" id="last-backup-note" role="status">Last backup: never</p>
                         <div class="settings-actions">
                             <button class="btn btn-primary" id="btn-export-json"><i class="fa-solid fa-file-code"></i> Full backup (JSON)</button>
-                            <button class="btn btn-secondary" id="btn-export-csv"><i class="fa-solid fa-file-csv"></i> Spreadsheet (CSV)</button>
+                            <button class="btn btn-secondary" id="btn-export-csv"><i class="fa-solid fa-file-excel"></i> Spreadsheet (Excel)</button>
                         </div>
                     </div>
 
@@ -594,16 +594,16 @@
                     <!-- Imports card -->
                     <div class="settings-card">
                         <h4><i class="fa-solid fa-cloud-arrow-up"></i> Import Spreadsheet Data</h4>
-                        <p>Upload a previously exported JSON backup or a CSV list to quickly populate your cattle database.</p>
+                        <p>Bring your herd in from an Excel sheet, or restore a JSON backup. You see what the file will do before anything is saved.</p>
                         
-                        <div class="upload-box" id="csv-import-box" role="button" tabindex="0" aria-label="Import a CSV or JSON file">
+                        <div class="upload-box" id="csv-import-box" role="button" tabindex="0" aria-label="Import an Excel, CSV or JSON file">
                             <i class="fa-solid fa-file-import"></i>
-                            <p style="font-weight: 600;">Click to Import CSV or JSON</p>
+                            <p style="font-weight: 600;">Click to import Excel, CSV or JSON</p>
                             <p style="font-size: 0.75rem;">Supports standard Cattleitics layouts</p>
-                            <input class="is-hidden" type="file" id="settings-import-file" accept=".csv,.json">
+                            <input class="is-hidden" type="file" id="settings-import-file" accept=".xlsx,.csv,.json">
                         </div>
                         <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-download-template" style="margin-top: 0.75rem;">
-                            <i class="fa-solid fa-download"></i> Download CSV template
+                            <i class="fa-solid fa-download"></i> Download Excel template
                         </button>
                         <p class="settings-note">Animals with a tag that is already in your herd are updated. Animals that are not in the file are left alone. Nothing is deleted.</p>
                     </div>
@@ -674,6 +674,7 @@
                                 <option value="grazing">Grazing and rest</option>
                                 <option value="value">Herd value</option>
                                 <option value="hints">Sell or keep</option>
+                                <option value="dosing">Dosing and budget</option>
                                 <option value="animal">Animal record</option>
                             </select>
                         </div>
@@ -700,6 +701,7 @@
                     <div class="report-actions">
                         <button type="button" class="btn btn-gold" id="btn-report-print"><i class="fa-solid fa-print" aria-hidden="true"></i> Print or save as PDF</button>
                         <button type="button" class="btn btn-secondary is-hidden" id="btn-price-table"><i class="fa-solid fa-tags" aria-hidden="true"></i> Set prices</button>
+                        <button type="button" class="btn btn-secondary is-hidden" id="btn-dose-products"><i class="fa-solid fa-syringe" aria-hidden="true"></i> Set products</button>
                         <span class="settings-note">The page below is what will be printed. On a phone, choose "Save as PDF" to keep or share it.</span>
                     </div>
                 </div>
@@ -720,7 +722,7 @@
                             <h2>In this guide</h2>
                             <ul>
                                 <li><a href="#guide-add">Add your animals</a></li>
-                                <li><a href="#guide-import">Import a CSV</a></li>
+                                <li><a href="#guide-import">Import from a spreadsheet</a></li>
                                 <li><a href="#guide-move">Move animals to another paddock</a></li>
                                 <li><a href="#guide-tasks">Tasks and the vet log</a></li>
                                 <li><a href="#guide-paddock">Draw a paddock on the map</a></li>
@@ -737,10 +739,10 @@
                         </section>
 
                         <section aria-labelledby="guide-import">
-                            <h2 id="guide-import">Import a CSV</h2>
-                            <p>Got your herd in Excel? Go to <strong>Data Settings</strong>, tap the import box and choose your file (.csv or a JSON backup). The first row must name the columns. Their order does not matter, and commas or semicolons both work.</p>
-                            <p>The columns are: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR) and Buyer. Only Tag ID is required. The easiest way to get the right layout is to export a CSV first and fill that in.</p>
-                            <p>Animals with a tag that is already in your herd are updated. Animals that are not in the file are left alone. Nothing is deleted.</p>
+                            <h2 id="guide-import">Import from a spreadsheet</h2>
+                            <p>Got your herd in Excel? Go to <strong>Data Settings</strong>, tap <strong>Download Excel template</strong>, fill it in, then tap the import box and choose your file (.xlsx, .csv or a JSON backup). The first row must name the columns. Their order does not matter. Only the first sheet is read.</p>
+                            <p>The columns are: Tag ID, Name, Breed, Gender, Date of Birth, Status, Current Paddock, Is Pregnant, Expected Calving Date, Insemination Method, Dam Tag, Sire Tag, Estimated Weight (kg), Purchase Date, Purchase Price (ZAR), Supplier, Sale Date, Sale Price (ZAR) and Buyer. Only Tag ID is required. Keep only the tag in Tag ID and put the name in Name. To change many animals at once, tap <strong>Spreadsheet (Excel)</strong>, change the file and import it again.</p>
+                            <p>If your herd already has animals, <strong>Check before importing</strong> shows what the file will do, including rows that may be an animal you have under another tag. Nothing is saved until you tap <strong>Import</strong>. Animals that are not in the file are left alone. Nothing is deleted.</p>
                         </section>
 
                         <section aria-labelledby="guide-move">
@@ -773,7 +775,7 @@
 
                         <section aria-labelledby="guide-backup">
                             <h2 id="guide-backup">Back up your data</h2>
-                            <p>In <strong>Data Settings</strong>, tap <strong>Full backup (JSON)</strong> to save everything, including photos and history. <strong>Spreadsheet (CSV)</strong> gives you a file for Excel without photos. Data Settings shows the date of your last full backup. To put a backup back, import the JSON file. Nothing is deleted when you do.</p>
+                            <p>In <strong>Data Settings</strong>, tap <strong>Full backup (JSON)</strong> to save everything, including photos and history. <strong>Spreadsheet (Excel)</strong> gives you an Excel file without photos. Data Settings shows the date of your last full backup. To put a backup back, import the JSON file. Nothing is deleted when you do.</p>
                         </section>
 
                         <section aria-labelledby="guide-signout">
@@ -1165,14 +1167,36 @@
             </div>
             <form id="weigh-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
                 <div class="form-group">
-                    <label for="weigh-date">Date weighed *</label>
+                    <label for="weigh-date">Date *</label>
                     <input type="date" class="form-control" id="weigh-date" required>
                 </div>
+                <label class="check-line"><input type="checkbox" id="weigh-estimated"> These are estimates, not scale weights</label>
                 <p class="bulk-form-note">Type the kilograms next to each animal. Leave a box empty to skip that animal.</p>
                 <div class="weigh-rows" id="weigh-rows"></div>
                 <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-weigh">Cancel</button>
                     <button type="submit" class="btn btn-gold">Save weights</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="import-modal">
+        <div class="modal-card" style="max-width: 560px;" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="import-modal-title"><i class="fa-solid fa-file-import"></i> Check before importing</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-import" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="import-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <p id="import-summary"></p>
+                <div id="import-same-group" hidden>
+                    <p class="bulk-form-note"><strong>These look like animals you already have.</strong> Leave the tick and the row updates that animal. Remove the tick and the row is added as a new animal.</p>
+                    <div class="weigh-rows" id="import-same-rows"></div>
+                </div>
+                <p class="bulk-form-note" id="import-problems" style="white-space: pre-line;"></p>
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-import">Cancel</button>
+                    <button type="submit" class="btn btn-gold" id="btn-confirm-import">Import</button>
                 </div>
             </form>
         </div>
@@ -1200,6 +1224,25 @@
                 <div class="form-footer">
                     <button type="button" class="btn btn-secondary" id="btn-cancel-price">Cancel</button>
                     <button type="submit" class="btn btn-gold">Save prices</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="dose-modal">
+        <div class="modal-card" style="max-width: 600px;" role="dialog" aria-modal="true" aria-labelledby="dose-modal-title" tabindex="-1">
+            <div class="panel-header" style="margin-bottom: 0; padding: 1.25rem; background-color: var(--bg-sidebar);">
+                <h3 id="dose-modal-title"><i class="fa-solid fa-syringe"></i> Products and doses</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-dose" style="top: 1rem;" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <form id="dose-form" class="modal-body modal-form" style="background-color: var(--bg-main);">
+                <p class="bulk-form-note">Type the dose as the label gives it, for example 1 ml for every 50 kg. Leave "For every" empty when every animal gets the same dose, as with most vaccines. To take a product away, clear its name and its numbers.</p>
+                <div id="dose-rows"></div>
+                <p class="bulk-form-note"><strong>Typical weights.</strong> Used for an animal with no weight of its own. An estimate recorded on the animal is better.</p>
+                <div class="price-rows" id="dose-typical-rows"></div>
+                <div class="form-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-dose">Cancel</button>
+                    <button type="submit" class="btn btn-gold">Save products</button>
                 </div>
             </form>
         </div>
@@ -1236,6 +1279,7 @@
                 <div class="form-group" id="event-weight-group" hidden>
                     <label for="event-weight">Weight (kg) *</label>
                     <input type="number" class="form-control" id="event-weight" min="1" max="2500" step="0.5" inputmode="decimal" placeholder="e.g. 412">
+                    <label class="check-line"><input type="checkbox" id="event-weight-estimated"> An estimate, not a scale weight</label>
                 </div>
 
                 <div class="event-extra" id="event-medicine-group">
@@ -1624,6 +1668,7 @@
     <script src="js/snapshot.js"></script>
     <script src="js/db.js"></script>
     <script src="js/mockData.js"></script>
+    <script src="js/xlsx.js"></script>
     <script src="js/app.js"></script>
     <script src="js/records.js"></script>
     <script src="js/events.js"></script>

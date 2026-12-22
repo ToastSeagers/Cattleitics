@@ -26,7 +26,7 @@ Calved: **Log Vet/Event**, choose **Pregnancy**, then **Calved**. Type the calf'
 
 **Same job for many animals?** On **Cattle Herd**, tap **Select several**, tick the animals, then tap **Move**, **Log event** or **Weigh**.
 
-**Weighing?** Tap **Record a weight** on the animal's profile, or **Weigh** for a group. The profile then shows the gain in kilograms a day.
+**Weighing?** Tap **Record a weight** on the animal's profile, or **Weigh** for a group. No scale? Tick the estimate box. The profile then shows the gain in kilograms a day.
 
 ## Once a week
 Tick off done jobs on the **Task Board**. Add next week's jobs with **Add New Task**.

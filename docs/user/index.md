@@ -69,6 +69,7 @@ The app is at **cattle.seagers.co.za**. You must sign in to use it.
 - [Five questions your records can answer](making-it-useful/five-questions-your-records-can-answer.md)
 - [See what your herd is worth and who to sell](making-it-useful/herd-value-and-selling.md)
 - [Print a report](making-it-useful/reports-and-printouts.md)
+- [Work out doses and budget](making-it-useful/dosing-and-budget.md)
 
 ## Help
 - [Troubleshooting](help/troubleshooting.md): every message the app can show, and what to do.

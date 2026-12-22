@@ -28,6 +28,7 @@ const PRECACHE = [
     '/js/mockData.js',
     '/js/form-helpers.js',
     '/js/breeds.js',
+    '/js/xlsx.js',
     '/js/app.js',
     '/js/records.js',
     '/js/events.js',

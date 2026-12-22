@@ -24,13 +24,13 @@ Needs: every move recorded with **Move to Paddock**, and sold or dead animals gi
 ### 2. Which cows calve soon?
 1. In the sidebar, tap **Cattle Herd**. Choose **Pregnant Only** in the filters.
 2. Open each cow to see her **Expected Calving Date**.
-3. For a sorted list, go to **Data Settings** and tap **Spreadsheet (CSV)**. Open the file and sort by the **Expected Calving Date** column.
+3. For a sorted list, go to **Data Settings** and tap **Spreadsheet (Excel)**. Open the file and sort by the **Expected Calving Date** column.
 
 Needs: **Pregnant?** ticked and an **Expected Calving Date** filled in after each pregnancy check.
 
 ### 3. What did I pay, and what did I get?
 1. Open an animal. The **Cattle Bio & History** tab shows its purchase and sale details.
-2. For the whole herd, tap **Spreadsheet (CSV)** in **Data Settings**. The file has **Purchase Price (ZAR)** and **Sale Price (ZAR)** columns. Add them up in the spreadsheet for a season or a group.
+2. For the whole herd, tap **Spreadsheet (Excel)** in **Data Settings**. The file has **Purchase Price (ZAR)** and **Sale Price (ZAR)** columns. Add them up in the spreadsheet for a season or a group.
 
 Needs: prices and dates filled in when you buy and sell. These are your own figures, not a valuation.
 
@@ -51,8 +51,8 @@ Pick the one question that matters most to you this season. Make sure the record
 
 ## Common problems
 - **The answer looks wrong.** Check for a missing record first: an unrecorded move, a sale not marked, or a pregnancy not unticked.
-- **The spreadsheet shows dates or tag numbers strangely.** Some spreadsheet programs change dates and numbers when they open a CSV file. See [Backups](../import-export/backups.md).
-- **The CSV file has no history in it.** The CSV file holds one row per animal. History is in the JSON backup and on each profile.
+- **The spreadsheet shows dates or tag numbers strangely.** The Excel file keeps them as text. If you saved it as CSV, your spreadsheet program may change them when it opens the file. See [Backups](../import-export/backups.md).
+- **The Excel file has no history in it.** It holds one row per animal. History is in the JSON backup and on each profile.
 
 ## Related pages
 - [A weekly routine](a-weekly-routine.md)

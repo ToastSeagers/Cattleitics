@@ -5,7 +5,7 @@ _Written for Cattleitics version 1.0._
 Type in what cattle are fetching near you, see a rough value for every animal, and get a short list of animals worth a decision.
 
 ## Before you start
-- Weigh what you can. See [Record weights and see growth](../your-herd/weights-and-growth.md).
+- Record weights, from a scale or an estimate. See [Record weights and see growth](../your-herd/weights-and-growth.md).
 - Have a recent price at hand, for example your last sale or an auction near you.
 - About 5 minutes.
 
@@ -16,7 +16,7 @@ Type in what cattle are fetching near you, see a rough value for every animal, a
 2. In **Report**, choose **Herd value**.
 3. Tap **Set prices**.
 4. For each kind of animal, type **Rand a kg**: the price for one kilogram of live weight, not of the carcass.
-5. In **Typical kg**, type what such an animal usually weighs on your farm. It is only used for animals you have never weighed.
+5. In **Typical kg**, type what such an animal usually weighs on your farm. It is only used for animals with no weight recorded. The **Dosing and budget** report uses the same typical weights.
 6. In **One animal in calf (rand)**, type what a cow or heifer in calf fetches. Leave it empty to value her by weight.
 7. Check the date and tap **Save prices**.
 
@@ -39,12 +39,12 @@ Weight is only part of the story. Buyers also look at condition, breed, fertilit
 | **Possible herd bull** | A bull of 6 to 24 months that is heavier for his age than at least three quarters of them, and whose dam calves regularly (every 420 days or less). |
 | **Worth a look** | A young bull with too little on record to say more. A herd bull whose daughters are old enough to breed. A cow whose last calf was born more than 15 months ago, or who calves slowly, and is not marked pregnant. A heifer of 3 years or older with no calf. |
 
-Young bulls are compared with males born within about three months of them. At least three others must have been weighed, so weigh the whole group on the same day.
+Young bulls are compared with males born within about three months of them. At least three others must have a weight, so weigh the whole group on the same day.
 
 ## Common problems
 - **Marked pregnant but was due months ago.** The calving was never recorded. Record it under **Log Vet/Event**, which also adds the calf. If she did not calve, log a **Pregnancy** event with the result that she is open. The Dashboard reminds you of these too.
 - **A good cow is on the list.** Her calves may not name her as their dam. Open each calf, tap **Edit Profile** and choose its dam. If she is in calf, tick **Pregnant?**.
-- **No price or weight.** That animal was never weighed and you gave no typical weight, or there is no price for its kind.
+- **No price or weight.** That animal has no weight recorded and you gave no typical weight, or there is no price for its kind.
 - **An animal is under withdrawal.** The reason says from which day it may go for slaughter.
 
 Before any sale, check the foot-and-mouth movement rules for your area with your state vet.

@@ -47,7 +47,7 @@ We may have to share data if the law requires it, for example a court order.
 Your records are yours. You can download them at any time.
 
 1. In the sidebar, tap **Data Settings**.
-2. Under **Backup & Export Data**, tap **Spreadsheet (CSV)** for a spreadsheet file of your herd.
+2. Under **Backup & Export Data**, tap **Spreadsheet (Excel)** for a spreadsheet file of your herd.
 3. Or tap **Full backup (JSON)** for a fuller backup file. It holds your cattle and their history, tasks, paddocks and farm location.
 
 Keep a copy somewhere safe, away from your phone. See [Backups](../import-export/backups.md).

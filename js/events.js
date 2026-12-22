@@ -78,8 +78,9 @@ function buildEventFromForm() {
     if (type === 'Weight') {
         const kg = Number(el('event-weight').value);
         if (!(kg > 0) || kg > 2500) return { error: 'Please type the weight in kilograms, for example 412.', field: el('event-weight') };
-        details = { weightKg: kg };
-        description = 'Weighed ' + formatKg(kg) + '.' + (note ? ' ' + note : '');
+        const estimated = el('event-weight-estimated').checked;
+        details = estimated ? { weightKg: kg, estimated: true } : { weightKg: kg };
+        description = (estimated ? 'Estimated ' : 'Weighed ') + formatKg(kg) + '.' + (note ? ' ' + note : '');
     } else if (type === 'Health') {
         const product = el('event-product').value.trim();
         const dose = el('event-dose').value.trim();
@@ -157,7 +158,7 @@ function openWeighModal() {
         const row = document.createElement('label');
         row.className = 'weigh-row';
         row.innerHTML = '<span class="weigh-who"><strong>' + esc(cow.tagId) + '</strong>' + (cow.name ? ' ' + esc(cow.name) : '') +
-            '<small>' + (last ? 'Last: ' + esc(formatKg(last.latest.kg)) + ', ' + esc(niceDate(last.latest.date)) : 'Not weighed yet') + '</small></span>' +
+            '<small>' + (last ? 'Last: ' + esc(formatKg(last.latest.kg)) + (last.latest.estimated ? ' (estimated)' : '') + ', ' + esc(niceDate(last.latest.date)) : 'No weight yet') + '</small></span>' +
             '<span class="weigh-box"><input type="number" class="form-control" min="1" max="2500" step="0.5" inputmode="decimal" enterkeyhint="next" data-tag="' + esc(cow.tagId) + '" aria-label="Weight of ' + esc(cowLabel(cow)) + ' in kilograms"><span aria-hidden="true">kg</span></span>';
         rows.appendChild(row);
     });
@@ -177,6 +178,7 @@ async function submitWeighForm(e) {
     const form = document.getElementById('weigh-form');
     clearFormError(form);
     const date = document.getElementById('weigh-date').value;
+    const estimated = document.getElementById('weigh-estimated').checked;
     const weights = new Map();
     for (const box of form.querySelectorAll('#weigh-rows input')) {
         if (box.value === '') continue;
@@ -187,7 +189,7 @@ async function submitWeighForm(e) {
     if (weights.size === 0) { showFormError(form, 'Type at least one weight.', form.querySelector('#weigh-rows input')); return; }
     const result = await saveForSeveral(form, [...weights.keys()], (cow) => {
         const kg = weights.get(cow.tagId);
-        cow.history.push(newHistoryEntry(date, 'Weight', 'Weighed ' + formatKg(kg) + '.', currentPerformer(), { weightKg: kg }));
+        cow.history.push(newHistoryEntry(date, 'Weight', (estimated ? 'Estimated ' : 'Weighed ') + formatKg(kg) + '.', currentPerformer(), estimated ? { weightKg: kg, estimated: true } : { weightKg: kg }));
     }, 'Could not save these weights');
     finishBulk(result, n => 'Weight recorded for ' + animalsPhrase(n) + '.', 'weigh-modal');
 }
@@ -218,7 +220,7 @@ function renderWeightBox(cow) {
     const summary = weightSummary(cow);
     const button = '<button type="button" class="btn btn-secondary btn-sm" data-action="weigh"><i class="fa-solid fa-weight-scale" aria-hidden="true"></i> Record a weight</button>';
     if (!summary) {
-        box.innerHTML = '<p class="pasture-desc">Not weighed yet. A weight now gives you something to compare against later.</p>' + button;
+        box.innerHTML = '<p class="pasture-desc">No weight yet. A weight now, even an estimate, gives you something to dose by and to compare against later.</p>' + button;
     } else {
         const gainLine = g => (g.kg >= 0 ? 'Gained ' : 'Lost ') + formatKg(Math.abs(g.kg)) + ' in ' + g.days + (g.days === 1 ? ' day' : ' days') +
             ', ' + Math.abs(g.perDay).toFixed(2) + ' kg a day';
@@ -226,7 +228,7 @@ function renderWeightBox(cow) {
         box.innerHTML =
             '<div class="growth-top">' +
                 '<p class="growth-now"><span class="growth-kg">' + esc(formatKg(summary.latest.kg).replace(' kg', '')) + '</span> kg' +
-                    '<small>' + esc(niceDate(summary.latest.date)) + '</small></p>' +
+                    '<small>' + esc(niceDate(summary.latest.date)) + (summary.latest.estimated ? ', estimated' : '') + '</small></p>' +
                 '<div class="growth-facts">' +
                     (recent ? '<p class="' + (recent.kg < 0 ? 'growth-down' : 'growth-up') + '">' + esc(gainLine(recent)) + '</p>' : '<p>One weighing so far. The next one shows the gain.</p>') +
                     (summary.overall ? '<p class="text-muted">Since the first weighing: ' + esc(gainLine(summary.overall).toLowerCase()) + '</p>' : '') +
